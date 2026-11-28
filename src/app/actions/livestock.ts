@@ -60,7 +60,7 @@ export async function transferPig(data: {
     "Unknown";
 
   await prisma.$transaction(async (tx) => {
-    await tx.pigTransfer.create({
+    const transfer = await tx.pigTransfer.create({
       data: {
         pigId: pig.id,
         previousBeneficiaryId: pig.currentBeneficiaryId,
@@ -95,10 +95,38 @@ export async function transferPig(data: {
         status: "REDISTRIBUTED"
       }
     });
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        role: user.role,
+        action: "TRANSFERRED",
+        entity: "PIG_TRANSFER",
+        entityId: transfer.id,
+        previousValue: {
+          tagNumber: pig.tagNumber,
+          beneficiaryId: pig.currentBeneficiaryId,
+          beneficiaryName: pig.currentBeneficiary?.fullName ?? null,
+          location: fromLocation,
+          status: pig.status,
+        },
+        newValue: {
+          tagNumber: pig.tagNumber,
+          beneficiaryId: toBeneficiaryId,
+          beneficiaryName: toBeneficiary.fullName,
+          cooperativeName: targetCoop.name,
+          location: toLocation,
+          status: "REDISTRIBUTED",
+          reason,
+        },
+      },
+    });
   });
 
   revalidatePath("/dashboard/admin/pigs");
   revalidatePath("/dashboard/admin/transfers");
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/history");
 }
 
 export async function recordMortality(data: {
@@ -117,7 +145,7 @@ export async function recordMortality(data: {
   if (!pig) throw new Error("Pig not found");
 
   await prisma.$transaction(async (tx) => {
-    await tx.mortalityRecord.create({
+    const mortality = await tx.mortalityRecord.create({
       data: {
         pigId: pig.id,
         beneficiaryId: pig.currentBeneficiaryId,
@@ -131,6 +159,27 @@ export async function recordMortality(data: {
     await tx.pig.update({
       where: { id: pig.id },
       data: { status: "DECEASED" }
+    });
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        role: user.role,
+        action: "REPORTED",
+        entity: "MORTALITY_RECORD",
+        entityId: mortality.id,
+        previousValue: {
+          tagNumber: pig.tagNumber,
+          status: pig.status,
+          healthStatus: pig.healthStatus,
+        },
+        newValue: {
+          tagNumber: pig.tagNumber,
+          pigId: pig.id,
+          status: "DECEASED",
+          reportedCause,
+        },
+      },
     });
   });
 
@@ -151,6 +200,9 @@ export async function recordMortality(data: {
   }
 
   revalidatePath("/dashboard/admin/pigs");
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/vet");
+  revalidatePath("/dashboard/history");
 }
 
 export async function distributePig(data: {

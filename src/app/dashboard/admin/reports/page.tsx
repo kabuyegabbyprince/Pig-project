@@ -3,7 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { formatRwf } from "@/lib/format-rwf";
-import { Prisma, RevolvingStatus } from "@prisma/client";
+import { normalizeRoleValue } from "@/lib/roles";
+import { PigHealthStatus, PigStatus, Prisma, RevolvingStatus } from "@prisma/client";
 import { 
   FileText, Download, Users, PiggyBank, ArrowRightCircle, RefreshCw, 
   Stethoscope, Wallet, HeartPulse, CheckCircle2, Clock
@@ -17,7 +18,7 @@ export default async function AdminReportsPage({
   searchParams: Promise<{ period?: string }>;
 }) {
   const session = await getServerSession(authOptions);
-  const role = session?.user?.role;
+  const role = normalizeRoleValue(session?.user?.role);
   if (!session || (role !== "SUPER_ADMIN" && role !== "FINANCE_OFFICER")) {
     redirect("/dashboard");
   }
@@ -41,18 +42,21 @@ export default async function AdminReportsPage({
     // Livestock
     pigsReceived,
     pigsDistributed,
-    pigsAvailable,
+    allPigs,
+    vetRecords,
+    vetExams,
     // Beneficiaries
     beneficiariesRegistered,
     totalBeneficiaries,
+    uniqueSupportedFamilies,
     // Returns
     pigletsReturnedAggr,
+    allTimePigletsReturnedAggr,
+    allTimeLegacyPigletsReturned,
     totalDistributionsCount,
     cyclesCompleted,
     // Veterinary
     vetExamsCount,
-    pigsInTreatment,
-    healthyPigs,
     followUpsDue,
     // Finance
     incomeAggr,
@@ -69,14 +73,12 @@ export default async function AdminReportsPage({
     prisma.pigDistribution.count({
       where: { distributionDate: dateFilter },
     }),
-    prisma.pig.count({
-      where: {
-        status: "ACTIVE",
-        healthStatus: "HEALTHY",
-        currentBeneficiaryId: null,
-        deletedAt: null,
-      },
+    prisma.pig.findMany({
+      where: { deletedAt: null },
+      select: { id: true, status: true, healthStatus: true, currentBeneficiaryId: true },
     }),
+    prisma.veterinaryRecord.findMany({ select: { pigId: true } }),
+    prisma.veterinaryExamination.findMany({ select: { pigId: true } }).catch(() => []),
     prisma.beneficiary.count({
       where: {
         registrationDate: dateFilter,
@@ -84,9 +86,16 @@ export default async function AdminReportsPage({
       },
     }),
     prisma.beneficiary.count({ where: { deletedAt: null } }),
+    prisma.pigDistribution.groupBy({ by: ["beneficiaryId"] }),
     prisma.pigReturn.aggregate({
       _sum: { quantity: true },
       where: { returnDate: dateFilter },
+    }),
+    prisma.pigReturn.aggregate({
+      _sum: { quantity: true },
+    }),
+    prisma.piglet.count({
+      where: { returnedFromId: { not: null } },
     }),
     prisma.pigDistribution.count(),
     prisma.revolvingCycle.count({
@@ -94,12 +103,6 @@ export default async function AdminReportsPage({
     }),
     prisma.veterinaryRecord.count({
       where: { date: dateFilter },
-    }),
-    prisma.pig.count({
-      where: { healthStatus: { in: ["SICK", "UNDER_TREATMENT", "CRITICAL"] }, deletedAt: null },
-    }),
-    prisma.pig.count({
-      where: { healthStatus: "HEALTHY", deletedAt: null },
     }),
     prisma.veterinaryRecord.count({
       where: { followUpDate: { gte: now } },
@@ -144,9 +147,51 @@ export default async function AdminReportsPage({
     }),
   ]);
 
+  const inspectedPigIds = new Set<string>([
+    ...vetRecords.map((r) => r.pigId).filter(Boolean),
+    ...vetExams.map((e) => e.pigId).filter(Boolean),
+  ]);
+
+  let pigsAvailable = 0;
+  let healthyPigs = 0;
+  let pigsInTreatment = 0;
+
+  for (const p of allPigs) {
+    if (p.status === PigStatus.DECEASED || p.healthStatus === PigHealthStatus.DECEASED) {
+      continue;
+    }
+    if (
+      p.healthStatus === PigHealthStatus.SICK ||
+      p.healthStatus === PigHealthStatus.UNDER_TREATMENT ||
+      p.healthStatus === PigHealthStatus.CRITICAL
+    ) {
+      pigsInTreatment++;
+      continue;
+    }
+    const isInspected = p.status !== PigStatus.REGISTERED || inspectedPigIds.has(p.id);
+    if (
+      isInspected &&
+      (p.healthStatus === PigHealthStatus.HEALTHY || p.healthStatus === PigHealthStatus.RECOVERED)
+    ) {
+      healthyPigs++;
+      if (
+        !p.currentBeneficiaryId &&
+        p.status !== PigStatus.DISTRIBUTED &&
+        p.status !== PigStatus.REDISTRIBUTED &&
+        p.status !== PigStatus.SOLD &&
+        p.status !== PigStatus.INACTIVE
+      ) {
+        pigsAvailable++;
+      }
+    }
+  }
+
   const totalPigletsReturned = pigletsReturnedAggr._sum.quantity ?? 0;
+  const allTimePigletsReturned =
+    (allTimePigletsReturnedAggr._sum.quantity ?? 0) + allTimeLegacyPigletsReturned;
   const totalRequiredObligation = totalDistributionsCount * 2;
-  const totalOutstandingObligations = Math.max(0, totalRequiredObligation - totalPigletsReturned);
+  const totalOutstandingObligations = Math.max(0, totalRequiredObligation - allTimePigletsReturned);
+  const familiesSupportedCount = uniqueSupportedFamilies.length;
 
   const totalIncome = incomeAggr._sum.amount ?? new Prisma.Decimal(0);
   const totalExpenses = expenseAggr._sum.amount ?? new Prisma.Decimal(0);
@@ -251,7 +296,7 @@ export default async function AdminReportsPage({
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
               <span className="text-xs font-semibold uppercase text-slate-500">Families Supported with Pigs</span>
-              <p className="mt-2 text-2xl font-bold text-[#101827]">{totalDistributionsCount}</p>
+              <p className="mt-2 text-2xl font-bold text-[#101827]">{familiesSupportedCount}</p>
             </div>
           </div>
         </div>
@@ -269,7 +314,9 @@ export default async function AdminReportsPage({
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-[#dfe7df] bg-[#fcfdfc] p-4">
-              <span className="text-xs font-semibold uppercase text-[#5d6d64]">Piglets Returned</span>
+              <span className="text-xs font-semibold uppercase text-[#5d6d64]">
+                {period === "all" ? "Piglets Returned" : "Piglets Returned (Period)"}
+              </span>
               <p className="mt-2 text-2xl font-bold text-[#173d2e]">{totalPigletsReturned}</p>
             </div>
             <div className="rounded-xl border border-[#dfe7df] bg-[#fcfdfc] p-4">

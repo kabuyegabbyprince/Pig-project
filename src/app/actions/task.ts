@@ -37,7 +37,7 @@ export async function createTask(formData: FormData) {
   });
   if (!assignee) throw new Error("The selected assignee is not active.");
 
-  await prisma.task.create({
+  const task = await prisma.task.create({
     data: {
       title,
       description: description || null,
@@ -48,7 +48,24 @@ export async function createTask(formData: FormData) {
     }
   });
 
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      role: user.role,
+      action: "CREATED",
+      entity: "TASK",
+      entityId: task.id,
+      newValue: {
+        title: task.title,
+        priority: task.priority,
+        assignedUserId,
+        dueDate: parsedDate ? parsedDate.toISOString() : null,
+      },
+    },
+  });
+
   revalidatePath("/dashboard/admin/tasks");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/admin/tasks");
 }
 
@@ -64,7 +81,7 @@ export async function completeTask(formData: FormData) {
 
   const task = await prisma.task.findUnique({
     where: { id: taskId },
-    select: { assignedUserId: true, status: true },
+    select: { title: true, assignedUserId: true, status: true },
   });
   if (!task) throw new Error("Task not found.");
   if (user.role !== Role.SUPER_ADMIN && task.assignedUserId !== user.id) {
@@ -83,5 +100,18 @@ export async function completeTask(formData: FormData) {
   });
   if (updated.count !== 1) throw new Error("The task could not be completed.");
 
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      role: user.role,
+      action: "COMPLETED",
+      entity: "TASK",
+      entityId: taskId,
+      previousValue: { title: task.title, status: task.status },
+      newValue: { title: task.title, status: TaskStatus.COMPLETED },
+    },
+  });
+
   revalidatePath("/dashboard/admin/tasks");
+  revalidatePath("/dashboard/history");
 }

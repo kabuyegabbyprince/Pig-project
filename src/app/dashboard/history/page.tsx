@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Role } from "@prisma/client";
+import { normalizeRoleValue } from "@/lib/roles";
 import { HistoricalRecordsClient, SerializedAuditLog } from "./HistoricalRecordsClient";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function HistoricalRecordsPage({
     redirect("/login");
   }
 
-  const isAdmin = currentUser.role === Role.SUPER_ADMIN;
+  const isAdmin = normalizeRoleValue(currentUser.role) === Role.SUPER_ADMIN;
   const params = await searchParams;
   const targetUserIdParam = typeof params.userId === "string" ? params.userId.trim() : undefined;
 

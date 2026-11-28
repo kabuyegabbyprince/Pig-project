@@ -148,6 +148,22 @@ export async function getRevolvingManagementOverview() {
   const benMap = new Map(benList.map((b) => [b.id, b]));
   const returnMap = new Map(returnSums.map((r) => [r.beneficiaryId, r._sum.quantity ?? 0]));
 
+  const remainingReturnMap = new Map(returnMap);
+  const allocatedByCycleId = new Map<string, number>();
+  const sortedCyclesAsc = [...cycles].sort(
+    (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+  );
+  for (const c of sortedCyclesAsc) {
+    if (c.status === RevolvingStatus.CANCELLED) {
+      allocatedByCycleId.set(c.id, 0);
+      continue;
+    }
+    const remaining = remainingReturnMap.get(c.beneficiaryId) ?? 0;
+    const allocated = Math.min(c.expectedReturn, remaining);
+    allocatedByCycleId.set(c.id, allocated);
+    remainingReturnMap.set(c.beneficiaryId, Math.max(0, remaining - allocated));
+  }
+
   const now = new Date();
   const oneYearMs = 365 * 24 * 60 * 60 * 1000;
 
@@ -168,7 +184,7 @@ export async function getRevolvingManagementOverview() {
       startDate: new Date(c.startDate).toISOString(),
       dueDate: c.dueDate ? new Date(c.dueDate).toISOString() : effectiveDue.toISOString(),
       expectedReturn: c.expectedReturn,
-      returnedCount: returnMap.get(c.beneficiaryId) ?? 0,
+      returnedCount: allocatedByCycleId.get(c.id) ?? 0,
       status: c.status,
       isPastDue,
     };

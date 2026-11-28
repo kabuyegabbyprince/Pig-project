@@ -98,6 +98,7 @@ export async function createTeamMember(formData: FormData) {
       action: "CREATED",
       entity: "TEAM_MEMBER",
       entityId: member.id,
+      role: user.role,
       user: { connect: { id: user.id } },
       newValue: { fullName: member.fullName, role: member.role },
     },
@@ -106,6 +107,7 @@ export async function createTeamMember(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/team");
   revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/team");
 }
 
@@ -158,7 +160,14 @@ export async function updateTeamMember(id: string, formData: FormData) {
       action: "UPDATED",
       entity: "TEAM_MEMBER",
       entityId: member.id,
+      role: user.role,
       user: { connect: { id: user.id } },
+      previousValue: {
+        fullName: existing.fullName,
+        role: existing.role,
+        isPublished: existing.isPublished,
+        isFeatured: existing.isFeatured,
+      },
       newValue: { fullName: member.fullName, role: member.role },
     },
   });
@@ -166,6 +175,7 @@ export async function updateTeamMember(id: string, formData: FormData) {
   revalidatePath("/");
   revalidatePath("/team");
   revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/team");
 }
 
@@ -191,7 +201,9 @@ export async function deleteTeamMember(id: string) {
       action: "DELETED",
       entity: "TEAM_MEMBER",
       entityId: id,
+      role: user.role,
       user: { connect: { id: user.id } },
+      previousValue: { fullName: member.fullName, role: member.role },
       newValue: { fullName: member.fullName, deleted: true },
     },
   });
@@ -199,6 +211,7 @@ export async function deleteTeamMember(id: string) {
   revalidatePath("/");
   revalidatePath("/team");
   revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/team");
 }
 
@@ -220,7 +233,9 @@ export async function toggleTeamMemberPublished(id: string) {
       action: updated.isPublished ? "PUBLISHED" : "UNPUBLISHED",
       entity: "TEAM_MEMBER",
       entityId: member.id,
+      role: user.role,
       user: { connect: { id: user.id } },
+      previousValue: { fullName: member.fullName, isPublished: member.isPublished },
       newValue: { fullName: member.fullName, isPublished: updated.isPublished },
     },
   });
@@ -228,6 +243,7 @@ export async function toggleTeamMemberPublished(id: string) {
   revalidatePath("/");
   revalidatePath("/team");
   revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/history");
 }
 
 export async function toggleTeamMemberFeatured(id: string) {
@@ -248,7 +264,9 @@ export async function toggleTeamMemberFeatured(id: string) {
       action: updated.isFeatured ? "FEATURED" : "UNFEATURED",
       entity: "TEAM_MEMBER",
       entityId: member.id,
+      role: user.role,
       user: { connect: { id: user.id } },
+      previousValue: { fullName: member.fullName, isFeatured: member.isFeatured },
       newValue: { fullName: member.fullName, isFeatured: updated.isFeatured },
     },
   });
@@ -256,4 +274,5 @@ export async function toggleTeamMemberFeatured(id: string) {
   revalidatePath("/");
   revalidatePath("/team");
   revalidatePath("/dashboard/team");
+  revalidatePath("/dashboard/history");
 }

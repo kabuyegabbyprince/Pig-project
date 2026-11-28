@@ -3,6 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { Role } from "@prisma/client";
+import { normalizeRoleValue } from "@/lib/roles";
 import {
   formatRole,
   formatModule,
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const isAdmin = currentUser.role === Role.SUPER_ADMIN;
+  const isAdmin = normalizeRoleValue(currentUser.role) === Role.SUPER_ADMIN;
   const { searchParams } = new URL(request.url);
 
   // BACKEND PERMISSION ENFORCEMENT:

@@ -121,7 +121,16 @@ export async function saveHeroSection(formData: FormData) {
       action: "UPDATED",
       entity: "WEBSITE_CONTENT",
       entityId: currentContent?.id ?? "home:hero",
+      role: user.role,
       user: { connect: { id: user.id } },
+      previousValue: currentContent
+        ? {
+            title: currentContent.title,
+            description: currentContent.description,
+            imageUrl: currentContent.imageUrl,
+            imageAlt: currentContent.imageAlt,
+          }
+        : undefined,
       newValue: {
         page: "home",
         section: "hero",
@@ -135,5 +144,6 @@ export async function saveHeroSection(formData: FormData) {
 
   revalidatePath("/");
   revalidatePath("/dashboard/admin/website");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/admin/website?success=1");
 }

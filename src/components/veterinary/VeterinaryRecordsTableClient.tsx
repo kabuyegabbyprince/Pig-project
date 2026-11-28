@@ -42,6 +42,8 @@ interface VeterinaryRecordsTableClientProps {
   records: DateSummaryRecord[];
   badStatusPigs: BadStatusPigItem[];
   totalPigsAvailable: number;
+  totalUniqueExaminedPigs?: number;
+  totalClinicalRecords?: number;
   newRecordHref: string;
 }
 
@@ -49,6 +51,8 @@ export function VeterinaryRecordsTableClient({
   records,
   badStatusPigs,
   totalPigsAvailable,
+  totalUniqueExaminedPigs,
+  totalClinicalRecords,
   newRecordHref,
 }: VeterinaryRecordsTableClientProps) {
   const router = useRouter();
@@ -78,9 +82,25 @@ export function VeterinaryRecordsTableClient({
     });
   }, [records, dateFilter, searchTerm]);
 
-  const totalExaminedSum = useMemo(() => {
+  const uniqueExaminedCount = useMemo(() => {
+    if (typeof totalUniqueExaminedPigs === "number") {
+      return totalUniqueExaminedPigs;
+    }
+    const seen = new Set<string>();
+    for (const r of records) {
+      for (const tp of r.testedPigs ?? []) {
+        seen.add(tp.pigId);
+      }
+    }
+    return seen.size;
+  }, [records, totalUniqueExaminedPigs]);
+
+  const totalExamEvents = useMemo(() => {
+    if (typeof totalClinicalRecords === "number") {
+      return totalClinicalRecords;
+    }
     return records.reduce((acc, curr) => acc + curr.pigsExamined, 0);
-  }, [records]);
+  }, [records, totalClinicalRecords]);
 
   const totalSickSum = badStatusPigs.length;
 
@@ -163,11 +183,13 @@ export function VeterinaryRecordsTableClient({
 
         <div className="rounded-xl border border-slate-200 bg-white p-4.5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Cumulative Examined</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Unique Pigs Examined</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-emerald-700">{totalExaminedSum}</p>
-          <p className="mt-0.5 text-xs text-slate-500">Pigs clinically inspected</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-700">{uniqueExaminedCount}</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Distinct pigs inspected ({totalExamEvents} clinical record{totalExamEvents === 1 ? "" : "s"})
+          </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4.5 shadow-xs">

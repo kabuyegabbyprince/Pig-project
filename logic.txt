@@ -440,4 +440,91 @@ Public CMS:
   - website_content        Homepage hero copy, buttons, image.
   - team_members           Public team directory & profile detail pages.
   - gallery_items          Public gallery items & categories.
+
+--------------------------------------------------------------------------------
+4. NON-DOUBLE-COUNTING DASHBOARD & KPI PARTITION RULES
+--------------------------------------------------------------------------------
+All dashboard KPI cards, summary badges, and report tables enforce mutually
+exclusive partitions, soft-delete filtering (deletedAt: null), unique entity
+deduplication, and chronological allocations so no animal, person, return, or
+clinical examination is ever double-counted:
+
+A. Veterinary Disjoint 4-Bucket Herd Partition (/dashboard/vet, /vet/reports,
+   /vet/returned, and /admin/reports):
+   - Every non-deleted Pig belongs to EXACTLY ONE of 4 disjoint states:
+     1) Awaiting Inspection: status = REGISTERED AND no VeterinaryRecord or
+        VeterinaryExamination row exists for that pigId (never auto-counted as
+        HEALTHY before actual vet inspection).
+     2) Bad Status (Sick / On Medication): status != DECEASED AND healthStatus
+        in { SICK, UNDER_TREATMENT, CRITICAL }.
+     3) Healthy Animals: status != DECEASED AND not in Bad Status AND (has been
+        inspected OR status != REGISTERED) AND healthStatus in { HEALTHY, RECOVERED }.
+     4) Deceased: status = DECEASED.
+   - Partition invariant: awaitingInspection + badStatus + healthy + deceased
+     === total non-deleted pigs.
+
+B. Veterinary Daily & Total Exam Deduplication (/actions/veterinary.ts,
+   /vet/veterinary, /admin/veterinary):
+   - Clinical examinations exclude DECEASED, SOLD, and INACTIVE pigs.
+   - Daily summaries deduplicate by unique pigId per day: if one pig receives
+     multiple exams on the same day, its latest exam for that date determines
+     its daily outcome so healthyPigs + sickPigs === pigsExamined (unique pigs).
+   - KPI cards clearly distinguish "Unique Pigs Examined" from total clinical
+     record events ("X clinical record(s)").
+
+C. Chronological Return & Examination Allocations:
+   - Vet Returned Piglet Timeline (/actions/returns.ts): cumulativeReturned and
+     cumulativeExamined run chronologically up to each timestamp so
+     notYetExamined = max(0, cumulativeReturned - cumulativeExamined).
+   - Multi-Distribution Beneficiaries (/dashboard/admin/distributions):
+     beneficiary PigReturn totals are allocated sequentially across
+     distributions sorted oldest -> newest so multiple distributions to the
+     same beneficiary never double-count returned piglets.
+   - Multi-Cycle Revolving Progress (/actions/livestock-finance.ts,
+     /actions/revolving.ts): returnedCount is allocated chronologically across
+     a beneficiary's cycles (up to each cycle's expectedReturn).
+
+D. Admin Overview, Pigs, Reports, Finance & Homepage Parity:
+   - All Pig queries require deletedAt: null.
+   - Distributed counts include both PigStatus.DISTRIBUTED and
+     PigStatus.REDISTRIBUTED; available in-stock counts require
+     currentBeneficiaryId = null and exclude DISTRIBUTED, REDISTRIBUTED,
+     DECEASED, SOLD, and INACTIVE.
+   - Admin Overview health alerts exclude DECEASED, SOLD, and INACTIVE pigs.
+   - Admin Reports (/dashboard/admin/reports) compares all-time obligations
+     (totalDistributions * 2) strictly against all-time returns (PigReturn +
+     legacy Piglet returns); period-filtered returns display explicitly as
+     "Piglets Returned (Period)" when period != "all"; supported families use
+     distinct beneficiaryId grouping.
+   - Finance Overview & Stock Matrix (/dashboard/finance,
+     /components/finance/FinancePigsManagerClient.tsx) distinguish
+     inStockPigsCount ("Pigs Currently in Stock" vs totalPigsCount tracked) and
+     uniqueRecipientsCount ("People Given Pigs" vs total handover auditRows).
+   - Public Homepage (/page.tsx) filters Beneficiaries by deletedAt: null and
+     counts distributed/redistributed pigs rather than the raw Pig table total.
+
+--------------------------------------------------------------------------------
+5. IMMUTABLE TIMESTAMPED AUDIT TRAIL (/dashboard/history & Admin Logs)
+--------------------------------------------------------------------------------
+Every state-changing operation across the system writes an immutable AuditLog
+entry capturing actor userId, normalized role, action, entity, entityId,
+previousValue, newValue, and exact database timestamp (createdAt):
+  - Users, Roles & Auth: USER create/update/role change/activate/suspend,
+    LOGIN, USER_PREFERENCES, SYSTEM_SETTINGS.
+  - Beneficiaries & Cooperatives: COOPERATIVE create/enroll/update,
+    BENEFICIARY create/update/soft-delete, COOPERATIVE_MEMBER_PAYMENT submit/
+    verify/reject, COOPERATIVE_MEMBER_REPORT create/review/escalate.
+  - Pigs, Distributions & Revolving: PIG create/update/soft-delete/status
+    update, PIG_DISTRIBUTION, PIG_RETURN, REVOLVING_CYCLE, PIG_TRANSFER
+    create/review, MORTALITY_RECORD report/review, LITTER & PIGLET create.
+  - Veterinary & Field Operations: VETERINARY_RECORD batch/single exam & health
+    status update, TASK create/complete, FIELD_VISIT create, EMPLOYEE_REPORT
+    create, DISTRICT/SECTOR/CELL/VILLAGE create.
+  - Finance, Gebyian & Public CMS: FINANCE_TRANSACTION create/approve/reject,
+    COOPERATIVE_STOCK_REPORT submit/approve/reject, CELL_FEED_SALE record/
+    verify, STORE_PRODUCT / STORE_ORDER, GALLERY_ITEM / STORY_FROM_GROUND /
+    TEAM_MEMBER / WEBSITE_CONTENT create/update/toggle/delete.
+  - All logs are formatted cleanly in /src/lib/audit-format.ts and displayed
+    with exact timestamps (MMM d, yyyy HH:mm:ss) in Admin Recent Audit Activity
+    and /dashboard/history.
 ================================================================================

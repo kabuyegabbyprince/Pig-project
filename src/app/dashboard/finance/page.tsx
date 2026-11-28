@@ -195,7 +195,7 @@ export default async function FinanceDashboard() {
             {formatRwf(totalLivestockInvestment)}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            {livestockData?.totalPigsCount ?? 0} individual pig(s) tracked
+            {livestockData?.inStockPigsCount ?? 0} in stock · {livestockData?.totalPigsCount ?? 0} total tracked
           </p>
         </Link>
 

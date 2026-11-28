@@ -20,7 +20,7 @@ export async function createFieldVisit(formData: FormData) {
   const recommendations = formData.get("recommendations") as string;
   const nextVisitDateRaw = formData.get("nextVisitDate") as string;
 
-  await prisma.fieldVisit.create({
+  const visit = await prisma.fieldVisit.create({
     data: {
       beneficiaryId,
       pigId: pigId || null,
@@ -36,6 +36,23 @@ export async function createFieldVisit(formData: FormData) {
     }
   });
 
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      role: user.role,
+      action: "CREATED",
+      entity: "FIELD_VISIT",
+      entityId: visit.id,
+      newValue: {
+        beneficiaryId,
+        pigId: pigId || null,
+        purpose,
+        pigCondition,
+      },
+    },
+  });
+
   revalidatePath("/dashboard/admin/visits");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/admin/visits");
 }

@@ -111,6 +111,7 @@ export async function createGalleryItem(formData: FormData) {
         action: "CREATED",
         entity: "GALLERY_ITEM",
         entityId: item.id,
+        role: user.role,
         user: { connect: { id: user.id } },
         newValue: { title: item.title, imageUrl: item.imageUrl, category: item.category },
       },
@@ -120,6 +121,7 @@ export async function createGalleryItem(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/gallery");
   revalidatePath("/dashboard/gallery");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/gallery");
 }
 
@@ -165,7 +167,14 @@ export async function updateGalleryItem(id: string, formData: FormData) {
         action: "UPDATED",
         entity: "GALLERY_ITEM",
         entityId: updated.id,
+        role: user.role,
         user: { connect: { id: user.id } },
+        previousValue: {
+          title: existing.title,
+          imageUrl: existing.imageUrl,
+          category: existing.category,
+          isPublished: existing.isPublished,
+        },
         newValue: { title: updated.title, imageUrl: updated.imageUrl, category: updated.category },
       },
     })
@@ -174,6 +183,7 @@ export async function updateGalleryItem(id: string, formData: FormData) {
   revalidatePath("/");
   revalidatePath("/gallery");
   revalidatePath("/dashboard/gallery");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/gallery");
 }
 
@@ -194,7 +204,9 @@ export async function deleteGalleryItem(id: string) {
         action: "DELETED",
         entity: "GALLERY_ITEM",
         entityId: id,
+        role: user.role,
         user: { connect: { id: user.id } },
+        previousValue: { title: item.title, imageUrl: item.imageUrl, category: item.category },
         newValue: { title: item.title, deleted: true },
       },
     })
@@ -203,6 +215,7 @@ export async function deleteGalleryItem(id: string) {
   revalidatePath("/");
   revalidatePath("/gallery");
   revalidatePath("/dashboard/gallery");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/gallery");
 }
 
@@ -222,7 +235,9 @@ export async function toggleGalleryItemPublished(id: string) {
         action: updated.isPublished ? "PUBLISHED" : "UNPUBLISHED",
         entity: "GALLERY_ITEM",
         entityId: item.id,
+        role: user.role,
         user: { connect: { id: user.id } },
+        previousValue: { title: item.title, isPublished: item.isPublished },
         newValue: { title: item.title, isPublished: updated.isPublished },
       },
     })
@@ -231,4 +246,5 @@ export async function toggleGalleryItemPublished(id: string) {
   revalidatePath("/");
   revalidatePath("/gallery");
   revalidatePath("/dashboard/gallery");
+  revalidatePath("/dashboard/history");
 }

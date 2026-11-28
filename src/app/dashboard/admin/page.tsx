@@ -34,9 +34,11 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { formatRwf } from "@/lib/format-rwf";
+import { format } from "date-fns";
 import { getActiveUser } from "@/lib/active-user";
 import { getEcommerceOverview } from "@/app/actions/ecommerce";
 import { formatActivity, formatModule, formatRole } from "@/lib/audit-format";
+import { normalizeRoleValue } from "@/lib/roles";
 import { UserRoleActions } from "@/components/admin/UserRoleActions";
 import { formatUserContact } from "@/lib/phone-utils";
 
@@ -46,7 +48,7 @@ export default async function AdminDashboardOverview() {
     redirect("/dashboard");
   }
 
-  const isSuperAdmin = actor.role === Role.SUPER_ADMIN;
+  const isSuperAdmin = normalizeRoleValue(actor.role) === Role.SUPER_ADMIN;
 
   const [
     distributionCount,
@@ -70,7 +72,12 @@ export default async function AdminDashboardOverview() {
     ecommerceOverview,
   ] = await Promise.all([
     prisma.pigDistribution.count(),
-    prisma.pig.count({ where: { status: PigStatus.DISTRIBUTED, deletedAt: null } }),
+    prisma.pig.count({
+      where: {
+        status: { in: [PigStatus.DISTRIBUTED, PigStatus.REDISTRIBUTED] },
+        deletedAt: null,
+      },
+    }),
     prisma.pigReturn.aggregate({ _sum: { quantity: true } }),
     prisma.piglet.count({ where: { returnedFromId: { not: null } } }),
     prisma.pig.count({ where: { status: PigStatus.RETURNED, deletedAt: null } }),
@@ -79,7 +86,13 @@ export default async function AdminDashboardOverview() {
         deletedAt: null,
         currentBeneficiaryId: null,
         status: {
-          notIn: [PigStatus.DISTRIBUTED, PigStatus.DECEASED, PigStatus.SOLD, PigStatus.INACTIVE],
+          notIn: [
+            PigStatus.DISTRIBUTED,
+            PigStatus.REDISTRIBUTED,
+            PigStatus.DECEASED,
+            PigStatus.SOLD,
+            PigStatus.INACTIVE,
+          ],
         },
       },
     }),
@@ -93,6 +106,7 @@ export default async function AdminDashboardOverview() {
     }),
     prisma.pig.count({
       where: {
+        status: { notIn: [PigStatus.DECEASED, PigStatus.SOLD, PigStatus.INACTIVE] },
         healthStatus: {
           in: [PigHealthStatus.SICK, PigHealthStatus.CRITICAL, PigHealthStatus.UNDER_TREATMENT],
         },
@@ -483,8 +497,8 @@ export default async function AdminDashboardOverview() {
                     by {log.user?.name || "System"} ({formatRole(log.role)})
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-400">
-                  {log.createdAt.toLocaleString()}
+                <span className="text-[11px] text-slate-400 font-mono">
+                  {format(new Date(log.createdAt), "MMM d, yyyy HH:mm:ss")}
                 </span>
               </div>
             ))}

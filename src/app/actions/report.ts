@@ -46,20 +46,41 @@ export async function createEmployeeReport(formData: FormData) {
     return value || null;
   };
 
-  await prisma.employeeReport.create({
+  const familiesVisited = readCount("familiesVisited");
+  const pigsDistributed = readCount("pigsDistributed");
+  const pigsReturned = readCount("pigsReturned");
+
+  const report = await prisma.employeeReport.create({
     data: {
       date,
       employeeId: user.id,
       workDone,
-      familiesVisited: readCount("familiesVisited"),
-      pigsDistributed: readCount("pigsDistributed"),
-      pigsReturned: readCount("pigsReturned"),
+      familiesVisited,
+      pigsDistributed,
+      pigsReturned,
       problemsFound: readOptionalText("problemsFound"),
       otherActivities: readOptionalText("otherActivities"),
       comment: readOptionalText("comment"),
     },
   });
 
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      role: user.role,
+      action: "CREATED",
+      entity: "EMPLOYEE_REPORT",
+      entityId: report.id,
+      newValue: {
+        date: date.toISOString(),
+        familiesVisited,
+        pigsDistributed,
+        pigsReturned,
+      },
+    },
+  });
+
   revalidatePath("/dashboard/field/reports");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/field/reports");
 }

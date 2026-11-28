@@ -71,7 +71,13 @@ export async function getTotalPigsAvailable(): Promise<number> {
       deletedAt: null,
       currentBeneficiaryId: null,
       status: {
-        notIn: [PigStatus.DISTRIBUTED, PigStatus.DECEASED, PigStatus.SOLD, PigStatus.INACTIVE],
+        notIn: [
+          PigStatus.DISTRIBUTED,
+          PigStatus.REDISTRIBUTED,
+          PigStatus.DECEASED,
+          PigStatus.SOLD,
+          PigStatus.INACTIVE,
+        ],
       },
     },
   });
@@ -175,6 +181,7 @@ export async function registerIndividualPig(data: {
   revalidatePath("/dashboard/field/distributions/new");
   revalidatePath("/dashboard/field/returns/new");
   revalidatePath("/dashboard/vet");
+  revalidatePath("/dashboard/history");
   revalidatePath("/api/pigs/available");
 
   const totalAvailable = await getTotalPigsAvailable();
@@ -264,6 +271,12 @@ export async function updateIndividualPig(data: {
         action: "UPDATED",
         entity: "PIG",
         entityId: pig.id,
+        previousValue: {
+          tagNumber: pigRecord.tagNumber,
+          healthStatus: pigRecord.healthStatus,
+          sex: pigRecord.sex,
+          purchasePrice: pigRecord.purchasePrice ? Number(pigRecord.purchasePrice) : 80000,
+        },
         newValue: { tagNumber: pig.tagNumber, healthStatus: pig.healthStatus, sex: pig.sex, purchasePrice },
       },
     });
@@ -274,6 +287,7 @@ export async function updateIndividualPig(data: {
   revalidatePath("/dashboard/admin/pigs/new");
   revalidatePath("/dashboard/field/pigs");
   revalidatePath("/dashboard/field/pigs/new");
+  revalidatePath("/dashboard/history");
   revalidatePath("/api/pigs/available");
 
   const totalAvailable = await getTotalPigsAvailable();
@@ -318,7 +332,12 @@ export async function deleteIndividualPig(pigId: string) {
         action: "DELETED",
         entity: "PIG",
         entityId: id,
-        newValue: { tagNumber: pig.tagNumber },
+        previousValue: {
+          tagNumber: pig.tagNumber,
+          healthStatus: pig.healthStatus,
+          status: pig.status,
+        },
+        newValue: { tagNumber: pig.tagNumber, deleted: true },
       },
     });
   });
@@ -328,6 +347,7 @@ export async function deleteIndividualPig(pigId: string) {
   revalidatePath("/dashboard/admin/pigs/new");
   revalidatePath("/dashboard/field/pigs");
   revalidatePath("/dashboard/field/pigs/new");
+  revalidatePath("/dashboard/history");
   revalidatePath("/api/pigs/available");
 
   const totalAvailable = await getTotalPigsAvailable();

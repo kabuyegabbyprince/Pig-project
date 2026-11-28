@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
 import Link from "next/link";
+import { normalizeRoleValue } from "@/lib/roles";
 import { 
   ArrowRightCircle, CheckCircle2, Clock, RefreshCw, PlusCircle
 } from "lucide-react";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminDistributionsAndReturnsPage() {
   const session = await getServerSession(authOptions);
-  if (!session || session.user.role !== "SUPER_ADMIN") {
+  if (!session || normalizeRoleValue(session.user.role) !== "SUPER_ADMIN") {
     redirect("/dashboard");
   }
 
@@ -50,16 +51,25 @@ export default async function AdminDistributionsAndReturnsPage() {
     }),
   ]);
 
-  const returnMap = new Map<string, number>();
+  const remainingReturnMap = new Map<string, number>();
   for (const item of returns) {
-    returnMap.set(item.beneficiaryId, item._sum.quantity ?? 0);
+    remainingReturnMap.set(item.beneficiaryId, item._sum.quantity ?? 0);
+  }
+
+  // Allocate returned piglets sequentially from oldest distribution to newest so multi-distribution
+  // beneficiaries never double-count the same returned piglets across multiple rows.
+  const allocatedByDistId = new Map<string, number>();
+  for (const dist of [...distributions].reverse()) {
+    const remaining = remainingReturnMap.get(dist.beneficiaryId) ?? 0;
+    const allocated = Math.min(2, remaining);
+    allocatedByDistId.set(dist.id, allocated);
+    remainingReturnMap.set(dist.beneficiaryId, Math.max(0, remaining - allocated));
   }
 
   // Calculate distribution obligation statuses
   const rows = distributions.map((dist) => {
-    const totalReturned = returnMap.get(dist.beneficiaryId) ?? 0;
     const required = 2;
-    const returned = Math.min(required, totalReturned);
+    const returned = allocatedByDistId.get(dist.id) ?? 0;
     const outstanding = Math.max(0, required - returned);
     let status: "Outstanding" | "Partially Returned" | "Completed" = "Outstanding";
     if (returned >= 2) status = "Completed";

@@ -1055,8 +1055,27 @@ export async function submitCooperativeStockReport(formData: FormData) {
       });
     }
 
+    await prisma.auditLog.create({
+      data: {
+        userId: actor.id,
+        role: actor.role,
+        action: "CREATED",
+        entity: "COOPERATIVE_STOCK_REPORT",
+        entityId: report.id,
+        newValue: {
+          cooperativeOwnerName,
+          cooperativeOwnerRole,
+          cellName,
+          animalTitle,
+          pigCount,
+          sourcePigTag,
+        },
+      },
+    });
+
     revalidatePath("/dashboard/field/stock-reports");
     revalidatePath("/dashboard/admin/ecommerce");
+    revalidatePath("/dashboard/history");
     return { success: true };
   } catch (err) {
     if (isSupabaseTableMissingError(err)) {
@@ -1075,6 +1094,14 @@ export async function rejectCooperativeStockReport(reportId: string) {
   if (!actor) return { success: false, error: "Unauthorized" };
 
   try {
+    const existing = await prisma.cooperativeStockReport.findUnique({
+      where: { id: reportId },
+      select: { id: true, status: true, animalTitle: true, cooperativeOwnerName: true, pigCount: true },
+    });
+    if (!existing) {
+      return { success: false, error: "Stock report not found." };
+    }
+
     await prisma.cooperativeStockReport.update({
       where: { id: reportId },
       data: {
@@ -1083,8 +1110,30 @@ export async function rejectCooperativeStockReport(reportId: string) {
       },
     });
 
+    await prisma.auditLog.create({
+      data: {
+        userId: actor.id,
+        role: actor.role,
+        action: "REJECTED",
+        entity: "COOPERATIVE_STOCK_REPORT",
+        entityId: reportId,
+        previousValue: {
+          status: existing.status,
+          animalTitle: existing.animalTitle,
+          cooperativeOwnerName: existing.cooperativeOwnerName,
+        },
+        newValue: {
+          status: "REJECTED",
+          animalTitle: existing.animalTitle,
+          cooperativeOwnerName: existing.cooperativeOwnerName,
+          pigCount: existing.pigCount,
+        },
+      },
+    });
+
     revalidatePath("/dashboard/admin/ecommerce");
     revalidatePath("/dashboard/field/stock-reports");
+    revalidatePath("/dashboard/history");
     return { success: true };
   } catch (err) {
     console.error("Failed to reject cooperative stock report:", err);

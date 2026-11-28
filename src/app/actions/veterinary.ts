@@ -185,9 +185,12 @@ export async function recordVeterinaryBatchExamination(formData: FormData) {
   const examDate = examinationDateRaw ? new Date(examinationDateRaw) : new Date();
 
   await prisma.$transaction(async (tx) => {
-    // Look for pigs to update: prioritize REGISTERED pigs awaiting initial check, then other pigs
+    // Look for active stock/registered pigs to update: prioritize REGISTERED pigs awaiting initial check, excluding DECEASED/SOLD/INACTIVE
     const existingPigs = await tx.pig.findMany({
-      where: { deletedAt: null },
+      where: {
+        deletedAt: null,
+        status: { notIn: [PigStatus.DECEASED, PigStatus.SOLD, PigStatus.INACTIVE] },
+      },
       orderBy: [
         { status: "desc" }, // REGISTERED first, then ACTIVE
         { dateReceived: "desc" },
@@ -368,10 +371,13 @@ export async function getVeterinaryDateSummaries() {
     const totalPigsAvailable = pigs.length;
     const pigById = new Map(pigs.map((p) => [p.id, p]));
 
-    // Group by date (YYYY-MM-DD)
-    const dateMap = new Map<string, typeof records>();
+    // Filter to records referencing active (non-deleted) pigs so deleted pigs never inflate counts
+    const activeRecords = records.filter((r) => Boolean(r.pigId && pigById.has(r.pigId)));
 
-    for (const rec of records) {
+    // Group by date (YYYY-MM-DD)
+    const dateMap = new Map<string, typeof activeRecords>();
+
+    for (const rec of activeRecords) {
       const dateStr = toIsoString(rec.date).split("T")[0];
       if (!dateMap.has(dateStr)) {
         dateMap.set(dateStr, []);
@@ -401,7 +407,6 @@ export async function getVeterinaryDateSummaries() {
 
     for (const dateStr of sortedDates) {
       const dayRecords = dateMap.get(dateStr)!;
-      const dayPigs = new Set<string>();
       const testedPigMap = new Map<
         string,
         {
@@ -410,33 +415,24 @@ export async function getVeterinaryDateSummaries() {
           healthStatus: string;
           diagnosis: string;
           medication: string;
+          isSickOnDay: boolean;
         }
       >();
-      let sickCount = 0;
-      let healthyDayCount = 0;
       const diseases = new Set<string>();
       const treatments = new Set<string>();
 
       for (const r of dayRecords) {
-        if (r.pigId) {
-          dayPigs.add(r.pigId);
-          seenPigs.add(r.pigId);
-        }
-
         const pigInfo = r.pigId ? pigById.get(r.pigId) : undefined;
-        const isSick =
+        if (!r.pigId || !pigInfo) continue;
+
+        seenPigs.add(r.pigId);
+
+        const isSickOnDay =
           r.status === "UNDER_TREATMENT" ||
           r.activityType === "TREATMENT" ||
-          (pigInfo &&
-            (pigInfo.healthStatus === PigHealthStatus.SICK ||
-              pigInfo.healthStatus === PigHealthStatus.UNDER_TREATMENT ||
-              pigInfo.healthStatus === PigHealthStatus.CRITICAL));
-
-        if (isSick) {
-          sickCount++;
-        } else {
-          healthyDayCount++;
-        }
+          pigInfo.healthStatus === PigHealthStatus.SICK ||
+          pigInfo.healthStatus === PigHealthStatus.UNDER_TREATMENT ||
+          pigInfo.healthStatus === PigHealthStatus.CRITICAL;
 
         if (
           r.diagnosis &&
@@ -457,18 +453,21 @@ export async function getVeterinaryDateSummaries() {
           treatments.add(medOrTx.trim());
         }
 
-        if (r.pigId && pigInfo) {
-          testedPigMap.set(r.pigId, {
-            pigId: r.pigId,
-            tagNumber: pigInfo.tagNumber,
-            healthStatus: pigInfo.healthStatus,
-            diagnosis: r.diagnosis || "Routine check",
-            medication: r.medication || r.treatment || "None",
-          });
-        }
+        // Store latest status per unique pig on that day to prevent double-counting multiple checks on the same pig
+        testedPigMap.set(r.pigId, {
+          pigId: r.pigId,
+          tagNumber: pigInfo.tagNumber,
+          healthStatus: pigInfo.healthStatus,
+          diagnosis: r.diagnosis || "Routine check",
+          medication: r.medication || r.treatment || "None",
+          isSickOnDay,
+        });
       }
 
-      const pigsExamined = dayPigs.size || dayRecords.length;
+      const uniqueTested = Array.from(testedPigMap.values());
+      const pigsExamined = uniqueTested.length;
+      const sickCount = uniqueTested.filter((p) => p.isSickOnDay).length;
+      const healthyDayCount = pigsExamined - sickCount;
       const notYetExamined = Math.max(0, totalPigsAvailable - seenPigs.size);
 
       summary.push({
@@ -479,17 +478,33 @@ export async function getVeterinaryDateSummaries() {
         sickPigs: sickCount,
         diseaseDescription: Array.from(diseases).join(", ") || "None / All Healthy",
         treatmentDescription: Array.from(treatments).join(", ") || "Routine check / Cleared",
-        testedPigs: Array.from(testedPigMap.values()),
+        testedPigs: uniqueTested.map(({ pigId, tagNumber, healthStatus, diagnosis, medication }) => ({
+          pigId,
+          tagNumber,
+          healthStatus,
+          diagnosis,
+          medication,
+        })),
       });
     }
 
     // Sort descending for display (most recent date first)
     summary.reverse();
 
-    return { summary, totalPigsAvailable };
+    return {
+      summary,
+      totalPigsAvailable,
+      totalUniqueExaminedPigs: seenPigs.size,
+      totalClinicalRecords: activeRecords.length,
+    };
   } catch (err) {
     console.error("Error in getVeterinaryDateSummaries:", err);
-    return { summary: [], totalPigsAvailable: 0 };
+    return {
+      summary: [],
+      totalPigsAvailable: 0,
+      totalUniqueExaminedPigs: 0,
+      totalClinicalRecords: 0,
+    };
   }
 }
 
@@ -685,18 +700,16 @@ export async function updatePigHealthStatus(pigId: string, newHealthStatus: PigH
       newHealthStatus === PigHealthStatus.HEALTHY ||
       newHealthStatus === PigHealthStatus.RECOVERED;
 
+    const nextStatus =
+      isClearedHealth && (pig.status === PigStatus.REGISTERED || pig.status === PigStatus.RETURNED)
+        ? PigStatus.ACTIVE
+        : pig.status;
+
     await tx.pig.update({
       where: { id: pigId },
       data: {
         healthStatus: newHealthStatus,
-        ...(isClearedHealth
-          ? {
-              status:
-                pig.status === PigStatus.REGISTERED || pig.status === PigStatus.RETURNED
-                  ? PigStatus.ACTIVE
-                  : pig.status,
-            }
-          : {}),
+        status: nextStatus,
       },
     });
 
@@ -720,6 +733,26 @@ export async function updatePigHealthStatus(pigId: string, newHealthStatus: PigH
         },
       });
     }
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        role: user.role,
+        action: "STATUS_UPDATED",
+        entity: "PIG",
+        entityId: pigId,
+        previousValue: {
+          tagNumber: pig.tagNumber,
+          healthStatus: pig.healthStatus,
+          status: pig.status,
+        },
+        newValue: {
+          tagNumber: pig.tagNumber,
+          healthStatus: newHealthStatus,
+          status: nextStatus,
+        },
+      },
+    });
   });
 
   revalidatePath("/dashboard/vet");
@@ -730,6 +763,8 @@ export async function updatePigHealthStatus(pigId: string, newHealthStatus: PigH
   revalidatePath("/dashboard/finance/pigs");
   revalidatePath("/dashboard/field");
   revalidatePath("/dashboard/field/distributions/new");
+  revalidatePath("/dashboard/history");
+  revalidatePath("/dashboard/admin");
   revalidatePath("/api/pigs/available");
 
   return { success: true };

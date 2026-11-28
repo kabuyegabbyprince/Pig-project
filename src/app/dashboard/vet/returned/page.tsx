@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { Role } from "@prisma/client";
+import { normalizeRoleValue } from "@/lib/roles";
 import { getBadStatusPigs } from "@/app/actions/veterinary";
 import {
   BadStatusManagerClient,
@@ -21,7 +23,8 @@ function toIsoString(val: unknown): string {
 
 export default async function VetBadStatusPage() {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user.role !== "VETERINARIAN" && session.user.role !== "SUPER_ADMIN")) {
+  const role = normalizeRoleValue(session?.user?.role);
+  if (!session || (role !== Role.VETERINARIAN && role !== Role.SUPER_ADMIN)) {
     redirect("/dashboard");
   }
 

@@ -43,9 +43,22 @@ export default async function PigsPage({
   const resolvedParams = searchParams ? await searchParams : {};
   const statusFilter = resolvedParams.status as PigStatus | undefined;
 
-  const whereClause = statusFilter && Object.values(PigStatus).includes(statusFilter)
-    ? { status: statusFilter }
-    : {};
+  const validStatusFilter =
+    statusFilter && Object.values(PigStatus).includes(statusFilter)
+      ? statusFilter
+      : undefined;
+
+  const whereClause =
+    validStatusFilter === PigStatus.ACTIVE
+      ? { deletedAt: null, status: PigStatus.ACTIVE, currentBeneficiaryId: null }
+      : validStatusFilter === PigStatus.DISTRIBUTED
+        ? {
+            deletedAt: null,
+            status: { in: [PigStatus.DISTRIBUTED, PigStatus.REDISTRIBUTED] },
+          }
+        : validStatusFilter
+          ? { deletedAt: null, status: validStatusFilter }
+          : { deletedAt: null };
 
   const [pigs, totalCount, availableCount, distributedCount, awaitingVetCount] = await Promise.all([
     prisma.pig.findMany({
@@ -57,10 +70,17 @@ export default async function PigsPage({
       },
       orderBy: { createdAt: 'desc' },
     }),
-    prisma.pig.count(),
-    prisma.pig.count({ where: { status: PigStatus.ACTIVE } }),
-    prisma.pig.count({ where: { status: PigStatus.DISTRIBUTED } }),
-    prisma.pig.count({ where: { status: PigStatus.REGISTERED } }),
+    prisma.pig.count({ where: { deletedAt: null } }),
+    prisma.pig.count({
+      where: { status: PigStatus.ACTIVE, currentBeneficiaryId: null, deletedAt: null },
+    }),
+    prisma.pig.count({
+      where: {
+        status: { in: [PigStatus.DISTRIBUTED, PigStatus.REDISTRIBUTED] },
+        deletedAt: null,
+      },
+    }),
+    prisma.pig.count({ where: { status: PigStatus.REGISTERED, deletedAt: null } }),
   ]);
 
   const displayAvailable = availableCount;

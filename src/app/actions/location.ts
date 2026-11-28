@@ -194,47 +194,91 @@ export async function getVillages(cellIdOrName: string): Promise<LocationOption[
 }
 
 export async function createDistrict(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const name = String(formData.get("name") || "").trim();
   const code = String(formData.get("code") || "").trim() || null;
   if (!name) throw new Error("District name is required");
 
-  await prisma.district.create({ data: { name, code } });
+  const created = await prisma.district.create({ data: { name, code } });
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      role: admin.role,
+      action: "CREATED",
+      entity: "DISTRICT",
+      entityId: created.id,
+      newValue: { name: created.name, code: created.code },
+    },
+  });
   revalidatePath("/dashboard/admin/locations");
+  revalidatePath("/dashboard/history");
 }
 
 export async function createSector(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const districtId = String(formData.get("districtId") || "");
   const name = String(formData.get("name") || "").trim();
   const code = String(formData.get("code") || "").trim() || null;
   if (!districtId || !name) throw new Error("Sector name is required");
 
-  await prisma.sector.create({ data: { name, code, districtId } });
+  const created = await prisma.sector.create({ data: { name, code, districtId } });
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      role: admin.role,
+      action: "CREATED",
+      entity: "SECTOR",
+      entityId: created.id,
+      newValue: { name: created.name, code: created.code, districtId },
+    },
+  });
   revalidatePath("/dashboard/admin/locations");
   revalidatePath(`/dashboard/admin/locations/districts/${districtId}`);
+  revalidatePath("/dashboard/history");
 }
 
 export async function createCell(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const sectorId = String(formData.get("sectorId") || "");
   const name = String(formData.get("name") || "").trim();
   const code = String(formData.get("code") || "").trim() || null;
   if (!sectorId || !name) throw new Error("Cell name is required");
 
-  await prisma.cell.create({ data: { name, code, sectorId } });
+  const created = await prisma.cell.create({ data: { name, code, sectorId } });
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      role: admin.role,
+      action: "CREATED",
+      entity: "CELL",
+      entityId: created.id,
+      newValue: { name: created.name, code: created.code, sectorId },
+    },
+  });
   revalidatePath("/dashboard/admin/locations");
   revalidatePath(`/dashboard/admin/locations/sectors/${sectorId}`);
+  revalidatePath("/dashboard/history");
 }
 
 export async function createVillage(formData: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const cellId = String(formData.get("cellId") || "");
   const name = String(formData.get("name") || "").trim();
   const code = String(formData.get("code") || "").trim() || null;
   if (!cellId || !name) throw new Error("Village name is required");
 
-  await prisma.village.create({ data: { name, code, cellId } });
+  const created = await prisma.village.create({ data: { name, code, cellId } });
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      role: admin.role,
+      action: "CREATED",
+      entity: "VILLAGE",
+      entityId: created.id,
+      newValue: { name: created.name, code: created.code, cellId },
+    },
+  });
   revalidatePath("/dashboard/admin/locations");
   revalidatePath(`/dashboard/admin/locations/cells/${cellId}`);
+  revalidatePath("/dashboard/history");
 }

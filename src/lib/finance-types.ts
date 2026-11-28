@@ -153,6 +153,8 @@ export type SerializedFinanceWorkspaceData = {
   totalPigPurchaseExpenses: string;
   totalBatchesCount: number;
   totalPigsCount: number;
+  inStockPigsCount: number;
+  uniqueRecipientsCount: number;
   stockedPigs: SerializedFinancePigStock[];
   batches: SerializedBatchSummary[];
   memberPayments: SerializedMemberPaymentRecord[];

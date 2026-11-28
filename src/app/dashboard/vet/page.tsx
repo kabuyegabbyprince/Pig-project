@@ -1,6 +1,8 @@
 import { getCachedSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { PigHealthStatus, PigStatus, Role } from "@prisma/client";
+import { normalizeRoleValue } from "@/lib/roles";
 import Link from "next/link";
 import {
   Stethoscope,
@@ -16,29 +18,56 @@ export const dynamic = "force-dynamic";
 
 export default async function VetDashboard() {
   const session = await getCachedSession();
-  if (!session || (session.user.role !== "VETERINARIAN" && session.user.role !== "SUPER_ADMIN")) {
+  const role = normalizeRoleValue(session?.user?.role);
+  if (!session || (role !== Role.VETERINARIAN && role !== Role.SUPER_ADMIN)) {
     redirect("/dashboard");
   }
 
-  const [
-    pigsAwaitingInspection,
-    healthyPigs,
-    badStatusCount,
-    deceasedPigs,
-  ] = await Promise.all([
-    prisma.pig.count({
-      where: { status: "REGISTERED", deletedAt: null },
+  const [allPigs, vetRecords, vetExams] = await Promise.all([
+    prisma.pig.findMany({
+      where: { deletedAt: null },
+      select: { id: true, status: true, healthStatus: true },
     }),
-    prisma.pig.count({
-      where: { healthStatus: { in: ["HEALTHY", "RECOVERED"] }, deletedAt: null },
-    }),
-    prisma.pig.count({
-      where: { healthStatus: { in: ["SICK", "UNDER_TREATMENT", "CRITICAL"] }, deletedAt: null },
-    }),
-    prisma.pig.count({
-      where: { status: "DECEASED", deletedAt: null },
-    }),
+    prisma.veterinaryRecord.findMany({ select: { pigId: true } }),
+    prisma.veterinaryExamination.findMany({ select: { pigId: true } }).catch(() => []),
   ]);
+
+  const inspectedPigIds = new Set<string>([
+    ...vetRecords.map((r) => r.pigId).filter(Boolean),
+    ...vetExams.map((e) => e.pigId).filter(Boolean),
+  ]);
+
+  // Strictly mutually exclusive 4-bucket herd partition so no pig is ever double-counted
+  let pigsAwaitingInspection = 0;
+  let badStatusCount = 0;
+  let healthyPigs = 0;
+  let deceasedPigs = 0;
+
+  for (const p of allPigs) {
+    if (p.status === PigStatus.DECEASED || p.healthStatus === PigHealthStatus.DECEASED) {
+      deceasedPigs++;
+      continue;
+    }
+    if (
+      p.healthStatus === PigHealthStatus.SICK ||
+      p.healthStatus === PigHealthStatus.UNDER_TREATMENT ||
+      p.healthStatus === PigHealthStatus.CRITICAL
+    ) {
+      badStatusCount++;
+      continue;
+    }
+    const isInspected = p.status !== PigStatus.REGISTERED || inspectedPigIds.has(p.id);
+    if (
+      isInspected &&
+      (p.healthStatus === PigHealthStatus.HEALTHY || p.healthStatus === PigHealthStatus.RECOVERED)
+    ) {
+      healthyPigs++;
+      continue;
+    }
+    if (p.status === PigStatus.REGISTERED && !inspectedPigIds.has(p.id)) {
+      pigsAwaitingInspection++;
+    }
+  }
 
   const quickActions = [
     { label: "Log Health Exam", href: "/dashboard/vet/veterinary/new", icon: PlusCircle },

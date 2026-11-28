@@ -113,6 +113,7 @@ export async function createGroundStory(formData: FormData) {
         action: "CREATED",
         entity: "STORY_FROM_GROUND",
         entityId: story.id,
+        role: user.role,
         user: { connect: { id: user.id } },
         newValue: {
           title: story.title,
@@ -125,6 +126,7 @@ export async function createGroundStory(formData: FormData) {
 
   revalidatePath("/");
   revalidatePath("/dashboard/stories");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/stories");
 }
 
@@ -167,7 +169,14 @@ export async function updateGroundStory(id: string, formData: FormData) {
         action: "UPDATED",
         entity: "STORY_FROM_GROUND",
         entityId: updated.id,
+        role: user.role,
         user: { connect: { id: user.id } },
+        previousValue: {
+          title: existing.title,
+          comment: existing.description,
+          imageUrl: existing.imageUrl,
+          isPublished: existing.isPublished,
+        },
         newValue: {
           title: updated.title,
           comment: updated.description,
@@ -179,6 +188,7 @@ export async function updateGroundStory(id: string, formData: FormData) {
 
   revalidatePath("/");
   revalidatePath("/dashboard/stories");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/stories");
 }
 
@@ -199,7 +209,9 @@ export async function deleteGroundStory(id: string) {
         action: "DELETED",
         entity: "STORY_FROM_GROUND",
         entityId: id,
+        role: user.role,
         user: { connect: { id: user.id } },
+        previousValue: { title: story.title, imageUrl: story.imageUrl },
         newValue: { title: story.title, deleted: true },
       },
     })
@@ -207,6 +219,7 @@ export async function deleteGroundStory(id: string) {
 
   revalidatePath("/");
   revalidatePath("/dashboard/stories");
+  revalidatePath("/dashboard/history");
   redirect("/dashboard/stories");
 }
 
@@ -228,7 +241,9 @@ export async function toggleGroundStoryPublished(id: string) {
         action: updated.isPublished ? "PUBLISHED" : "UNPUBLISHED",
         entity: "STORY_FROM_GROUND",
         entityId: story.id,
+        role: user.role,
         user: { connect: { id: user.id } },
+        previousValue: { title: story.title, isPublished: story.isPublished },
         newValue: { title: story.title, isPublished: updated.isPublished },
       },
     })
@@ -236,4 +251,5 @@ export async function toggleGroundStoryPublished(id: string) {
 
   revalidatePath("/");
   revalidatePath("/dashboard/stories");
+  revalidatePath("/dashboard/history");
 }

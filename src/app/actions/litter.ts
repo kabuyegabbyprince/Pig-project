@@ -71,10 +71,28 @@ export async function createLitter(formData: FormData) {
       where: { id: pigId },
       data: { status: "PIGLETS_RECORDED" },
     });
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        role: user.role,
+        action: "CREATED",
+        entity: "LITTER",
+        entityId: litter.id,
+        newValue: {
+          motherPigId: pig.id,
+          birthDate: dateOfBirth.toISOString(),
+          numberBorn,
+          numberSurvived,
+          numberLost,
+        },
+      },
+    });
   });
 
   revalidatePath(`/dashboard/admin/pigs/${pigId}`);
   revalidatePath(`/dashboard/field/pigs/${pigId}`);
+  revalidatePath("/dashboard/history");
   redirect(user.role === Role.SUPER_ADMIN
     ? `/dashboard/admin/pigs/${pigId}`
     : `/dashboard/field/pigs/${pigId}`);

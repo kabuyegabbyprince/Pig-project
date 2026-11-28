@@ -2,6 +2,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { PigHealthStatus, PigStatus, Role } from "@prisma/client";
+import { normalizeRoleValue } from "@/lib/roles";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { FileText, ArrowLeft, Calendar, CheckCircle2, HeartPulse, Plus } from "lucide-react";
@@ -22,31 +24,57 @@ function formatReportDate(dateStr: string) {
 
 export default async function VetReportsPage() {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user.role !== "VETERINARIAN" && session.user.role !== "SUPER_ADMIN")) {
+  const role = normalizeRoleValue(session?.user?.role);
+  if (!session || (role !== Role.VETERINARIAN && role !== Role.SUPER_ADMIN)) {
     redirect("/dashboard");
   }
 
   let totalExams = 0;
+  let totalUniqueExaminedPigs = 0;
   let healthyCount = 0;
   let badStatusCount = 0;
   let dateSummaries: Awaited<ReturnType<typeof getVeterinaryDateSummaries>>["summary"] = [];
   let totalPigsAvailable = 0;
 
   try {
-    const [examsCount, healthy, badStatus, dateSummaryResult] = await Promise.all([
-      prisma.veterinaryRecord.count(),
-      prisma.pig.count({
-        where: { healthStatus: { in: ["HEALTHY", "RECOVERED"] }, deletedAt: null },
+    const [allPigs, vetRecords, vetExams, dateSummaryResult] = await Promise.all([
+      prisma.pig.findMany({
+        where: { deletedAt: null },
+        select: { id: true, status: true, healthStatus: true },
       }),
-      prisma.pig.count({
-        where: { healthStatus: { in: ["SICK", "UNDER_TREATMENT", "CRITICAL"] }, deletedAt: null },
-      }),
+      prisma.veterinaryRecord.findMany({ select: { pigId: true } }),
+      prisma.veterinaryExamination.findMany({ select: { pigId: true } }).catch(() => []),
       getVeterinaryDateSummaries(),
     ]);
 
-    totalExams = examsCount;
-    healthyCount = healthy;
-    badStatusCount = badStatus;
+    const inspectedPigIds = new Set<string>([
+      ...vetRecords.map((r) => r.pigId).filter(Boolean),
+      ...vetExams.map((e) => e.pigId).filter(Boolean),
+    ]);
+
+    for (const p of allPigs) {
+      if (p.status === PigStatus.DECEASED || p.healthStatus === PigHealthStatus.DECEASED) {
+        continue;
+      }
+      if (
+        p.healthStatus === PigHealthStatus.SICK ||
+        p.healthStatus === PigHealthStatus.UNDER_TREATMENT ||
+        p.healthStatus === PigHealthStatus.CRITICAL
+      ) {
+        badStatusCount++;
+        continue;
+      }
+      const isInspected = p.status !== PigStatus.REGISTERED || inspectedPigIds.has(p.id);
+      if (
+        isInspected &&
+        (p.healthStatus === PigHealthStatus.HEALTHY || p.healthStatus === PigHealthStatus.RECOVERED)
+      ) {
+        healthyCount++;
+      }
+    }
+
+    totalExams = dateSummaryResult.totalClinicalRecords;
+    totalUniqueExaminedPigs = dateSummaryResult.totalUniqueExaminedPigs;
     dateSummaries = dateSummaryResult.summary;
     totalPigsAvailable = dateSummaryResult.totalPigsAvailable;
   } catch (err) {
@@ -94,10 +122,12 @@ export default async function VetReportsPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Total Examinations Done
+            Unique Pigs Examined
           </span>
-          <p className="mt-2 text-2xl font-bold text-[#FF8A00]">{totalExams}</p>
-          <p className="mt-0.5 text-xs text-slate-500">Recorded clinical checks</p>
+          <p className="mt-2 text-2xl font-bold text-[#FF8A00]">{totalUniqueExaminedPigs}</p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {totalExams} clinical record{totalExams === 1 ? "" : "s"} logged
+          </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">

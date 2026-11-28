@@ -490,7 +490,7 @@ export async function getPigReturnDateSummaries() {
       }
     }
 
-    const notYetExamined = Math.max(0, totalPigletsReturned - cumulativeExamined);
+    const notYetExamined = Math.max(0, cumulativeReturned - cumulativeExamined);
 
     dateSummaries.push({
       date: dateStr,

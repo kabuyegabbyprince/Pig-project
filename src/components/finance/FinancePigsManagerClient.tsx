@@ -290,10 +290,13 @@ export function FinancePigsManagerClient({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-500">Total Pigs in Stock</p>
+            <p className="text-xs font-semibold text-slate-500">Pigs Currently in Stock</p>
             <PiggyBank className="h-4 w-4 text-[#FF8A00]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#101827]">{data.totalPigsCount}</p>
+          <p className="mt-2 text-2xl font-bold text-[#101827]">{data.inStockPigsCount}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {data.totalPigsCount} total pig(s) tracked
+          </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -311,7 +314,10 @@ export function FinancePigsManagerClient({
             <p className="text-xs font-semibold text-slate-500">People Given Pigs</p>
             <Users className="h-4 w-4 text-[#FF8A00]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-[#101827]">{data.auditRows.length}</p>
+          <p className="mt-2 text-2xl font-bold text-[#101827]">{data.uniqueRecipientsCount}</p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {data.auditRows.length} handover record(s)
+          </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
