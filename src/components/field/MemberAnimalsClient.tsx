@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PigHealthStatus, Role } from "@prisma/client";
+import { PigHealthStatus, Role } from "@/lib/client-enums";
 import {
   AlertTriangle,
   CheckCircle2,

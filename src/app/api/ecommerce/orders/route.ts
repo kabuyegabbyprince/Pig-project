@@ -4,6 +4,11 @@ import { prisma, isSupabaseTableMissingError } from "@/lib/prisma";
 import { checkPigVetClearance } from "@/lib/vet-clearance";
 import { getEffectiveProductPrice } from "@/lib/ecommerce-pricing";
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors";
+import { ECOMMERCE_PAYMENT_CODE_KEY } from "@/lib/constants/ecommerce";
+import {
+  resolvePaymentProofImage,
+  uploadToProductImageBucket,
+} from "@/lib/product-images";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +21,11 @@ function generateOrderNumber(): string {
   const suffix = Math.floor(1000 + Math.random() * 9000);
   const rand = Math.random().toString(36).slice(2, 4).toUpperCase();
   return `ORD-${year}-${suffix}${rand}`;
+}
+
+function isMissingOrderProofColumnError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /payment_code|payment_proof_message|payment_proof_image/i.test(msg);
 }
 
 export async function GET(req: NextRequest) {
@@ -31,18 +41,84 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const order = await prisma.storeOrder.findUnique({
-      where: { orderNumber },
-      include: {
-        items: {
-          include: {
-            product: {
-              select: { name: true, category: true, storeSection: true, sourcePigTag: true },
+    let order: {
+      orderNumber: string;
+      status: OrderStatus;
+      customerName: string;
+      customerEmail: string | null;
+      customerPhone: string | null;
+      subtotalAmount: Prisma.Decimal;
+      discountTotal: Prisma.Decimal;
+      totalAmount: Prisma.Decimal;
+      paymentMethod: string | null;
+      paymentReference: string | null;
+      paymentCode?: string | null;
+      paymentProofMessage?: string | null;
+      paymentProofImage?: string | null;
+      shippingAddress: string | null;
+      notes: string | null;
+      createdAt: Date;
+      updatedAt: Date;
+      items: Array<{
+        quantity: number;
+        originalPrice: Prisma.Decimal | null;
+        discountAmount: Prisma.Decimal;
+        price: Prisma.Decimal;
+        product: {
+          name: string;
+          category: string | null;
+          storeSection: string;
+          sourcePigTag: string | null;
+        } | null;
+      }>;
+    } | null = null;
+
+    try {
+      order = await prisma.storeOrder.findUnique({
+        where: { orderNumber },
+        include: {
+          items: {
+            include: {
+              product: {
+                select: { name: true, category: true, storeSection: true, sourcePigTag: true },
+              },
             },
           },
         },
-      },
-    });
+      });
+    } catch (colErr) {
+      if (!isMissingOrderProofColumnError(colErr)) throw colErr;
+      order = await prisma.storeOrder.findUnique({
+        where: { orderNumber },
+        select: {
+          orderNumber: true,
+          status: true,
+          customerName: true,
+          customerEmail: true,
+          customerPhone: true,
+          subtotalAmount: true,
+          discountTotal: true,
+          totalAmount: true,
+          paymentMethod: true,
+          paymentReference: true,
+          shippingAddress: true,
+          notes: true,
+          createdAt: true,
+          updatedAt: true,
+          items: {
+            select: {
+              quantity: true,
+              originalPrice: true,
+              discountAmount: true,
+              price: true,
+              product: {
+                select: { name: true, category: true, storeSection: true, sourcePigTag: true },
+              },
+            },
+          },
+        },
+      });
+    }
 
     if (!order) {
       return jsonWithCors({ error: "Order not found." }, { status: 404 });
@@ -73,6 +149,9 @@ export async function GET(req: NextRequest) {
         totalAmount: order.totalAmount.toString(),
         paymentMethod: order.paymentMethod,
         paymentReference: order.paymentReference ?? null,
+        paymentCode: order.paymentCode ?? null,
+        paymentProofMessage: order.paymentProofMessage ?? null,
+        paymentProofImage: order.paymentProofImage ?? null,
         shippingAddress: order.shippingAddress ?? null,
         notes: order.notes ?? null,
         createdAt: order.createdAt.toISOString(),
@@ -108,23 +187,66 @@ type CheckoutItemInput = {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
-      customerName?: string;
-      customerEmail?: string;
-      customerPhone?: string;
-      shippingAddress?: string;
-      paymentMethod?: string;
-      notes?: string;
-      items?: CheckoutItemInput[];
-    };
+    const contentType = req.headers.get("content-type") || "";
 
-    const customerName = body.customerName?.trim() || "";
-    const customerEmail = body.customerEmail?.trim().toLowerCase() || null;
-    const customerPhone = body.customerPhone?.trim() || null;
-    const shippingAddress = body.shippingAddress?.trim() || null;
-    const paymentMethod = body.paymentMethod?.trim() || "MTN MoMo";
-    const notes = body.notes?.trim() || null;
-    const items = Array.isArray(body.items) ? body.items : [];
+    let customerName = "";
+    let customerEmail: string | null = null;
+    let customerPhone: string | null = null;
+    let shippingAddress: string | null = null;
+    let paymentMethod = "MTN MoMo";
+    let paymentReference: string | null = null;
+    let paymentCode: string | null = null;
+    let paymentProofMessage: string | null = null;
+    let paymentProofImageInput: string | null = null;
+    let paymentProofFile: File | null = null;
+    let notes: string | null = null;
+    let items: CheckoutItemInput[] = [];
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      customerName = String(formData.get("customerName") || "").trim();
+      customerEmail = String(formData.get("customerEmail") || "").trim().toLowerCase() || null;
+      customerPhone = String(formData.get("customerPhone") || "").trim() || null;
+      shippingAddress = String(formData.get("shippingAddress") || "").trim() || null;
+      paymentMethod = String(formData.get("paymentMethod") || "MTN MoMo").trim();
+      paymentReference = String(formData.get("paymentReference") || "").trim() || null;
+      paymentCode = String(formData.get("paymentCode") || "").trim() || null;
+      paymentProofMessage = String(formData.get("paymentProofMessage") || "").trim() || null;
+      paymentProofImageInput = String(formData.get("paymentProofImage") || "").trim() || null;
+      const fileEntry = formData.get("paymentProofFile");
+      paymentProofFile = fileEntry instanceof File && fileEntry.size > 0 ? fileEntry : null;
+      notes = String(formData.get("notes") || "").trim() || null;
+      const itemsRaw = formData.get("items");
+      if (typeof itemsRaw === "string" && itemsRaw.trim()) {
+        items = JSON.parse(itemsRaw) as CheckoutItemInput[];
+      }
+    } else {
+      const body = (await req.json()) as {
+        customerName?: string;
+        customerEmail?: string;
+        customerPhone?: string;
+        shippingAddress?: string;
+        paymentMethod?: string;
+        paymentReference?: string;
+        paymentCode?: string;
+        paymentProofMessage?: string;
+        paymentProofImage?: string;
+        notes?: string;
+        items?: CheckoutItemInput[];
+      };
+
+      customerName = body.customerName?.trim() || "";
+      customerEmail = body.customerEmail?.trim().toLowerCase() || null;
+      customerPhone = body.customerPhone?.trim() || null;
+      shippingAddress = body.shippingAddress?.trim() || null;
+      paymentMethod = body.paymentMethod?.trim() || "MTN MoMo";
+      paymentReference = body.paymentReference?.trim() || null;
+      paymentCode = body.paymentCode?.trim() || null;
+      paymentProofMessage = body.paymentProofMessage?.trim() || null;
+      paymentProofImageInput = body.paymentProofImage?.trim() || null;
+      notes = body.notes?.trim() || null;
+      items = Array.isArray(body.items) ? body.items : [];
+    }
 
     if (customerName.length < 2) {
       return jsonWithCors({ error: "Customer full name is required." }, { status: 400 });
@@ -137,6 +259,49 @@ export async function POST(req: NextRequest) {
     }
     if (items.length === 0) {
       return jsonWithCors({ error: "Cart cannot be empty." }, { status: 400 });
+    }
+
+    const isCashOnDelivery = /cash/i.test(paymentMethod);
+    const hasAnyProof = Boolean(
+      paymentProofMessage || paymentProofImageInput || paymentProofFile || paymentReference
+    );
+    if (!isCashOnDelivery && !hasAnyProof) {
+      return jsonWithCors(
+        {
+          error:
+            "Payment proof is required: paste your paid confirmation SMS/message or upload a payment screenshot image.",
+        },
+        { status: 400 }
+      );
+    }
+
+    let paymentProofImage: string | null = null;
+    try {
+      if (paymentProofFile) {
+        paymentProofImage = await uploadToProductImageBucket(paymentProofFile);
+      } else if (paymentProofImageInput) {
+        paymentProofImage = await resolvePaymentProofImage(paymentProofImageInput);
+      }
+    } catch (imgErr) {
+      return jsonWithCors(
+        {
+          error:
+            imgErr instanceof Error
+              ? imgErr.message
+              : "Invalid payment screenshot image.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!paymentCode) {
+      const codeSetting = await prisma.systemSetting
+        .findUnique({
+          where: { key: ECOMMERCE_PAYMENT_CODE_KEY },
+          select: { value: true },
+        })
+        .catch(() => null);
+      paymentCode = codeSetting?.value?.trim() || null;
     }
 
     const requestedMap = new Map<string, number>();
@@ -211,21 +376,55 @@ export async function POST(req: NextRequest) {
 
     const orderNumber = generateOrderNumber();
 
-    const createdOrder = await prisma.storeOrder.create({
-      data: {
-        orderNumber,
-        customerName,
-        customerEmail,
-        customerPhone,
-        shippingAddress,
-        subtotalAmount,
-        discountTotal,
-        totalAmount,
-        status: OrderStatus.PENDING,
-        paymentMethod,
+    let createdOrder: { id: string; orderNumber: string; status: OrderStatus };
+    try {
+      createdOrder = await prisma.storeOrder.create({
+        data: {
+          orderNumber,
+          customerName,
+          customerEmail,
+          customerPhone,
+          shippingAddress,
+          subtotalAmount,
+          discountTotal,
+          totalAmount,
+          status: OrderStatus.PENDING,
+          paymentMethod,
+          paymentReference,
+          paymentCode,
+          paymentProofMessage,
+          paymentProofImage,
+          notes,
+        },
+        select: { id: true, orderNumber: true, status: true },
+      });
+    } catch (colErr) {
+      if (!isMissingOrderProofColumnError(colErr)) throw colErr;
+      const fallbackNotes = [
         notes,
-      },
-    });
+        paymentCode ? `Pay Code: ${paymentCode}` : null,
+        paymentProofMessage ? `Paid SMS: ${paymentProofMessage}` : null,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+      createdOrder = await prisma.storeOrder.create({
+        data: {
+          orderNumber,
+          customerName,
+          customerEmail,
+          customerPhone,
+          shippingAddress,
+          subtotalAmount,
+          discountTotal,
+          totalAmount,
+          status: OrderStatus.PENDING,
+          paymentMethod,
+          paymentReference,
+          notes: fallbackNotes || null,
+        },
+        select: { id: true, orderNumber: true, status: true },
+      });
+    }
 
     for (const line of verifiedLines) {
       await prisma.storeOrderItem.create({
@@ -268,11 +467,18 @@ export async function POST(req: NextRequest) {
       const itemSummary = verifiedLines
         .map((l) => `${l.quantity}x ${l.product.name}`)
         .join(", ");
+      const proofSummaryParts = [
+        paymentCode ? `Code: ${paymentCode}` : null,
+        paymentProofMessage ? "Paid SMS attached" : null,
+        paymentProofImage ? "Screenshot attached" : null,
+      ].filter(Boolean);
+      const proofText = proofSummaryParts.length > 0 ? ` [${proofSummaryParts.join(", ")}]` : "";
+
       const orderAlerts = managers.map((m) => ({
         userId: m.id,
         type: NotificationType.INFO,
         title: `New Gebyian Network Order ${orderNumber}`,
-        message: `${customerName} (${customerPhone || customerEmail || "no contact"}) ordered ${itemSummary} totaling ${totalAmount.toString()} RWF (${paymentMethod}).`,
+        message: `${customerName} (${customerPhone || customerEmail || "no contact"}) ordered ${itemSummary} totaling ${totalAmount.toString()} RWF (${paymentMethod})${proofText}.`,
         relatedEntity: "STORE_ORDER",
         relatedEntityId: createdOrder.id,
       }));
@@ -309,6 +515,10 @@ export async function POST(req: NextRequest) {
           discountTotal: discountTotal.toString(),
           totalAmount: totalAmount.toString(),
           paymentMethod,
+          paymentCode,
+          paymentReference,
+          hasPaymentProofMessage: Boolean(paymentProofMessage),
+          hasPaymentProofImage: Boolean(paymentProofImage),
           itemCount: verifiedLines.length,
         },
       },
@@ -325,6 +535,10 @@ export async function POST(req: NextRequest) {
           discountTotal: discountTotal.toString(),
           totalAmount: totalAmount.toString(),
           paymentMethod,
+          paymentCode,
+          paymentReference,
+          paymentProofMessage,
+          paymentProofImage,
         },
       },
       { status: 201 }

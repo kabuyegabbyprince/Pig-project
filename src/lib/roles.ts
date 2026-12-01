@@ -1,4 +1,4 @@
-import { Role } from "@prisma/client";
+import { Role } from "@/lib/client-enums";
 
 export type RoleOption = {
   value: Role;

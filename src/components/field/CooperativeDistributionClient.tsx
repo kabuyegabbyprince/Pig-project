@@ -21,7 +21,7 @@ import {
   type CooperativesWorkspaceData,
 } from "@/app/actions/cooperative";
 import { formatRwf } from "@/lib/format-rwf";
-import { Role } from "@prisma/client";
+import { Role } from "@/lib/client-enums";
 
 function formatShortDate(iso: string) {
   const d = new Date(iso);

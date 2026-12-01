@@ -13,7 +13,7 @@ import {
   Stethoscope,
   X,
 } from "lucide-react";
-import { PigHealthStatus } from "@prisma/client";
+import { PigHealthStatus } from "@/lib/client-enums";
 import { format, parseISO } from "date-fns";
 import { updatePigHealthStatus } from "@/app/actions/veterinary";
 import type { BadStatusPigItem } from "@/components/veterinary/VeterinaryRecordsTableClient";

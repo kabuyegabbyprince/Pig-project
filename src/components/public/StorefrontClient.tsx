@@ -4,8 +4,12 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
+  ImagePlus,
   Loader2,
+  MessageSquareText,
   Minus,
   Package,
   Percent,
@@ -15,7 +19,9 @@ import {
   ShoppingCart,
   Tag,
   Trash2,
+  Wallet,
   Wheat,
+  X,
 } from "lucide-react";
 import { formatRwf } from "@/lib/format-rwf";
 
@@ -44,12 +50,60 @@ type CartItem = {
 
 type SectionTab = "ALL" | "ANIMALS" | "ANIMAL_FOOD" | "DISCOUNTS";
 
+export type StorefrontPaymentConfig = {
+  paymentCode: string;
+  paymentLabel: string;
+};
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Could not read screenshot file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function prepareProofImageDataUrl(file: File): Promise<string> {
+  const rawDataUrl = await readFileAsDataUrl(file);
+  if (file.size <= 1.2 * 1024 * 1024 || file.type === "image/gif") {
+    return rawDataUrl;
+  }
+
+  return await new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawDataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
 export function StorefrontClient({
   initialProducts,
   tableMissing,
+  paymentConfig = {
+    paymentCode: "",
+    paymentLabel: "Gebyian Network — Pig Project Rwanda",
+  },
 }: {
   initialProducts: StorefrontProduct[];
   tableMissing: boolean;
+  paymentConfig?: StorefrontPaymentConfig;
 }) {
   const [products, setProducts] = useState<StorefrontProduct[]>(initialProducts);
   const [activeSection, setActiveSection] = useState<SectionTab>("ALL");
@@ -61,6 +115,13 @@ export function StorefrontClient({
   const [customerEmail, setCustomerEmail] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("MTN MoMo");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [proofMode, setProofMode] = useState<"MESSAGE" | "IMAGE">("MESSAGE");
+  const [paymentProofMessage, setPaymentProofMessage] = useState("");
+  const [paymentProofImage, setPaymentProofImage] = useState("");
+  const [proofImageName, setProofImageName] = useState("");
+  const [processingImage, setProcessingImage] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -69,6 +130,7 @@ export function StorefrontClient({
     totalAmount: string;
     discountTotal?: string;
     paymentMethod: string;
+    paymentCode?: string | null;
   } | null>(null);
 
   const sectionCounts = useMemo(() => {
@@ -155,9 +217,59 @@ export function StorefrontClient({
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
+  const isCashOnDelivery = /cash/i.test(paymentMethod);
+  const activePaymentCode = paymentConfig.paymentCode.trim();
+  const activePaymentLabel =
+    paymentConfig.paymentLabel.trim() || "Gebyian Network — Pig Project Rwanda";
+
+  const handleCopyPaymentCode = async () => {
+    if (!activePaymentCode) return;
+    try {
+      await navigator.clipboard.writeText(activePaymentCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
+
+  const handleProofFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError("");
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image screenshot (PNG, JPG, WEBP).");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Screenshot image must be 10 MB or smaller.");
+      return;
+    }
+    setProcessingImage(true);
+    try {
+      const prepared = await prepareProofImageDataUrl(file);
+      setPaymentProofImage(prepared);
+      setProofImageName(file.name);
+    } catch {
+      setError("Could not read screenshot image. Please try another file.");
+    } finally {
+      setProcessingImage(false);
+    }
+  };
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) return;
+
+    const hasProof = Boolean(
+      paymentProofMessage.trim() || paymentProofImage || paymentReference.trim()
+    );
+    if (!isCashOnDelivery && !hasProof) {
+      setError(
+        "Please attach payment proof: paste your paid confirmation message or upload a payment screenshot image."
+      );
+      return;
+    }
 
     setError("");
     setSubmitting(true);
@@ -171,6 +283,10 @@ export function StorefrontClient({
           customerEmail,
           shippingAddress,
           paymentMethod,
+          paymentCode: activePaymentCode || undefined,
+          paymentReference: paymentReference.trim() || undefined,
+          paymentProofMessage: paymentProofMessage.trim() || undefined,
+          paymentProofImage: paymentProofImage || undefined,
           notes,
           items: cart.map((c) => ({ productId: c.product.id, quantity: c.quantity })),
         }),
@@ -189,6 +305,10 @@ export function StorefrontClient({
         );
         setCart([]);
         setNotes("");
+        setPaymentReference("");
+        setPaymentProofMessage("");
+        setPaymentProofImage("");
+        setProofImageName("");
       }
     } catch {
       setError("Network error submitting order.");
@@ -625,6 +745,167 @@ export function StorefrontClient({
                       <option value="Bank Transfer">Bank Transfer</option>
                       <option value="Cash on Delivery">Cash on Farm Pickup / Delivery</option>
                     </select>
+
+                    {/* Manager-Configured Pay-To Code */}
+                    {!isCashOnDelivery && (
+                      <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FF8A00]">
+                            <Wallet className="h-3.5 w-3.5" />
+                            <span>Pay To Code</span>
+                          </span>
+                          {activePaymentCode && (
+                            <button
+                              type="button"
+                              onClick={handleCopyPaymentCode}
+                              className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-white px-2 py-0.5 text-[10px] font-bold text-[#101827] hover:border-[#FF8A00] cursor-pointer"
+                            >
+                              {copiedCode ? (
+                                <>
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3 text-[#FF8A00]" />
+                                  <span>Copy Code</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                        {activePaymentCode ? (
+                          <div>
+                            <p className="font-mono text-sm font-extrabold text-[#101827] break-all">
+                              {activePaymentCode}
+                            </p>
+                            <p className="text-[11px] text-slate-600 mt-0.5">
+                              {activePaymentLabel} &bull; Pay{" "}
+                              <span className="font-bold text-[#101827]">
+                                {formatRwf(cartSummary.total)}
+                              </span>{" "}
+                              using this code, then attach proof below.
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-amber-900">
+                            Manager payment code has not been published yet. Pay using official
+                            Gebyian merchant details and attach your payment proof below.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Payment Proof Section (Paid Message OR Screenshot Image) */}
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-[#101827]">
+                          Payment Proof {isCashOnDelivery ? "(Optional for Cash)" : "*"}
+                        </span>
+                        <span className="text-[10px] text-slate-500">
+                          Paid message or screenshot
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setProofMode("MESSAGE")}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                            proofMode === "MESSAGE"
+                              ? "bg-[#101827] text-white"
+                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#FF8A00]"
+                          }`}
+                        >
+                          <MessageSquareText className="h-3.5 w-3.5 text-[#FF8A00]" />
+                          <span>Paid Message</span>
+                          {paymentProofMessage.trim() && (
+                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setProofMode("IMAGE")}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                            proofMode === "IMAGE"
+                              ? "bg-[#101827] text-white"
+                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#FF8A00]"
+                          }`}
+                        >
+                          <ImagePlus className="h-3.5 w-3.5 text-[#FF8A00]" />
+                          <span>Screenshot</span>
+                          {paymentProofImage && (
+                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                          )}
+                        </button>
+                      </div>
+
+                      {proofMode === "MESSAGE" ? (
+                        <textarea
+                          rows={3}
+                          value={paymentProofMessage}
+                          onChange={(e) => setPaymentProofMessage(e.target.value)}
+                          placeholder="Paste the MTN MoMo / Airtel Money / Bank paid confirmation SMS here..."
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                        />
+                      ) : (
+                        <div className="space-y-2">
+                          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-4 text-center hover:border-[#FF8A00] transition">
+                            {processingImage ? (
+                              <Loader2 className="h-5 w-5 animate-spin text-[#FF8A00]" />
+                            ) : (
+                              <ImagePlus className="h-5 w-5 text-[#FF8A00]" />
+                            )}
+                            <span className="text-[11px] font-semibold text-[#101827]">
+                              {processingImage
+                                ? "Preparing screenshot..."
+                                : proofImageName
+                                ? `Selected: ${proofImageName}`
+                                : "Click to upload payment screenshot"}
+                            </span>
+                            <span className="text-[10px] text-slate-400">
+                              PNG, JPG, or WEBP
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleProofFileChange}
+                              className="sr-only"
+                            />
+                          </label>
+
+                          {paymentProofImage && (
+                            <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={paymentProofImage}
+                                alt="Payment proof screenshot"
+                                className="max-h-36 w-full rounded-lg object-contain bg-slate-50"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPaymentProofImage("");
+                                  setProofImageName("");
+                                }}
+                                aria-label="Remove payment screenshot"
+                                className="absolute right-2.5 top-2.5 rounded-full bg-[#101827]/85 p-1 text-white hover:bg-rose-600 cursor-pointer"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <input
+                        value={paymentReference}
+                        onChange={(e) => setPaymentReference(e.target.value)}
+                        placeholder="Transaction ID / Reference (optional)"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono focus:border-[#FF8A00] focus:outline-none"
+                      />
+                    </div>
+
                     <textarea
                       rows={2}
                       value={notes}
@@ -634,7 +915,7 @@ export function StorefrontClient({
                     />
                     <button
                       type="submit"
-                      disabled={submitting}
+                      disabled={submitting || processingImage}
                       className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101827] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1f2937] disabled:opacity-50 cursor-pointer transition"
                     >
                       {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF8A00]" />}

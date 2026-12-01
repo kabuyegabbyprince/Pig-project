@@ -10,9 +10,12 @@ import {
   ClipboardList,
   Copy,
   Database,
+  Eye,
   ExternalLink,
+  Image as ImageIcon,
   ImagePlus,
   Loader2,
+  MessageSquareText,
   Package,
   Pencil,
   Percent,
@@ -37,10 +40,12 @@ import {
   updateStoreProduct,
   type EcommerceOverviewData,
   type SerializedStockReport,
+  type SerializedStoreOrder,
   type SerializedStoreProduct,
 } from "@/app/actions/ecommerce";
 import { GEBYIAN_WEBSITE_URL } from "@/lib/config";
 import { formatRwf } from "@/lib/format-rwf";
+import { EcommercePaymentCodeCard } from "@/components/admin/EcommercePaymentCodeCard";
 
 const ORDER_STATUSES = [
   "PENDING",
@@ -88,6 +93,7 @@ export function EcommerceManager({
   const [editImagePreviewUrl, setEditImagePreviewUrl] = useState<string | null>(null);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [proofPreviewOrder, setProofPreviewOrder] = useState<SerializedStoreOrder | null>(null);
   const [editDrafts, setEditDrafts] = useState<
     Record<
       string,
@@ -395,6 +401,14 @@ export function EcommerceManager({
           <p className="mt-1 text-2xl font-bold text-[#FF8A00]">{formatRwf(initialData.totalRevenue)}</p>
         </div>
       </div>
+
+      {/* Checkout Payment Code Config */}
+      {isAlertsOrdersView && (
+        <EcommercePaymentCodeCard
+          initialPaymentCode={initialData.paymentConfig.paymentCode}
+          initialPaymentLabel={initialData.paymentConfig.paymentLabel}
+        />
+      )}
 
       {/* Stocked-Out & Low Stock Alerts Panel (shown on ALERTS_ORDERS pages) */}
       {viewMode === "ALERTS_ORDERS" && (
@@ -1566,6 +1580,7 @@ export function EcommerceManager({
                 <th className="px-3 py-2.5">Customer</th>
                 <th className="px-3 py-2.5">Items</th>
                 <th className="px-3 py-2.5">Amount</th>
+                <th className="px-3 py-2.5">Payment &amp; Proof</th>
                 <th className="px-3 py-2.5">Finance Sync</th>
                 <th className="px-3 py-2.5 text-right">Order Status</th>
               </tr>
@@ -1573,7 +1588,7 @@ export function EcommerceManager({
             <tbody className="divide-y divide-slate-100">
               {divisionOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-6 text-center text-slate-500">
+                  <td colSpan={7} className="px-3 py-6 text-center text-slate-500">
                     No customer orders placed in this section yet.
                   </td>
                 </tr>
@@ -1601,6 +1616,38 @@ export function EcommerceManager({
                           Saved {formatRwf(order.discountTotal)}
                         </p>
                       )}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-medium text-slate-800">
+                          {order.paymentMethod || "Mobile Money"}
+                          {order.paymentCode ? (
+                            <span className="ml-1 font-mono text-[10px] text-slate-500">
+                              ({order.paymentCode})
+                            </span>
+                          ) : null}
+                        </p>
+                        {order.paymentProofMessage || order.paymentProofImage || order.paymentReference ? (
+                          <button
+                            type="button"
+                            onClick={() => setProofPreviewOrder(order)}
+                            className="inline-flex items-center gap-1 rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-[#101827] hover:bg-orange-100 cursor-pointer"
+                          >
+                            <Eye className="h-3 w-3 text-[#FF8A00]" />
+                            <span>
+                              {order.paymentProofImage && order.paymentProofMessage
+                                ? "SMS + Screenshot"
+                                : order.paymentProofImage
+                                  ? "View Screenshot"
+                                  : order.paymentProofMessage
+                                    ? "View Paid SMS"
+                                    : `Ref: ${order.paymentReference}`}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-slate-400">No proof attached</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-3 py-2.5">
                       {order.refundedToFinance ? (
@@ -1640,6 +1687,100 @@ export function EcommerceManager({
           </table>
         </div>
       </section>
+      )}
+
+      {/* Payment Proof Modal */}
+      {proofPreviewOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          onClick={() => setProofPreviewOrder(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#FF8A00]">
+                  Buyer Payment Proof
+                </p>
+                <h3 className="text-base font-bold text-[#101827]">
+                  {proofPreviewOrder.orderNumber} &bull; {proofPreviewOrder.customerName}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {formatRwf(proofPreviewOrder.totalAmount)} ({proofPreviewOrder.paymentMethod || "Mobile Money"})
+                  {proofPreviewOrder.paymentCode ? ` • Pay Code: ${proofPreviewOrder.paymentCode}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProofPreviewOrder(null)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {proofPreviewOrder.paymentReference && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                <span className="font-bold text-slate-600">Transaction Reference: </span>
+                <span className="font-mono font-semibold text-[#101827]">
+                  {proofPreviewOrder.paymentReference}
+                </span>
+              </div>
+            )}
+
+            {proofPreviewOrder.paymentProofMessage && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#FF8A00]" />
+                  <span>Paid SMS / Confirmation Message</span>
+                </p>
+                <p className="whitespace-pre-wrap font-mono text-xs text-[#101827]">
+                  {proofPreviewOrder.paymentProofMessage}
+                </p>
+              </div>
+            )}
+
+            {proofPreviewOrder.paymentProofImage && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <ImageIcon className="h-3.5 w-3.5 text-[#FF8A00]" />
+                  <span>Payment Screenshot</span>
+                </p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={proofPreviewOrder.paymentProofImage}
+                  alt={`Payment proof for ${proofPreviewOrder.orderNumber}`}
+                  className="max-h-96 w-full rounded-lg border border-slate-200 bg-white object-contain"
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <Link
+                href={`/dashboard/admin/ecommerce/${proofPreviewOrder.id}`}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#101827] hover:bg-slate-50"
+              >
+                Open Full Receipt
+              </Link>
+              {proofPreviewOrder.status === "PENDING" && (
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => {
+                    const id = proofPreviewOrder.id;
+                    setProofPreviewOrder(null);
+                    handleOrderStatus(id, "PAID");
+                  }}
+                  className="rounded-lg bg-[#101827] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1f2937] cursor-pointer"
+                >
+                  Approve &amp; Mark Paid
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { updatePigHealthStatus } from "@/app/actions/veterinary";
-import { PigHealthStatus } from "@prisma/client";
+import { PigHealthStatus } from "@/lib/client-enums";
 
 export interface DateSummaryRecord {
   date: string;

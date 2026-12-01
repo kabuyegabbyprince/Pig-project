@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { PigHealthStatus, PigSex, PigStatus } from "@prisma/client";
+import { PigHealthStatus, PigSex, PigStatus } from "@/lib/client-enums";
 import {
   AlertTriangle,
   CheckCircle2,

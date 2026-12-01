@@ -26,6 +26,9 @@ export type TrackedOrderData = {
   totalAmount: string;
   paymentMethod: string | null;
   paymentReference: string | null;
+  paymentCode?: string | null;
+  paymentProofMessage?: string | null;
+  paymentProofImage?: string | null;
   shippingAddress: string | null;
   notes?: string | null;
   createdAt: string;
@@ -356,7 +359,7 @@ export function TrackOrderClient({
                   )}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5 text-xs">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2 text-xs">
                   <p className="font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 text-[10px]">
                     <CheckCircle2 className="h-3.5 w-3.5 text-[#FF8A00]" />
                     <span>Payment Information</span>
@@ -364,15 +367,44 @@ export function TrackOrderClient({
                   <p className="text-slate-800 font-medium">
                     Method: <span className="font-semibold">{order.paymentMethod || "Mobile Money"}</span>
                   </p>
-                  {order.paymentReference ? (
+                  {order.paymentCode && (
+                    <p className="text-slate-700 font-mono text-[11px]">
+                      Pay To Code: <span className="font-bold text-[#101827]">{order.paymentCode}</span>
+                    </p>
+                  )}
+                  {order.paymentReference && (
                     <p className="text-slate-600 font-mono text-[11px]">
                       Ref: {order.paymentReference}
                     </p>
-                  ) : (
-                    <p className="text-slate-500 text-[11px]">
-                      Payment confirmation pending with Project Manager
-                    </p>
                   )}
+                  {order.paymentProofMessage && (
+                    <div className="rounded-lg border border-slate-200 bg-white p-2 text-[11px] text-slate-700 whitespace-pre-wrap">
+                      <span className="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">
+                        Paid Message
+                      </span>
+                      {order.paymentProofMessage}
+                    </div>
+                  )}
+                  {order.paymentProofImage && (
+                    <div className="space-y-1">
+                      <span className="block text-[10px] font-bold uppercase text-slate-400">
+                        Payment Screenshot
+                      </span>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={order.paymentProofImage}
+                        alt="Submitted payment screenshot"
+                        className="max-h-40 w-full rounded-lg border border-slate-200 bg-white object-contain"
+                      />
+                    </div>
+                  )}
+                  {!order.paymentReference &&
+                    !order.paymentProofMessage &&
+                    !order.paymentProofImage && (
+                      <p className="text-slate-500 text-[11px]">
+                        Payment confirmation pending with Project Manager
+                      </p>
+                    )}
                 </div>
               </div>
 

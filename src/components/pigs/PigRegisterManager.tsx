@@ -9,7 +9,7 @@ import {
 import { 
   registerIndividualPig, updateIndividualPig, deleteIndividualPig, SerializedPigInventoryItem 
 } from "@/app/actions/pig";
-import { PigHealthStatus, PigSex } from "@prisma/client";
+import { PigHealthStatus, PigSex } from "@/lib/client-enums";
 
 interface PigRegisterManagerProps {
   initialPigs: SerializedPigInventoryItem[];

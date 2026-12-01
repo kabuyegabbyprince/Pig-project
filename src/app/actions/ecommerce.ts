@@ -18,6 +18,10 @@ import { checkPigVetClearance, getClearedPigsForSale } from "@/lib/vet-clearance
 import { uploadToProductImageBucket } from "@/lib/product-images";
 import { applyStoreOrderStatusChange } from "@/lib/ecommerce-service";
 import { getEffectiveProductPrice } from "@/lib/ecommerce-pricing";
+import {
+  ECOMMERCE_PAYMENT_CODE_KEY,
+  ECOMMERCE_PAYMENT_LABEL_KEY,
+} from "@/lib/constants/ecommerce";
 
 export type SerializedClearedPigOption = {
   id: string;
@@ -62,6 +66,9 @@ export type SerializedStoreOrder = {
   status: OrderStatus;
   paymentMethod: string | null;
   paymentReference: string | null;
+  paymentCode: string | null;
+  paymentProofMessage: string | null;
+  paymentProofImage: string | null;
   notes: string | null;
   createdAt: string;
   itemCount: number;
@@ -107,8 +114,14 @@ export type SerializedCellFeedSale = {
   createdAt: string;
 };
 
+export type EcommercePaymentConfig = {
+  paymentCode: string;
+  paymentLabel: string;
+};
+
 export type EcommerceOverviewData = {
   tableMissing: boolean;
+  paymentConfig: EcommercePaymentConfig;
   products: SerializedStoreProduct[];
   orders: SerializedStoreOrder[];
   clearedPigs: SerializedClearedPigOption[];
@@ -175,18 +188,175 @@ async function notifyManagersStockedOut(
   }
 }
 
+export async function getEcommercePaymentConfig(): Promise<EcommercePaymentConfig> {
+  try {
+    const rows = await prisma.systemSetting.findMany({
+      where: {
+        key: { in: [ECOMMERCE_PAYMENT_CODE_KEY, ECOMMERCE_PAYMENT_LABEL_KEY] },
+      },
+      select: { key: true, value: true },
+    });
+    const map = new Map(rows.map((r) => [r.key, r.value]));
+    return {
+      paymentCode: map.get(ECOMMERCE_PAYMENT_CODE_KEY)?.trim() || "",
+      paymentLabel:
+        map.get(ECOMMERCE_PAYMENT_LABEL_KEY)?.trim() ||
+        "Gebyian Network — Pig Project Rwanda",
+    };
+  } catch {
+    return {
+      paymentCode: "",
+      paymentLabel: "Gebyian Network — Pig Project Rwanda",
+    };
+  }
+}
+
+export async function updateEcommercePaymentCode(formData: FormData): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  const actor = await getActiveUser([Role.PROJECT_MANAGER, Role.SUPER_ADMIN]);
+  if (!actor) {
+    return {
+      success: false,
+      error: "Unauthorized: Only Project Manager (Gebyian) or Super Admin can update the E-Commerce Payment Code.",
+    };
+  }
+
+  const paymentCode = String(formData.get("paymentCode") || "").trim();
+  const paymentLabel =
+    String(formData.get("paymentLabel") || "").trim() ||
+    "Gebyian Network — Pig Project Rwanda";
+
+  if (!paymentCode) {
+    return { success: false, error: "Payment Code is required (e.g. MoMo Pay Code or Phone)." };
+  }
+
+  try {
+    const existingRows = await prisma.systemSetting.findMany({
+      where: {
+        key: { in: [ECOMMERCE_PAYMENT_CODE_KEY, ECOMMERCE_PAYMENT_LABEL_KEY] },
+      },
+      select: { key: true, value: true },
+    });
+    const existingMap = new Map(existingRows.map((r) => [r.key, r.value]));
+
+    await prisma.$transaction([
+      prisma.systemSetting.upsert({
+        where: { key: ECOMMERCE_PAYMENT_CODE_KEY },
+        create: {
+          key: ECOMMERCE_PAYMENT_CODE_KEY,
+          value: paymentCode,
+          description:
+            "Gebyian Network E-Commerce MoMo/Pay Code configured by Project Manager for buyer checkout payments.",
+          updatedById: actor.id,
+        },
+        update: {
+          value: paymentCode,
+          updatedById: actor.id,
+        },
+      }),
+      prisma.systemSetting.upsert({
+        where: { key: ECOMMERCE_PAYMENT_LABEL_KEY },
+        create: {
+          key: ECOMMERCE_PAYMENT_LABEL_KEY,
+          value: paymentLabel,
+          description:
+            "Recipient name / payment instruction shown next to the E-Commerce Payment Code at checkout.",
+          updatedById: actor.id,
+        },
+        update: {
+          value: paymentLabel,
+          updatedById: actor.id,
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: actor.id,
+          role: actor.role,
+          action: existingMap.has(ECOMMERCE_PAYMENT_CODE_KEY) ? "UPDATED" : "CREATED",
+          entity: "SYSTEM_SETTING",
+          entityId: ECOMMERCE_PAYMENT_CODE_KEY,
+          previousValue: {
+            paymentCode: existingMap.get(ECOMMERCE_PAYMENT_CODE_KEY) ?? null,
+            paymentLabel: existingMap.get(ECOMMERCE_PAYMENT_LABEL_KEY) ?? null,
+          },
+          newValue: {
+            paymentCode,
+            paymentLabel,
+          },
+        },
+      }),
+    ]);
+
+    revalidatePath("/dashboard/gebyian");
+    revalidatePath("/dashboard/admin/ecommerce");
+    revalidatePath("/dashboard/admin/ecommerce/animals");
+    revalidatePath("/dashboard/admin/ecommerce/animal-food");
+    revalidatePath("/dashboard/admin/ecommerce/animals-orders");
+    revalidatePath("/dashboard/admin/ecommerce/animal-food-orders");
+    revalidatePath("/dashboard/history");
+    revalidatePath("/store");
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to update E-Commerce payment code:", err);
+    return { success: false, error: "Failed to save E-Commerce payment code." };
+  }
+}
+
+function isMissingOrderProofColumn(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /payment_code|payment_proof_message|payment_proof_image/i.test(msg);
+}
+
 export async function getEcommerceOverview(options?: {
   includeClearedPigs?: boolean;
 }): Promise<EcommerceOverviewData> {
   const includeClearedPigs = options?.includeClearedPigs !== false;
+  const paymentConfig = await getEcommercePaymentConfig();
   try {
+    const fetchOrdersSafe = async () => {
+      try {
+        return await prisma.storeOrder.findMany({
+          orderBy: { createdAt: "desc" },
+          include: { items: true },
+        });
+      } catch (colErr) {
+        if (!isMissingOrderProofColumn(colErr)) throw colErr;
+        const legacy = await prisma.storeOrder.findMany({
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            orderNumber: true,
+            customerName: true,
+            customerEmail: true,
+            customerPhone: true,
+            shippingAddress: true,
+            subtotalAmount: true,
+            discountTotal: true,
+            totalAmount: true,
+            status: true,
+            paymentMethod: true,
+            paymentReference: true,
+            notes: true,
+            createdAt: true,
+            updatedAt: true,
+            items: true,
+          },
+        });
+        return legacy.map((o) => ({
+          ...o,
+          paymentCode: null as string | null,
+          paymentProofMessage: null as string | null,
+          paymentProofImage: null as string | null,
+        }));
+      }
+    };
+
     const [products, orders, syncedTransactions, stockReports, feedSales] =
       await Promise.all([
         prisma.storeProduct.findMany({ orderBy: { createdAt: "desc" } }),
-        prisma.storeOrder.findMany({
-          orderBy: { createdAt: "desc" },
-          include: { items: true },
-        }),
+        fetchOrdersSafe(),
         prisma.financeTransaction.findMany({
           where: {
             reference: { in: ["E-Commerce Sales", "E-Commerce Refunds"] },
@@ -258,6 +428,11 @@ export async function getEcommerceOverview(options?: {
         status: order.status,
         paymentMethod: order.paymentMethod,
         paymentReference: order.paymentReference ?? null,
+        paymentCode: (order as { paymentCode?: string | null }).paymentCode ?? null,
+        paymentProofMessage:
+          (order as { paymentProofMessage?: string | null }).paymentProofMessage ?? null,
+        paymentProofImage:
+          (order as { paymentProofImage?: string | null }).paymentProofImage ?? null,
         notes: order.notes,
         createdAt: order.createdAt.toISOString(),
         itemCount: order.items?.length ?? 0,
@@ -276,6 +451,7 @@ export async function getEcommerceOverview(options?: {
 
     return {
       tableMissing: false,
+      paymentConfig,
       products: products.map(serializeProduct),
       orders: serializedOrders,
       clearedPigs,
@@ -321,6 +497,7 @@ export async function getEcommerceOverview(options?: {
     if (isSupabaseTableMissingError(err)) {
       return {
         tableMissing: true,
+        paymentConfig,
         products: [],
         orders: [],
         clearedPigs: [],
@@ -1398,25 +1575,72 @@ export async function updateStoreOrderStatus(orderId: string, nextStatus: string
 
 export async function getStoreOrderDetail(orderId: string) {
   try {
-    const order = await prisma.storeOrder.findUnique({
-      where: { id: orderId },
-      include: {
-        items: {
-          include: {
-            product: {
-              select: {
-                id: true,
-                name: true,
-                category: true,
-                storeSection: true,
-                sourcePigTag: true,
-                imageUrl: true,
+    let order;
+    try {
+      order = await prisma.storeOrder.findUnique({
+        where: { id: orderId },
+        include: {
+          items: {
+            include: {
+              product: {
+                select: {
+                  id: true,
+                  name: true,
+                  category: true,
+                  storeSection: true,
+                  sourcePigTag: true,
+                  imageUrl: true,
+                },
               },
             },
           },
         },
-      },
-    });
+      });
+    } catch (colErr) {
+      if (!isMissingOrderProofColumn(colErr)) throw colErr;
+      const legacy = await prisma.storeOrder.findUnique({
+        where: { id: orderId },
+        select: {
+          id: true,
+          orderNumber: true,
+          customerName: true,
+          customerEmail: true,
+          customerPhone: true,
+          shippingAddress: true,
+          subtotalAmount: true,
+          discountTotal: true,
+          totalAmount: true,
+          status: true,
+          paymentMethod: true,
+          paymentReference: true,
+          notes: true,
+          createdAt: true,
+          updatedAt: true,
+          items: {
+            include: {
+              product: {
+                select: {
+                  id: true,
+                  name: true,
+                  category: true,
+                  storeSection: true,
+                  sourcePigTag: true,
+                  imageUrl: true,
+                },
+              },
+            },
+          },
+        },
+      });
+      order = legacy
+        ? {
+            ...legacy,
+            paymentCode: null as string | null,
+            paymentProofMessage: null as string | null,
+            paymentProofImage: null as string | null,
+          }
+        : null;
+    }
 
     if (!order) return null;
 

@@ -1,5 +1,6 @@
 import { prisma, isSupabaseTableMissingError } from "@/lib/prisma";
 import { getEffectiveProductPrice } from "@/lib/ecommerce-pricing";
+import { getEcommercePaymentConfig } from "@/app/actions/ecommerce";
 import { StorefrontClient, type StorefrontProduct } from "@/components/public/StorefrontClient";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,11 @@ export const dynamic = "force-dynamic";
 export default async function PublicStorePage() {
   let products: StorefrontProduct[] = [];
   let tableMissing = false;
+
+  const paymentConfig = await getEcommercePaymentConfig().catch(() => ({
+    paymentCode: "",
+    paymentLabel: "Gebyian Network — Pig Project Rwanda",
+  }));
 
   try {
     const rows = await prisma.storeProduct.findMany({
@@ -46,5 +52,11 @@ export default async function PublicStorePage() {
     }
   }
 
-  return <StorefrontClient initialProducts={products} tableMissing={tableMissing} />;
+  return (
+    <StorefrontClient
+      initialProducts={products}
+      tableMissing={tableMissing}
+      paymentConfig={paymentConfig}
+    />
+  );
 }

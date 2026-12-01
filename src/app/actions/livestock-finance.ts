@@ -612,6 +612,23 @@ export async function getFinanceWorkspaceData(): Promise<SerializedFinanceWorksp
     };
   });
 
+  const inStockPigsCount = stockedPigs.filter(
+    (p) =>
+      !p.beneficiaryId &&
+      p.status !== PigStatus.DISTRIBUTED &&
+      p.status !== PigStatus.REDISTRIBUTED &&
+      p.status !== PigStatus.DECEASED &&
+      p.status !== PigStatus.SOLD &&
+      p.status !== PigStatus.INACTIVE
+  ).length;
+
+  const uniqueRecipientKeys = new Set(
+    auditRows.map(
+      (r) =>
+        `${r.memberName.trim().toLowerCase()}::${(r.memberPhone || r.cooperativeName || "").trim().toLowerCase()}`
+    )
+  );
+
   return {
     schemaMissing,
     schemaWarning,
@@ -620,6 +637,8 @@ export async function getFinanceWorkspaceData(): Promise<SerializedFinanceWorksp
     totalPigPurchaseExpenses: totalPigPurchaseExpensesNum.toFixed(2),
     totalBatchesCount: batches.length,
     totalPigsCount: stockedPigs.length,
+    inStockPigsCount,
+    uniqueRecipientsCount: uniqueRecipientKeys.size,
     stockedPigs,
     batches,
     memberPayments,

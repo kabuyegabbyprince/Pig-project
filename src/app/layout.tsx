@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
+import { ClientBootstrap } from "@/components/ClientBootstrap";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -32,28 +33,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              try {
-                if (window.location.hash === "#impact" || window.location.hash === "#/impact") {
-                  if (window.history && window.history.replaceState) {
-                    window.history.replaceState(null, "", window.location.pathname || "/");
-                  }
-                  window.scrollTo({ top: 0, behavior: "instant" });
-                }
-                var theme = localStorage.getItem("pp_pref_theme") || "light";
-                var size = localStorage.getItem("pp_pref_text_size") || "default";
-                document.documentElement.setAttribute("data-theme", theme);
-                document.documentElement.setAttribute("data-text-size", size);
-              } catch (e) {}
-            `,
-          }}
-        />
-      </head>
       <body className="min-h-screen overflow-x-clip font-sans antialiased bg-gray-50 text-gray-900">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <ClientBootstrap />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

@@ -13,12 +13,15 @@ Build a production-grade, high-performance, mobile-responsive E-Commerce Storefr
 2. CONNECTIVITY & BACKEND API INTEGRATION:
 Connect directly to the Pig Project Control Panel backend via CONTROL_PANEL_BASE_URL (or direct shared Supabase database):
 - Products Catalog: GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/products?section=ANIMALS|ANIMAL_FOOD&category=...
-- Order Creation: POST <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders
-  Payload: { customerName, customerPhone, customerEmail, shippingAddress, paymentMethod, notes, items: [{ productId, quantity }] }
-  Response: { success: true, order: { id, orderNumber, status, subtotalAmount, discountTotal, totalAmount, paymentMethod } }
+  Response also includes: `paymentConfig: { paymentCode, paymentLabel }`
+- Manager Payment Code Config: GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/payment-config
+  Response: `{ success: true, paymentCode, paymentLabel }`
+- Order Creation: POST <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders (supports JSON or multipart/form-data)
+  Payload: { customerName, customerPhone, customerEmail, shippingAddress, paymentMethod, paymentCode, paymentReference, paymentProofMessage, paymentProofImage, notes, items: [{ productId, quantity }] }
+  Response: { success: true, order: { id, orderNumber, status, subtotalAmount, discountTotal, totalAmount, paymentMethod, paymentCode, paymentReference, paymentProofMessage, paymentProofImage } }
 - Order Tracking: GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders?orderNumber=ORD-YYYY-XXXX&contact=...
-  Response: { success: true, order: { orderNumber, status, customerName, subtotalAmount, discountTotal, totalAmount, items, shippingAddress, paymentMethod, createdAt } }
-- Images: Served from Supabase Storage bucket "product-image" (public read).
+  Response: { success: true, order: { orderNumber, status, customerName, subtotalAmount, discountTotal, totalAmount, items, shippingAddress, paymentMethod, paymentCode, paymentReference, paymentProofMessage, paymentProofImage, createdAt } }
+- Images: Served from Supabase Storage bucket "product-image" (public read; payment screenshots stored under `payment-proofs/`).
 
 3. TWO OPERATIONAL STORE SECTIONS:
 - Section 1: "Animals Marketplace" (store_section = 'ANIMALS')
@@ -34,13 +37,14 @@ Connect directly to the Pig Project Control Panel backend via CONTROL_PANEL_BASE
   * Product grid with Bargainable badge, strikethrough original price, bold effective price, and stock counter.
   * Persistent Stockout State: Products with 0 stock stay in the system marked "STOCKED OUT" with "Add to Cart" disabled.
   * Slide-over Shopping Cart Drawer with quantity adjusters, subtotal, discount savings summary, and checkout form.
-  * Checkout Form with Name, Rwandan Phone / Email, Delivery Cell / Address, Payment Method (MTN MoMo, Airtel Money, Bank Transfer / Cash), and Notes.
+  * Checkout Form with Name, Rwandan Phone / Email, Delivery Cell / Address, Payment Method (MTN MoMo, Airtel Money, Bank Transfer / Cash), Manager-configured "Pay To Code" box with one-click Copy button, Payment Proof section (toggle between pasting a Paid Message SMS or uploading a payment Screenshot Image, plus optional Transaction Reference), and Notes.
   * On order completion: Displays order number (e.g. ORD-2026-8492AK) and a prominent button "Track This Order →" leading to /store/track.
 - Order Tracker (/store/track):
   * Search by Order Number + optional phone/email.
   * 5-Stage Visual Progress Timeline: PENDING (Order Placed) -> PAID (Payment Verified) -> PROCESSING (Prepped & Tagged) -> DISPATCHED (Out for Delivery) -> COMPLETED (Delivered).
   * Clear "CANCELLED" alert banner if an order is cancelled, explaining stock was restored.
   * Itemized receipt with quantities, unit prices, discount savings, and grand total.
+  * Payment Information card displaying payment method, Pay To Code used, transaction reference, submitted Paid Message, and submitted payment screenshot thumbnail.
   * Direct WhatsApp / Call Project Manager assistance banner with order number.
 
 5. REQUIRED ENVIRONMENT VARIABLES (.env):
@@ -117,7 +121,7 @@ Shared Supabase tables & bucket (kept in sync via `update.sql`):
 1) `store_products`:
    - `id`, `name`, `description`, `price` NUMERIC(12,2), `is_negotiable` BOOLEAN NOT NULL DEFAULT false, `discount_percent` NUMERIC(5,2) DEFAULT 0, `discount_price` NUMERIC(12,2), `discount_label` TEXT, `discount_starts_at` TIMESTAMP(3), `discount_ends_at` TIMESTAMP(3), `stock` INTEGER DEFAULT 0, `low_stock_threshold` INTEGER DEFAULT 3, `category` TEXT (`Livestock`, `Pork Products`, `Animal Feed`, `Supplements`, `Supplies`, `Training Guides`), `store_section` TEXT DEFAULT `'ANIMALS'` (`'ANIMALS'` | `'ANIMAL_FOOD'`), `imageUrl`, `isAvailable` BOOLEAN, `pig_id`, `source_pig_tag`, `createdAt`, `updatedAt`.
 2) `store_orders`:
-   - `id`, `order_number` (UNIQUE, "ORD-YYYY-XXXX"), `customer_name`, `customer_email`, `customer_phone`, `shipping_address`, `subtotal_amount` NUMERIC(12,2), `discount_total` NUMERIC(12,2) DEFAULT 0, `total_amount` NUMERIC(12,2), `status` ("PENDING" | "PAID" | "PROCESSING" | "DISPATCHED" | "COMPLETED" | "CANCELLED"), `payment_method`, `payment_reference`, `notes`, `created_at`, `updated_at`.
+   - `id`, `order_number` (UNIQUE, "ORD-YYYY-XXXX"), `customer_name`, `customer_email`, `customer_phone`, `shipping_address`, `subtotal_amount` NUMERIC(12,2), `discount_total` NUMERIC(12,2) DEFAULT 0, `total_amount` NUMERIC(12,2), `status` ("PENDING" | "PAID" | "PROCESSING" | "DISPATCHED" | "COMPLETED" | "CANCELLED"), `payment_method`, `payment_reference`, `payment_code`, `payment_proof_message`, `payment_proof_image`, `notes`, `created_at`, `updated_at`.
 3) `store_order_items`:
    - `id`, `order_id`, `product_id`, `quantity`, `original_price` NUMERIC(12,2), `discount_amount` NUMERIC(12,2) DEFAULT 0, `price` NUMERIC(12,2) (discounted unit price paid).
 4) `cooperative_stock_reports`:
@@ -174,8 +178,10 @@ The Order Creation flow guarantees transactional integrity, prevents client-side
      * Contact: Rwandan Mobile Phone (`customerPhone`, e.g., 078XXXXXXX) or Email (`customerEmail`)
      * Delivery Destination / Cell Address (`shippingAddress`)
      * Payment Method (`MTN MoMo`, `Airtel Money`, `Bank Transfer / Cash on Delivery`)
+     * Pay-To Code (`paymentCode`, fetched from manager-configured `SystemSetting` via `GET /api/ecommerce/payment-config` or `GET /api/ecommerce/products`)
+     * Payment Proof (required for non-Cash-on-Delivery): either Paid Confirmation Message (`paymentProofMessage`) OR Payment Screenshot Image (`paymentProofImage` / `paymentProofFile`), plus optional `paymentReference`
      * Delivery / Handover Notes (`notes`, optional special instructions)
-   - The frontend packages the cart as an array of items `[{ productId: string, quantity: number }]` and sends `POST /api/ecommerce/orders`.
+   - The frontend packages the cart as an array of items `[{ productId: string, quantity: number }]` along with the payment proof fields and sends `POST /api/ecommerce/orders`.
 
 2. Server-Authoritative Verification (Zero-Trust Security):
    - The server resolves each `productId` against `store_products` directly via Prisma/Supabase.
@@ -291,37 +297,27 @@ Copy-paste this technical checklist as the authoritative blueprint for Gebyian N
     - Central configuration in `/config.ts` (`GEBYIAN_WEBSITE_URL = "https://gebyian-net.ai.studio"`).
     - Full CORS preflight handling (`OPTIONS` + `Access-Control-Allow-Origin: *`) across all ecommerce API endpoints.
 
+======================================================================
+10. UPDATE PROMPT FOR STANDALONE E-COMMERCE APP
+======================================================================
+Update this Gebyian Network E-Commerce storefront application to support Manager Pay-To Payment Codes and Buyer Payment Proof (Paid Message or Screenshot Image) during checkout, synced with the Pig Project Control Panel API:
 
+1. Fetch & Display Manager Pay-To Payment Code:
+   - Read `paymentConfig` (`{ paymentCode, paymentLabel }`) returned by `GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/products` (or fetch `GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/payment-config`).
+   - Inside the Checkout form (when Payment Method is MTN MoMo, Airtel Money, or Bank Transfer — i.e., not Cash on Delivery), prominently display a "Pay To Code" card showing `paymentConfig.paymentCode` with a one-click Copy button, `paymentConfig.paymentLabel`, and the exact RWF total to pay.
 
+2. Collect Payment Proof in Checkout Form (Paid Message OR Screenshot Image):
+   - Add a "Payment Proof" section in the Checkout form with two toggle tabs:
+     * "Paid Message": textarea (`paymentProofMessage`) where the buyer pastes the MoMo / Airtel / Bank paid confirmation SMS.
+     * "Screenshot": file input (`accept="image/*"`) that reads/compresses the payment screenshot into a base64 data URL (`paymentProofImage`) with an image thumbnail preview and Remove button (or sends `multipart/form-data` with field `paymentProofFile`).
+   - Also keep an optional "Transaction ID / Reference" input (`paymentReference`).
+   - For non-Cash-on-Delivery orders, require at least one of `paymentProofMessage`, `paymentProofImage`/`paymentProofFile`, or `paymentReference` before submit.
 
+3. Send Payment Code & Proof to Order Creation API:
+   - Update `POST <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders` payload to include:
+     `{ customerName, customerPhone, customerEmail, shippingAddress, paymentMethod, paymentCode, paymentReference, paymentProofMessage, paymentProofImage, notes, items }`
+     (or `multipart/form-data` with the same fields plus `paymentProofFile` and JSON-encoded `items`).
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+4. Display Payment Code & Proof on Order Tracker (/store/track):
+   - Read `order.paymentCode`, `order.paymentReference`, `order.paymentProofMessage`, and `order.paymentProofImage` from `GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders?orderNumber=...`.
+   - Render them clearly in the Order Tracker's Payment Information section so buyers can verify the submitted code, confirmation SMS, and screenshot.

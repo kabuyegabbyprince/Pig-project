@@ -18,6 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { getActiveUser } from "@/lib/active-user";
 import { getEcommerceOverview } from "@/app/actions/ecommerce";
 import { formatRwf } from "@/lib/format-rwf";
+import { EcommercePaymentCodeCard } from "@/components/admin/EcommercePaymentCodeCard";
 
 export default async function GebyianManagerDashboard() {
   const actor = await getActiveUser([Role.PROJECT_MANAGER, Role.SUPER_ADMIN]);
@@ -188,6 +189,12 @@ export default async function GebyianManagerDashboard() {
           </div>
         ))}
       </div>
+
+      {/* Checkout Payment Code Configuration */}
+      <EcommercePaymentCodeCard
+        initialPaymentCode={overview.paymentConfig.paymentCode}
+        initialPaymentLabel={overview.paymentConfig.paymentLabel}
+      />
 
       {/* Queues: Pending Cooperative Stock Reports & Active Buyer Orders */}
       <div className="grid gap-6 lg:grid-cols-2">

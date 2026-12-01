@@ -1,4 +1,4 @@
-import { PigHealthStatus, PigStatus } from "@prisma/client";
+import type { PigHealthStatus, PigStatus } from "@/lib/client-enums";
 
 export const MOMO_SETTING_KEY = "FINANCE_MOMO_MERCHANT_CODE";
 export const DEFAULT_MOMO_CODE = "";

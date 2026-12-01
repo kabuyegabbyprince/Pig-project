@@ -2,6 +2,10 @@ import { NextRequest } from "next/server";
 import { prisma, isSupabaseTableMissingError } from "@/lib/prisma";
 import { getEffectiveProductPrice } from "@/lib/ecommerce-pricing";
 import { handleCorsPreflight, jsonWithCors } from "@/lib/cors";
+import {
+  ECOMMERCE_PAYMENT_CODE_KEY,
+  ECOMMERCE_PAYMENT_LABEL_KEY,
+} from "@/lib/constants/ecommerce";
 
 export const dynamic = "force-dynamic";
 
@@ -16,15 +20,34 @@ export async function GET(req: NextRequest) {
     const section = searchParams.get("section")?.trim().toUpperCase();
     const inStockOnly = searchParams.get("inStockOnly") === "true" || searchParams.get("includeOutOfStock") === "false";
 
-    const rows = await prisma.storeProduct.findMany({
-      where: {
-        isAvailable: true,
-        ...(inStockOnly ? { stock: { gt: 0 } } : {}),
-        ...(category && category !== "ALL" ? { category } : {}),
-        ...(section === "ANIMALS" || section === "ANIMAL_FOOD" ? { storeSection: section } : {}),
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const [rows, paymentSettings] = await Promise.all([
+      prisma.storeProduct.findMany({
+        where: {
+          isAvailable: true,
+          ...(inStockOnly ? { stock: { gt: 0 } } : {}),
+          ...(category && category !== "ALL" ? { category } : {}),
+          ...(section === "ANIMALS" || section === "ANIMAL_FOOD" ? { storeSection: section } : {}),
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.systemSetting
+        .findMany({
+          where: {
+            key: { in: [ECOMMERCE_PAYMENT_CODE_KEY, ECOMMERCE_PAYMENT_LABEL_KEY] },
+          },
+          select: { key: true, value: true },
+        })
+        .catch(() => []),
+    ]);
+
+    const settingMap = new Map(paymentSettings.map((s) => [s.key, s.value]));
+    const paymentConfig = {
+      paymentCode: settingMap.get(ECOMMERCE_PAYMENT_CODE_KEY)?.trim() || "",
+      paymentLabel:
+        settingMap.get(ECOMMERCE_PAYMENT_LABEL_KEY)?.trim() ||
+        "Gebyian Network — Pig Project Rwanda",
+    };
+
     const products = [...rows].sort((a, b) => {
       if (a.stock > 0 && b.stock === 0) return -1;
       if (a.stock === 0 && b.stock > 0) return 1;
@@ -34,6 +57,7 @@ export async function GET(req: NextRequest) {
     return jsonWithCors({
       success: true,
       tableMissing: false,
+      paymentConfig,
       products: products.map((p) => {
         const pricing = getEffectiveProductPrice(p);
         return {

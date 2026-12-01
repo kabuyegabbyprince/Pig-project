@@ -1,3 +1,6 @@
+export const ECOMMERCE_PAYMENT_CODE_KEY = "ECOMMERCE_PAYMENT_CODE";
+export const ECOMMERCE_PAYMENT_LABEL_KEY = "ECOMMERCE_PAYMENT_LABEL";
+
 export const ECOMMERCE_SQL_MIGRATION = `-- ============================================================================
 -- PIG PROJECT & E-COMMERCE PLATFORM — SUPABASE SQL MIGRATION & RLS POLICIES
 -- Run this entire script in Supabase Dashboard -> SQL Editor (idempotent)
@@ -56,6 +59,9 @@ CREATE TABLE IF NOT EXISTS "store_orders" (
   "status" "OrderStatus" NOT NULL DEFAULT 'PENDING',
   "payment_method" TEXT,
   "payment_reference" TEXT,
+  "payment_code" TEXT,
+  "payment_proof_message" TEXT,
+  "payment_proof_image" TEXT,
   "notes" TEXT,
   "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -63,6 +69,9 @@ CREATE TABLE IF NOT EXISTS "store_orders" (
 
 ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "shipping_address" TEXT;
 ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "payment_reference" TEXT;
+ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "payment_code" TEXT;
+ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "payment_proof_message" TEXT;
+ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "payment_proof_image" TEXT;
 ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "subtotal_amount" NUMERIC(12, 2) NOT NULL DEFAULT 0;
 ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS "discount_total" NUMERIC(12, 2) NOT NULL DEFAULT 0;
 

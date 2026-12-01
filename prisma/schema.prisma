@@ -1093,10 +1093,13 @@ model StoreOrder {
   subtotalAmount   Decimal     @default(0) @map("subtotal_amount") @db.Decimal(12, 2)
   discountTotal    Decimal     @default(0) @map("discount_total") @db.Decimal(12, 2)
   totalAmount      Decimal     @db.Decimal(12, 2) @map("total_amount")
-  status           OrderStatus @default(PENDING)
-  paymentMethod    String?     @map("payment_method")
-  paymentReference String?     @map("payment_reference")
-  notes            String?
+  status              OrderStatus @default(PENDING)
+  paymentMethod       String?     @map("payment_method")
+  paymentReference    String?     @map("payment_reference")
+  paymentCode         String?     @map("payment_code")
+  paymentProofMessage String?     @map("payment_proof_message")
+  paymentProofImage   String?     @map("payment_proof_image")
+  notes               String?
   createdAt        DateTime    @default(now()) @map("created_at")
   updatedAt        DateTime    @updatedAt @map("updated_at")
 

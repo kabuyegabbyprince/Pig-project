@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Role } from "@prisma/client";
+import { Role } from "@/lib/client-enums";
 import { ArrowLeft, Crown, Loader2, Save, UsersRound } from "lucide-react";
 import { enrollCooperativeBeneficiary } from "@/app/actions/beneficiary";
 import { LocationPicker } from "@/components/LocationPicker";

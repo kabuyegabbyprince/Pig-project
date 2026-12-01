@@ -527,4 +527,96 @@ previousValue, newValue, and exact database timestamp (createdAt):
   - All logs are formatted cleanly in /src/lib/audit-format.ts and displayed
     with exact timestamps (MMM d, yyyy HH:mm:ss) in Admin Recent Audit Activity
     and /dashboard/history.
+
+--------------------------------------------------------------------------------
+6. GEBYIAN E-COMMERCE PAYMENT CODE & BUYER PAYMENT PROOF FLOW
+--------------------------------------------------------------------------------
+A. Manager-Configured Pay-To Code (SystemSetting & Manager Dashboards):
+   - Stored in PostgreSQL "SystemSetting" table under keys:
+     * ECOMMERCE_PAYMENT_CODE (e.g. MoMoPay code *182*8*1*XXXXXX# or merchant ID)
+     * ECOMMERCE_PAYMENT_LABEL (merchant account / recipient label shown to buyers)
+   - Editable ONLY by PROJECT_MANAGER and SUPER_ADMIN via Server Action
+     updateEcommercePaymentCode (/src/app/actions/ecommerce.ts) rendered in
+     <EcommercePaymentCodeCard /> on /dashboard/gebyian and
+     /dashboard/admin/ecommerce.
+   - Every update runs transactionally, records an AuditLog entry
+     (entity = SYSTEM_SETTINGS), and revalidates /store, /dashboard/gebyian,
+     and /dashboard/admin/ecommerce.
+   - Publicly exposed with CORS via:
+     * GET /api/ecommerce/payment-config -> { success, paymentCode, paymentLabel }
+     * GET /api/ecommerce/products -> includes paymentConfig: { paymentCode, paymentLabel }
+
+B. Database Columns & Migration (/update.sql & /prisma/schema.prisma):
+   - store_orders includes:
+     * payment_code TEXT
+     * payment_proof_message TEXT
+     * payment_proof_image TEXT
+   - /update.sql contains idempotent ALTER TABLE "store_orders" ADD COLUMN IF NOT EXISTS
+     statements and default SystemSetting seed rows. All order reads/writes keep
+     missing-column fallbacks until update.sql is executed in Supabase SQL Editor.
+
+C. Checkout Payment Proof Submission (/store & POST /api/ecommerce/orders):
+   - Checkout displays the manager-configured Pay-To Code with one-click copy and
+     total amount in RWF.
+   - For non-Cash-on-Delivery methods (MTN MoMo, Airtel Money, Bank Transfer),
+     buyers MUST attach payment proof using either:
+     1) Paid Message: pasted confirmation SMS / transfer message
+        (paymentProofMessage), OR
+     2) Screenshot Image: image uploaded from device (paymentProofImage data URL
+        or multipart paymentProofFile, max 5 MB), validated and uploaded server-side
+        to Supabase Storage bucket "product-image" under payment-proofs/<uuid>.<ext>
+        (falling back to the validated data URL if storage env vars are absent),
+     plus optional Transaction ID / Reference (paymentReference).
+   - POST /api/ecommerce/orders accepts both application/json and
+     multipart/form-data, auto-populates paymentCode from SystemSetting when
+     omitted, includes proof status in PROJECT_MANAGER & SUPER_ADMIN notifications,
+     and logs hasPaymentProofMessage / hasPaymentProofImage in AuditLog.
+
+D. Order Tracking & Manager Verification UI:
+   - /store/track displays paymentCode, paymentReference, paymentProofMessage, and
+     paymentProofImage in the Payment Information card.
+   - /dashboard/admin/ecommerce displays a "Payment & Proof" column and proof
+     inspection modal (with SMS text, full screenshot preview, and "Approve & Mark
+     Paid" button), while /dashboard/admin/ecommerce/[orderId] shows a dedicated
+     "Buyer Payment Proof Verification" card.
+
+E. PROMPT TO RUN IN THE STANDALONE GEBYIAN E-COMMERCE APP:
+--------------------------------------------------------------------------------
+Update this Gebyian Network E-Commerce storefront application to support Manager
+Pay-To Payment Codes and Buyer Payment Proof (Paid Message or Screenshot Image)
+during checkout, synced with the Pig Project Control Panel API:
+
+1. Fetch & Display Manager Pay-To Payment Code:
+   - Read `paymentConfig` (`{ paymentCode, paymentLabel }`) returned by
+     `GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/products` (or fetch
+     `GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/payment-config`).
+   - Inside the Checkout form (when Payment Method is MTN MoMo, Airtel Money, or
+     Bank Transfer — i.e., not Cash on Delivery), prominently display a "Pay To
+     Code" card showing `paymentConfig.paymentCode` with a one-click Copy button,
+     `paymentConfig.paymentLabel`, and the exact RWF total to pay.
+
+2. Collect Payment Proof in Checkout Form (Paid Message OR Screenshot Image):
+   - Add a "Payment Proof" section in the Checkout form with two toggle tabs:
+     * "Paid Message": textarea (`paymentProofMessage`) where the buyer pastes
+       the MoMo / Airtel / Bank paid confirmation SMS.
+     * "Screenshot": file input (`accept="image/*"`) that reads/compresses the
+       payment screenshot into a base64 data URL (`paymentProofImage`) with an
+       image thumbnail preview and Remove button (or sends `multipart/form-data`
+       with field `paymentProofFile`).
+   - Also keep an optional "Transaction ID / Reference" input (`paymentReference`).
+   - For non-Cash-on-Delivery orders, require at least one of `paymentProofMessage`,
+     `paymentProofImage`/`paymentProofFile`, or `paymentReference` before submit.
+
+3. Send Payment Code & Proof to Order Creation API:
+   - Update `POST <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders` payload to include:
+     `{ customerName, customerPhone, customerEmail, shippingAddress, paymentMethod, paymentCode, paymentReference, paymentProofMessage, paymentProofImage, notes, items }`
+     (or `multipart/form-data` with the same fields plus `paymentProofFile` and
+     JSON-encoded `items`).
+
+4. Display Payment Code & Proof on Order Tracker (/store/track):
+   - Read `order.paymentCode`, `order.paymentReference`, `order.paymentProofMessage`,
+     and `order.paymentProofImage` from
+     `GET <CONTROL_PANEL_BASE_URL>/api/ecommerce/orders?orderNumber=...`.
+   - Render them clearly in the Order Tracker's Payment Information section so
+     buyers can verify the submitted code, confirmation SMS, and screenshot.
 ================================================================================
