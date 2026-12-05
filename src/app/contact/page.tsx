@@ -35,12 +35,13 @@ export default function ContactPage() {
               <div className="flex items-center justify-between gap-3">
                 <Link
                   href="/"
+                  prefetch={false}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] hover:text-white transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Back to website</span>
                 </Link>
-                <Link href="/" className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-xs">
+                <Link href="/" prefetch={false} className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
                 </Link>

@@ -94,6 +94,7 @@ export default async function GalleryPage() {
         <div className="mt-12 text-center">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 rounded-full bg-[#101827] px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#1f2937] transition-colors shadow-xs whitespace-nowrap"
           >
             <span>Back to Home</span>

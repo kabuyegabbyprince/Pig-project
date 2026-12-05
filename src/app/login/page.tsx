@@ -130,6 +130,7 @@ function LoginForm() {
         <div className="text-center mb-6">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-[#101827] transition-colors mb-6"
           >
             <ArrowLeft className="h-3.5 w-3.5" />

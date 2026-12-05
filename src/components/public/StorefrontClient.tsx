@@ -328,12 +328,13 @@ export function StorefrontClient({
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Pig Project Rwanda home" className="flex items-center shrink-0">
+            <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="flex items-center shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-9 w-auto object-contain" />
             </Link>
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#101827] hover:bg-slate-50"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-[#FF8A00]" />

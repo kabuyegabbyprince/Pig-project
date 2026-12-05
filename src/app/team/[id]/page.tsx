@@ -27,6 +27,7 @@ export default async function TeamMemberDetailPage({
           </p>
           <Link
             href="/team"
+            prefetch={false}
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#101827] px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#1f2937] transition-colors"
           >
             <ArrowLeft className="h-4 w-4 text-[#FF8A00]" />
@@ -56,6 +57,7 @@ export default async function TeamMemberDetailPage({
         <div className="app-container relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <Link
             href="/team"
+            prefetch={false}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] hover:text-white transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />

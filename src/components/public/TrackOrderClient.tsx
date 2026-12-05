@@ -120,6 +120,7 @@ export function TrackOrderClient({
         <div className="flex items-center justify-between">
           <Link
             href="/"
+            prefetch={false}
             aria-label="Pig Project Rwanda home"
             className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 border border-slate-200 shadow-xs"
           >
@@ -128,6 +129,7 @@ export function TrackOrderClient({
           </Link>
           <Link
             href="/store"
+            prefetch={false}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#101827] hover:bg-orange-50 transition"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#FF8A00]" />

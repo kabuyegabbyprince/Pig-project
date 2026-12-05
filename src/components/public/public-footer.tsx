@@ -8,6 +8,7 @@ export default function PublicFooter() {
           <div className="md:col-span-2 space-y-3">
             <Link
               href="/"
+              prefetch={false}
               aria-label="Pig Project Rwanda home"
               className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-xs border border-slate-200/70"
             >
@@ -33,27 +34,27 @@ export default function PublicFooter() {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/#about" className="hover:text-slate-900 transition-colors">
+                <Link href="/#about" prefetch={false} className="hover:text-slate-900 transition-colors">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href="/#how-it-works" className="hover:text-slate-900 transition-colors">
+                <Link href="/#how-it-works" prefetch={false} className="hover:text-slate-900 transition-colors">
                   How It Works
                 </Link>
               </li>
               <li>
-                <Link href="/#impact" className="hover:text-slate-900 transition-colors">
+                <Link href="/#impact" prefetch={false} className="hover:text-slate-900 transition-colors">
                   Impact Summary
                 </Link>
               </li>
               <li>
-                <Link href="/gallery" className="hover:text-slate-900 transition-colors">
+                <Link href="/gallery" prefetch={false} className="hover:text-slate-900 transition-colors">
                   Field Gallery
                 </Link>
               </li>
               <li>
-                <Link href="/team" className="hover:text-slate-900 transition-colors">
+                <Link href="/team" prefetch={false} className="hover:text-slate-900 transition-colors">
                   Partners
                 </Link>
               </li>

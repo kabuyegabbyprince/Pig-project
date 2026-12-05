@@ -145,6 +145,7 @@ export default async function TeamPage() {
 
                     <Link
                       href={`/team/${member.id}`}
+                      prefetch={false}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] hover:text-[#101827] transition-colors whitespace-nowrap"
                     >
                       <span>View Partner</span>
@@ -160,6 +161,7 @@ export default async function TeamPage() {
         <div className="mt-12 text-center">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2 rounded-full bg-[#101827] px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#1f2937] transition-colors shadow-xs whitespace-nowrap"
           >
             <span>Back to Home</span>

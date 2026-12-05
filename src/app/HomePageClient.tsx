@@ -186,7 +186,7 @@ export function HomePageClient({
       >
         <div className="app-container mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
           {/* Logo */}
-          <Link href="/" aria-label="Pig Project Rwanda home" className="flex shrink-0 items-center">
+          <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="flex shrink-0 items-center">
             <span className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-xs">
               <img
                 src="/pplog-.png"
@@ -200,12 +200,24 @@ export function HomePageClient({
           <nav className="hidden lg:flex items-center gap-0.5">
             {NAV_LINKS.map(({ href, label }) => {
               const isExternal = href.startsWith("http");
+              if (isExternal) {
+                return (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+                  >
+                    {label}
+                  </a>
+                );
+              }
               return (
                 <Link
                   key={label}
                   href={href}
-                  target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  prefetch={false}
                   onClick={(e) => handleHashLinkClick(e, href)}
                   className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
                 >
@@ -227,6 +239,7 @@ export function HomePageClient({
 
             <Link
               href="/contact"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#101827] shadow-sm hover:bg-orange-50 transition-colors whitespace-nowrap"
             >
               <span>Contact Us</span>
@@ -257,12 +270,25 @@ export function HomePageClient({
             <nav className="mx-auto max-w-7xl flex flex-col gap-1 px-4 py-4">
               {NAV_LINKS.map(({ href, label }) => {
                 const isExternal = href.startsWith("http");
+                if (isExternal) {
+                  return (
+                    <a
+                      key={label}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-4 py-2.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+                    >
+                      {label}
+                    </a>
+                  );
+                }
                 return (
                   <Link
                     key={label}
                     href={href}
-                    target={isExternal ? "_blank" : undefined}
-                    rel={isExternal ? "noopener noreferrer" : undefined}
+                    prefetch={false}
                     onClick={(e) => {
                       handleHashLinkClick(e, href);
                       setMobileOpen(false);
@@ -582,6 +608,7 @@ export function HomePageClient({
               </div>
               <Link
                 href="/team"
+                prefetch={false}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF8A00] hover:text-[#101827] transition-colors"
               >
                 <span>View all partners</span>
@@ -601,6 +628,7 @@ export function HomePageClient({
                       <Link
                         key={`loop-${loopIndex}-${key}`}
                         href={`/team/${partner.id}`}
+                        prefetch={false}
                         aria-hidden={loopIndex === 1 ? true : undefined}
                         tabIndex={loopIndex === 1 ? -1 : undefined}
                         className="group w-[220px] sm:w-[250px] shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all"
@@ -638,7 +666,7 @@ export function HomePageClient({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-4">
             <div className="md:col-span-2 space-y-3">
-              <Link href="/" aria-label="Pig Project Rwanda home" className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-xs border border-slate-200/70">
+              <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-xs border border-slate-200/70">
                 <img src="/pplog-.png" alt="Pig Project Rwanda Logo" className="h-11 w-auto object-contain" />
               </Link>
               <p className="text-sm font-semibold text-slate-900">
@@ -652,11 +680,11 @@ export function HomePageClient({
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Navigation</h4>
               <ul className="space-y-2 text-xs">
-                <li><Link href="#about" onClick={(e) => handleHashLinkClick(e, "#about")} className="hover:text-slate-900 transition-colors">About Us</Link></li>
-                <li><Link href="#how-it-works" onClick={(e) => handleHashLinkClick(e, "#how-it-works")} className="hover:text-slate-900 transition-colors">How It Works</Link></li>
-                <li><Link href="#impact" onClick={(e) => handleHashLinkClick(e, "#impact")} className="hover:text-slate-900 transition-colors">Impact Summary</Link></li>
-                <li><Link href="/gallery" className="hover:text-slate-900 transition-colors">Field Gallery</Link></li>
-                <li><Link href="/team" className="hover:text-slate-900 transition-colors">Partners</Link></li>
+                <li><Link href="#about" prefetch={false} onClick={(e) => handleHashLinkClick(e, "#about")} className="hover:text-slate-900 transition-colors">About Us</Link></li>
+                <li><Link href="#how-it-works" prefetch={false} onClick={(e) => handleHashLinkClick(e, "#how-it-works")} className="hover:text-slate-900 transition-colors">How It Works</Link></li>
+                <li><Link href="#impact" prefetch={false} onClick={(e) => handleHashLinkClick(e, "#impact")} className="hover:text-slate-900 transition-colors">Impact Summary</Link></li>
+                <li><Link href="/gallery" prefetch={false} className="hover:text-slate-900 transition-colors">Field Gallery</Link></li>
+                <li><Link href="/team" prefetch={false} className="hover:text-slate-900 transition-colors">Partners</Link></li>
               </ul>
             </div>
 
