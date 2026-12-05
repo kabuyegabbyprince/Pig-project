@@ -21,16 +21,16 @@ export default async function TeamMemberDetailPage({
       <div className="min-h-screen bg-white text-slate-900 antialiased">
         <PublicNavbar activePath="/team" />
         <main className="mx-auto max-w-3xl px-4 pt-36 pb-20 text-center">
-          <h1 className="text-3xl font-bold text-[#101827]">Team member not found</h1>
+          <h1 className="text-3xl font-bold text-[#101827]">Partner not found</h1>
           <p className="mt-4 text-sm text-slate-500">
-            This profile is not available or has not been published yet.
+            This partner profile is not available or has not been published yet.
           </p>
           <Link
             href="/team"
             className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#101827] px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#1f2937] transition-colors"
           >
             <ArrowLeft className="h-4 w-4 text-[#FF8A00]" />
-            <span>Back to Team</span>
+            <span>Back to Partners</span>
           </Link>
         </main>
         <PublicFooter />
@@ -59,7 +59,7 @@ export default async function TeamMemberDetailPage({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] hover:text-white transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to Our Team</span>
+            <span>Back to Partners</span>
           </Link>
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl break-words text-balance">
             {member.fullName}
@@ -98,7 +98,7 @@ export default async function TeamMemberDetailPage({
                       .map((part) => part[0])
                       .slice(0, 2)
                       .join("")
-                      .toUpperCase() || "TM"}
+                      .toUpperCase() || "PT"}
                   </div>
                 )}
               </div>
@@ -108,7 +108,7 @@ export default async function TeamMemberDetailPage({
               {member.bio && (
                 <div>
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Biography
+                    About Partner
                   </h2>
                   <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-600">
                     {member.bio}
@@ -119,7 +119,7 @@ export default async function TeamMemberDetailPage({
               {member.responsibilities && (
                 <div className="border-t border-slate-100 pt-5">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Responsibilities
+                    Partnership Scope
                   </h2>
                   <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-600">
                     {member.responsibilities}

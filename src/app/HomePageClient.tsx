@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   BadgeCheck,
@@ -43,7 +43,7 @@ const NAV_LINKS = [
   { href: "#impact",            label: "Impact" },
   { href: GEBYIAN_WEBSITE_URL,  label: "Gebyian Website" },
   { href: "/gallery",           label: "Gallery" },
-  { href: "/team",              label: "Our Team" },
+  { href: "/team",              label: "Partners" },
   { href: "#stories",           label: "Stories" },
 ];
 
@@ -58,6 +58,73 @@ export function HomePageClient({
   stories = [],
 }: HomePageClientProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const heroSlides = useMemo(() => {
+    const unique = new Map<string, { id: string; url: string; alt: string }>();
+    for (const item of galleryItems) {
+      const url = item.imageUrl?.trim();
+      if (url && !unique.has(url)) {
+        unique.set(url, {
+          id: item.id,
+          url,
+          alt: item.title || heroData.imageAlt,
+        });
+      }
+    }
+    if (unique.size === 0 && heroData.imageUrl?.trim()) {
+      unique.set(heroData.imageUrl.trim(), {
+        id: "hero-default",
+        url: heroData.imageUrl.trim(),
+        alt: heroData.imageAlt,
+      });
+    } else if (unique.size === 1 && heroData.imageUrl?.trim() && !unique.has(heroData.imageUrl.trim())) {
+      unique.set(heroData.imageUrl.trim(), {
+        id: "hero-fallback",
+        url: heroData.imageUrl.trim(),
+        alt: heroData.imageAlt,
+      });
+    }
+    return Array.from(unique.values());
+  }, [galleryItems, heroData.imageAlt, heroData.imageUrl]);
+
+  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
+  const [heroTrackAnimated, setHeroTrackAnimated] = useState(true);
+
+  const renderedHeroSlides = useMemo(
+    () => (heroSlides.length > 1 ? [...heroSlides, heroSlides[0]] : heroSlides),
+    [heroSlides]
+  );
+
+  useEffect(() => {
+    if (heroSlides.length <= 1) return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setHeroTrackAnimated(true);
+      setHeroSlideIndex((prev) => (prev >= heroSlides.length ? 0 : prev + 1));
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [heroSlides.length]);
+
+  const handleHeroTrackTransitionEnd = () => {
+    if (heroSlides.length > 1 && heroSlideIndex >= heroSlides.length) {
+      setHeroTrackAnimated(false);
+      setHeroSlideIndex(0);
+    }
+  };
+
+  const partnerMarqueeHalf = useMemo(() => {
+    if (teamMembers.length === 0) return [];
+    const repeatCount = Math.max(1, Math.ceil(6 / teamMembers.length));
+    const list: { key: string; partner: TeamMember }[] = [];
+    for (let copy = 0; copy < repeatCount; copy++) {
+      for (const partner of teamMembers) {
+        list.push({ key: `copy-${copy}-${partner.id}`, partner });
+      }
+    }
+    return list;
+  }, [teamMembers]);
 
   const handleHashLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith("#")) {
@@ -223,26 +290,42 @@ export function HomePageClient({
       {/* ══════════════════════════════════════════════
           HERO — responsive full-viewport shell with zero overlap
           ══════════════════════════════════════════════ */}
-      <section id="home" className="hero-section">
-        {/* Full-bleed background image */}
+      <section id="home" className="hero-section bg-[#101827]">
+        {/* Full-bleed auto-scrolling gallery background */}
         <div
           aria-hidden="true"
           className="hero-bg-layer"
-          style={{
-            backgroundImage: `url(${heroData.imageUrl})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center center",
-            backgroundRepeat: "no-repeat",
-            zIndex: 0,
-          }}
-        />
-        {/* Dark gradient overlay */}
+          style={{ zIndex: 0 }}
+        >
+          <div
+            className="hero-bg-track"
+            onTransitionEnd={handleHeroTrackTransitionEnd}
+            style={{
+              transform: `translate3d(-${heroSlideIndex * 100}%, 0, 0)`,
+              transition: heroTrackAnimated
+                ? "transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)"
+                : "none",
+            }}
+          >
+            {renderedHeroSlides.map((slide, idx) => (
+              <div key={`${slide.id}-${idx}`} className="hero-bg-slide bg-[#101827]">
+                <img
+                  src={slide.url}
+                  alt={slide.alt}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-center"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* More transparent dark gradient overlay so gallery background stays clearly visible */}
         <div
           aria-hidden="true"
           className="hero-bg-layer"
           style={{
             background:
-              "linear-gradient(165deg, rgba(16,24,39,0.88) 0%, rgba(10,14,23,0.95) 100%)",
+              "linear-gradient(165deg, rgba(16,24,39,0.34) 0%, rgba(10,14,23,0.48) 100%)",
             zIndex: 1,
           }}
         />
@@ -250,11 +333,11 @@ export function HomePageClient({
         {/* Hero content — vertically & horizontally centred */}
         <div className="hero-content-wrap">
           <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl leading-[1.12]">
+            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] text-balance">
               {heroData.title}
             </h1>
 
-            <p className="mt-4 sm:mt-5 max-w-2xl mx-auto text-sm leading-relaxed text-slate-200/90 sm:text-lg lg:text-xl">
+            <p className="mt-4 sm:mt-5 max-w-2xl mx-auto text-sm leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
               {heroData.description}
             </p>
 
@@ -443,7 +526,7 @@ export function HomePageClient({
             </div>
 
             {(() => {
-              const displayedStories = stories.length > 0 ? stories : galleryItems;
+              const displayedStories = stories.length > 0 ? stories : galleryItems.slice(0, 6);
               const showingGroundStories = stories.length > 0;
               if (displayedStories.length === 0) {
                 return (
@@ -485,52 +568,65 @@ export function HomePageClient({
           </div>
         </section>
 
-        {/* ── Our Team ── */}
-        <section id="team" className="px-4 py-20 sm:px-6 lg:px-8">
+        {/* ── Partners ── */}
+        <section id="partners" className="px-4 py-20 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                  Dedicated Leadership
+                  Trusted Collaboration
                 </p>
                 <h2 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                  People behind the project
+                  Partners behind the project
                 </h2>
               </div>
               <Link
                 href="/team"
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF8A00] hover:text-[#101827] transition-colors"
               >
-                <span>Meet the entire team</span>
+                <span>View all partners</span>
                 <ChevronRight className="h-4 w-4" />
               </Link>
             </div>
 
             {teamMembers.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-xs font-medium text-slate-500">
-                Team profiles are currently being synchronized.
+                Partner profiles are currently being synchronized.
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-                {teamMembers.map((member) => (
-                  <article key={member.id} className="group">
-                    <div className="aspect-square overflow-hidden rounded-xl border border-slate-200/70 bg-slate-50">
-                      {member.photoUrl ? (
-                        <img
-                          src={member.photoUrl}
-                          alt={member.fullName}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-xl font-bold text-[#101827] bg-orange-50">
-                          {member.fullName.slice(0, 2).toUpperCase()}
+              <div className="partners-marquee-viewport">
+                <div className="partners-marquee-track">
+                  {[0, 1].map((loopIndex) =>
+                    partnerMarqueeHalf.map(({ key, partner }) => (
+                      <Link
+                        key={`loop-${loopIndex}-${key}`}
+                        href={`/team/${partner.id}`}
+                        aria-hidden={loopIndex === 1 ? true : undefined}
+                        tabIndex={loopIndex === 1 ? -1 : undefined}
+                        className="group w-[220px] sm:w-[250px] shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all"
+                      >
+                        <div className="aspect-[4/3] overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
+                          {partner.photoUrl ? (
+                            <img
+                              src={partner.photoUrl}
+                              alt={partner.fullName}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-xl font-bold text-[#101827] bg-orange-50">
+                              {partner.fullName.slice(0, 2).toUpperCase()}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                    <h3 className="mt-3 text-sm font-bold text-slate-900">{member.fullName}</h3>
-                    <p className="text-xs text-slate-500">{member.role}</p>
-                  </article>
-                ))}
+                        <h3 className="mt-3 truncate text-sm font-bold text-slate-900 group-hover:text-[#FF8A00] transition-colors">
+                          {partner.fullName}
+                        </h3>
+                        <p className="truncate text-xs text-slate-500">{partner.role}</p>
+                      </Link>
+                    ))
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -560,7 +656,7 @@ export function HomePageClient({
                 <li><Link href="#how-it-works" onClick={(e) => handleHashLinkClick(e, "#how-it-works")} className="hover:text-slate-900 transition-colors">How It Works</Link></li>
                 <li><Link href="#impact" onClick={(e) => handleHashLinkClick(e, "#impact")} className="hover:text-slate-900 transition-colors">Impact Summary</Link></li>
                 <li><Link href="/gallery" className="hover:text-slate-900 transition-colors">Field Gallery</Link></li>
-                <li><Link href="/team" className="hover:text-slate-900 transition-colors">Our Team</Link></li>
+                <li><Link href="/team" className="hover:text-slate-900 transition-colors">Partners</Link></li>
               </ul>
             </div>
 

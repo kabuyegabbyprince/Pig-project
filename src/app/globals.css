@@ -120,6 +120,79 @@ section[id] {
   pointer-events: none;
 }
 
+.hero-bg-track {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  will-change: transform;
+}
+
+.hero-bg-slide {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  flex: 0 0 100%;
+}
+
+.partners-marquee-viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 5%,
+    #000 95%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 5%,
+    #000 95%,
+    transparent 100%
+  );
+}
+
+.partners-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.25rem;
+  padding-block: 0.25rem;
+  will-change: transform;
+  animation: partnersScroll 34s linear infinite;
+}
+
+.partners-marquee-viewport:hover .partners-marquee-track,
+.partners-marquee-viewport:focus-within .partners-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes partnersScroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg-track {
+    transition: none !important;
+  }
+
+  .partners-marquee-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .partners-marquee-track {
+    animation: none;
+  }
+}
+
 .hero-content-wrap {
   position: relative;
   z-index: 10;

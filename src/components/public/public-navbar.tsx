@@ -9,7 +9,7 @@ const PUBLIC_NAV_LINKS = [
   { href: "/#about", label: "About" },
   { href: "/#impact", label: "Impact" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/team", label: "Our Team" },
+  { href: "/team", label: "Partners" },
 ];
 
 export default function PublicNavbar({ activePath }: { activePath: string }) {

@@ -63,11 +63,11 @@ export default async function PublicHomePage() {
         },
       }),
       prisma.teamMember.findMany({
-        where: { isPublished: true, isFeatured: true },
-        orderBy: [{ displayOrder: "asc" }, { createdAt: "asc" }],
-        take: 4,
+        where: { isPublished: true },
+        orderBy: [{ isFeatured: "desc" }, { displayOrder: "asc" }, { createdAt: "asc" }],
+        take: 24,
       }),
-      getPublishedGalleryItems(3),
+      getPublishedGalleryItems(12),
       getPublishedGroundStories(6),
       prisma.websiteContent.findFirst({
         where: { page: "home", section: "hero" },

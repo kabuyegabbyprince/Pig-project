@@ -30,8 +30,8 @@ export default async function EditTeamMemberPage({ params }: { params: Promise<{
           <ArrowLeft className="h-6 w-6" />
         </Link>
         <div>
-          <h1 className="text-2xl font-bold font-serif text-[#1c2b23]">Edit Team Member</h1>
-          <p className="mt-1 text-sm text-[#5d6e64]">Update the public profile, role, and contact visibility.</p>
+          <h1 className="text-2xl font-bold font-serif text-[#1c2b23]">Edit Partner</h1>
+          <p className="mt-1 text-sm text-[#5d6e64]">Update the partner profile, partnership role, and public visibility.</p>
         </div>
       </div>
 
@@ -39,17 +39,17 @@ export default async function EditTeamMemberPage({ params }: { params: Promise<{
         <form action={updateTeamMember.bind(null, member.id)} className="space-y-6">
           <div className="grid gap-6 md:grid-cols-2">
             <div className="md:col-span-2">
-              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Full Name *</label>
+              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Partner Name *</label>
               <input name="fullName" required defaultValue={member.fullName} className="w-full rounded-md border border-[#d9e1d8] p-2.5 focus:border-[#2c5a43] focus:ring-[#2c5a43]" />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Role *</label>
+              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Partnership Role / Type *</label>
               <input name="role" required defaultValue={member.role} className="w-full rounded-md border border-[#d9e1d8] p-2.5 focus:border-[#2c5a43] focus:ring-[#2c5a43]" />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Specialization</label>
+              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Focus Area / Sector</label>
               <input name="specialization" defaultValue={member.specialization ?? ""} className="w-full rounded-md border border-[#d9e1d8] p-2.5 focus:border-[#2c5a43] focus:ring-[#2c5a43]" />
             </div>
 
@@ -64,7 +64,7 @@ export default async function EditTeamMemberPage({ params }: { params: Promise<{
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">LinkedIn URL</label>
+              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Website or LinkedIn URL</label>
               <input name="linkedinUrl" defaultValue={member.linkedinUrl ?? ""} className="w-full rounded-md border border-[#d9e1d8] p-2.5 focus:border-[#2c5a43] focus:ring-[#2c5a43]" />
             </div>
 
@@ -74,12 +74,12 @@ export default async function EditTeamMemberPage({ params }: { params: Promise<{
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Profile Photo</label>
+              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Partner Logo / Photo</label>
               <input type="file" name="photo" accept="image/*" className="w-full rounded-md border border-[#d9e1d8] p-2.5 file:mr-3 file:rounded file:border-0 file:bg-[#e4ede6] file:px-3 file:py-2 file:text-sm file:font-medium file:text-[#2c5a43]" />
             </div>
 
             <div className="md:col-span-2">
-              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Professional Bio</label>
+              <label className="mb-1 block text-sm font-medium text-[#1c2b23]">Partner Description</label>
               <textarea name="bio" rows={5} defaultValue={member.bio ?? ""} className="w-full rounded-md border border-[#d9e1d8] p-2.5 focus:border-[#2c5a43] focus:ring-[#2c5a43]" />
             </div>
           </div>
@@ -89,7 +89,7 @@ export default async function EditTeamMemberPage({ params }: { params: Promise<{
             <label className="flex items-center gap-2 text-sm text-[#1c2b23]"><input type="checkbox" name="isFeatured" defaultChecked={member.isFeatured} /> Mark as featured</label>
             <label className="flex items-center gap-2 text-sm text-[#1c2b23]"><input type="checkbox" name="showEmailPublic" defaultChecked={member.showEmailPublic} /> Show email publicly</label>
             <label className="flex items-center gap-2 text-sm text-[#1c2b23]"><input type="checkbox" name="showPhonePublic" defaultChecked={member.showPhonePublic} /> Show phone publicly</label>
-            <label className="flex items-center gap-2 text-sm text-[#1c2b23]"><input type="checkbox" name="showLinkedinPublic" defaultChecked={member.showLinkedinPublic} /> Show LinkedIn publicly</label>
+            <label className="flex items-center gap-2 text-sm text-[#1c2b23]"><input type="checkbox" name="showLinkedinPublic" defaultChecked={member.showLinkedinPublic} /> Show link publicly</label>
           </div>
 
           <div className="flex justify-end gap-3">
@@ -98,7 +98,7 @@ export default async function EditTeamMemberPage({ params }: { params: Promise<{
             </Link>
             <button type="submit" className="inline-flex items-center gap-2 rounded-md bg-[#2c5a43] px-4 py-2 text-sm font-medium text-white hover:bg-[#1c2b23]">
               <Save className="h-4 w-4" />
-              Update Team Member
+              Update Partner
             </button>
           </div>
         </form>

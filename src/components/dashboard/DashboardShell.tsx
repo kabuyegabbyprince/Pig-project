@@ -120,7 +120,7 @@ const adminNavigation: NavItem[] = [
     icon: Send,
     children: [
       { name: "Post Gallery", href: "/dashboard/gallery" },
-      { name: "Post Our Team", href: "/dashboard/team" },
+      { name: "Post Partners", href: "/dashboard/team" },
       { name: "Post Story from Ground", href: "/dashboard/stories" },
     ],
   },

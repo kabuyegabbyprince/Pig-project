@@ -54,7 +54,7 @@ export default function PublicFooter() {
               </li>
               <li>
                 <Link href="/team" className="hover:text-slate-900 transition-colors">
-                  Our Team
+                  Partners
                 </Link>
               </li>
             </ul>

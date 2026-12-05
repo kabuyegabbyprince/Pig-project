@@ -69,7 +69,7 @@ export async function createTeamMember(formData: FormData) {
   const photo = formData.get("photo") as File | null;
 
   if (!fullName || !role) {
-    throw new Error("Full name and role are required.");
+    throw new Error("Partner name and partnership role are required.");
   }
 
   const photoUrl = await saveMemberPhoto(photo);
@@ -116,7 +116,7 @@ export async function updateTeamMember(id: string, formData: FormData) {
 
   const existing = await prisma.teamMember.findUnique({ where: { id } });
   if (!existing) {
-    throw new Error("Team member not found.");
+    throw new Error("Partner not found.");
   }
 
   const fullName = toOptionalString(formData.get("fullName"));
@@ -130,7 +130,7 @@ export async function updateTeamMember(id: string, formData: FormData) {
   const photo = formData.get("photo") as File | null;
 
   if (!fullName || !role) {
-    throw new Error("Full name and role are required.");
+    throw new Error("Partner name and partnership role are required.");
   }
 
   const photoUrl = await saveMemberPhoto(photo, existing.photoUrl);
@@ -184,7 +184,7 @@ export async function deleteTeamMember(id: string) {
 
   const member = await prisma.teamMember.findUnique({ where: { id } });
   if (!member) {
-    throw new Error("Team member not found.");
+    throw new Error("Partner not found.");
   }
 
   if (member.photoUrl && member.photoUrl.startsWith("/uploads/team/")) {
@@ -220,7 +220,7 @@ export async function toggleTeamMemberPublished(id: string) {
 
   const member = await prisma.teamMember.findUnique({ where: { id } });
   if (!member) {
-    throw new Error("Team member not found.");
+    throw new Error("Partner not found.");
   }
 
   const updated = await prisma.teamMember.update({
@@ -251,7 +251,7 @@ export async function toggleTeamMemberFeatured(id: string) {
 
   const member = await prisma.teamMember.findUnique({ where: { id } });
   if (!member) {
-    throw new Error("Team member not found.");
+    throw new Error("Partner not found.");
   }
 
   const updated = await prisma.teamMember.update({

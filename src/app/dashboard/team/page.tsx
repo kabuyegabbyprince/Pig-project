@@ -24,15 +24,15 @@ export default async function TeamManagementPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold font-serif text-[#1c2b23]">Team Members</h1>
-          <p className="mt-1 text-sm text-[#5d6e64]">Manage the public team section and who appears on the website.</p>
+          <h1 className="text-2xl font-bold font-serif text-[#1c2b23]">Partners</h1>
+          <p className="mt-1 text-sm text-[#5d6e64]">Manage the public partners section and which partners appear on the website.</p>
         </div>
         <Link
           href="/dashboard/team/new"
           className="inline-flex items-center gap-2 rounded-lg bg-[#2c5a43] px-4 py-2 text-sm font-medium text-white hover:bg-[#1c2b23]"
         >
           <Plus className="h-4 w-4" />
-          Add Team Member
+          Add Partner
         </Link>
       </div>
 
@@ -41,8 +41,8 @@ export default async function TeamManagementPage() {
           <table className="min-w-full divide-y divide-[#d9e1d8]">
             <thead className="bg-[#f2f5f0]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Name</th>
-                <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Role</th>
+                <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Partner Name</th>
+                <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Partnership Role</th>
                 <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Status</th>
                 <th className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Featured</th>
                 <th className="px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-[#1c2b23]">Actions</th>
@@ -54,7 +54,7 @@ export default async function TeamManagementPage() {
                   <td className="px-4 py-4">
                     <div className="flex items-center gap-3">
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e4ede6] text-sm font-bold text-[#2c5a43]">
-                        {member.fullName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "TM"}
+                        {member.fullName.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "PT"}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-[#1c2b23]">{member.fullName}</div>
@@ -117,7 +117,7 @@ export default async function TeamManagementPage() {
 
         {members.length === 0 && (
           <div className="p-10 text-center text-sm text-[#5d6e64]">
-            No team members have been added yet.
+            No partners have been added yet.
           </div>
         )}
       </div>

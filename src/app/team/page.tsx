@@ -35,19 +35,19 @@ export default async function TeamPage() {
         <div className="app-container relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-              Dedicated Leadership
+              Trusted Collaboration
             </p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl text-balance">
-              People behind the project
+              Partners behind the project
             </h1>
             <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-              Working together on sustainable livestock empowerment, veterinary health, and
+              Collaborating together on sustainable livestock empowerment, veterinary health, and
               community revolving funds across Rwanda.
             </p>
             {members.length > 0 && (
               <div className="mt-5 flex items-center gap-2 text-xs font-medium text-slate-400">
                 <span className="tabular-nums text-white">{members.length}</span>
-                <span>{members.length === 1 ? "team member" : "team members"}</span>
+                <span>{members.length === 1 ? "partner" : "partners"}</span>
               </div>
             )}
           </div>
@@ -58,7 +58,7 @@ export default async function TeamPage() {
         {members.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-12 text-center text-slate-500">
             <p className="text-sm font-medium">
-              Team profiles are currently being synchronized. Please check back shortly.
+              Partner profiles are currently being synchronized. Please check back shortly.
             </p>
           </div>
         ) : (
@@ -84,7 +84,7 @@ export default async function TeamPage() {
                         .map((part: string) => part[0])
                         .slice(0, 2)
                         .join("")
-                        .toUpperCase() || "TM"}
+                        .toUpperCase() || "PT"}
                     </div>
                   )}
                 </div>
@@ -147,7 +147,7 @@ export default async function TeamPage() {
                       href={`/team/${member.id}`}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A00] hover:text-[#101827] transition-colors whitespace-nowrap"
                     >
-                      <span>View Profile</span>
+                      <span>View Partner</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
