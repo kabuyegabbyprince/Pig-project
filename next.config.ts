@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const allowedCloudOrigins = [
   "*.run.app",
   "**.run.app",
+  "*.europe-west1.run.app",
   "*.europe-west2.run.app",
   "ais-dev-hemrsklu5u4pqfs2faa7a2-60128887070.europe-west2.run.app",
   "ais-pre-hemrsklu5u4pqfs2faa7a2-60128887070.europe-west2.run.app",
