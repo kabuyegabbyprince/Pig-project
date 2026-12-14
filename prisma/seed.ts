@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from "@prisma/client";
 import * as rg from "rwanda-geo";
+import { syncRwandaProjectDatasetToDb } from "../src/lib/backend-project-sync";
 
 const prisma = new PrismaClient();
 
@@ -149,6 +150,10 @@ async function main() {
       },
     });
   }
+
+  console.log("Syncing 7 cooperatives, 100 beneficiaries, executive committees & schedules...");
+  const syncResult = await syncRwandaProjectDatasetToDb(prisma);
+  console.log("Dataset sync summary:", syncResult);
 
   console.log("Seeding completed successfully!");
 }

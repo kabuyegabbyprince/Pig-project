@@ -1,9 +1,13 @@
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient, Role } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { getSupabaseServerConfig } from "@/lib/supabase-env";
+import { syncRwandaProjectDatasetToDb } from "@/lib/backend-project-sync";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
+  inMemoryTables?: Map<string, Record<string, unknown>[]>;
+  inMemorySeq?: Map<string, number>;
+  inMemorySeedPromise?: Promise<void>;
 };
 
 // ============================================================================
@@ -830,6 +834,120 @@ function applySelect(row: Record<string, unknown>, select?: Record<string, unkno
   return out;
 }
 
+type FetchMatchingFn = (
+  model: string,
+  where?: Record<string, unknown>,
+  projOpts?: {
+    select?: Record<string, unknown>;
+    orderBy?: unknown;
+    extraFields?: string[];
+    minimalProjection?: boolean;
+  }
+) => Promise<Record<string, unknown>[]>;
+
+async function hydrateRelationsWithFetcher(
+  model: string,
+  rows: Record<string, unknown>[],
+  includeOrSelect: Record<string, unknown> | undefined,
+  fetchFn: FetchMatchingFn
+): Promise<Record<string, unknown>[]> {
+  if (!includeOrSelect || rows.length === 0) return rows;
+  const relMap = RELATIONS[model] ?? {};
+
+  const entries = Object.entries(includeOrSelect).filter(
+    ([k, v]) => v && (k in relMap || k === "_count")
+  );
+  if (entries.length === 0) return rows;
+
+  const hydrated = rows.map((r) => ({ ...r }));
+
+  for (const [key, specVal] of entries) {
+    if (key === "_count" && typeof specVal === "object" && specVal !== null) {
+      const countSelect = (specVal as { select?: Record<string, boolean> }).select ?? {};
+      for (const row of hydrated) {
+        const counts: Record<string, number> = {};
+        for (const [relName, enabled] of Object.entries(countSelect)) {
+          if (!enabled || !(relName in relMap)) continue;
+          const rel = relMap[relName];
+          const relatedRows = await fetchFn(rel.targetModel, {
+            [rel.foreignField]: row[rel.localField],
+          });
+          counts[relName] = relatedRows.length;
+        }
+        row._count = counts;
+      }
+      continue;
+    }
+
+    const rel = relMap[key];
+    if (!rel) continue;
+
+    const subOpts = typeof specVal === "object" && specVal !== null ? (specVal as Record<string, unknown>) : {};
+    const ids = Array.from(
+      new Set(hydrated.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
+    );
+
+    if (ids.length === 0) {
+      for (const row of hydrated) {
+        row[key] = rel.type === "many" ? [] : null;
+      }
+      continue;
+    }
+
+    const targetWhere = {
+      ...(subOpts.where as Record<string, unknown> | undefined),
+      [rel.foreignField]: { in: ids },
+    };
+    const subSelect =
+      subOpts.select && typeof subOpts.select === "object"
+        ? (subOpts.select as Record<string, unknown>)
+        : undefined;
+    let targetRows = await fetchFn(rel.targetModel, targetWhere, {
+      select: subSelect,
+      orderBy: subOpts.orderBy,
+      extraFields: subSelect ? [rel.foreignField] : undefined,
+    });
+    if (subOpts.orderBy) {
+      targetRows = sortRows(targetRows, subOpts.orderBy);
+    }
+    if (subOpts.include) {
+      targetRows = await hydrateRelationsWithFetcher(
+        rel.targetModel,
+        targetRows,
+        subOpts.include as Record<string, unknown>,
+        fetchFn
+      );
+    } else if (subOpts.select) {
+      targetRows = await hydrateRelationsWithFetcher(
+        rel.targetModel,
+        targetRows,
+        subOpts.select as Record<string, unknown>,
+        fetchFn
+      );
+    }
+
+    for (const row of hydrated) {
+      const localVal = row[rel.localField];
+      if (localVal === null || localVal === undefined) {
+        row[key] = rel.type === "many" ? [] : null;
+        continue;
+      }
+      let matching = targetRows.filter(
+        (tr) => String(tr[rel.foreignField] ?? "") === String(localVal)
+      );
+      if (typeof subOpts.take === "number") {
+        matching = matching.slice(0, subOpts.take);
+      }
+      if (subOpts.select) {
+        matching = matching.map((m) => applySelect(m, subOpts.select as Record<string, unknown>));
+      }
+      row[key] = rel.type === "many" ? matching : (matching[0] ?? null);
+    }
+  }
+
+  return hydrated;
+}
+
 // ============================================================================
 // Supabase PostgREST Transport
 // ============================================================================
@@ -1137,98 +1255,13 @@ function createSupabasePrisma(): PrismaClient {
     rows: Record<string, unknown>[],
     includeOrSelect?: Record<string, unknown>
   ): Promise<Record<string, unknown>[]> {
-    if (!includeOrSelect || rows.length === 0) return rows;
-    const relMap = RELATIONS[model] ?? {};
-
-    // Support both include: { ... } and select: { rel: { select: ... } } and _count
-    const entries = Object.entries(includeOrSelect).filter(
-      ([k, v]) => v && (k in relMap || k === "_count")
-    );
-    if (entries.length === 0) return rows;
-
-    const hydrated = rows.map((r) => ({ ...r }));
-
-    for (const [key, specVal] of entries) {
-      if (key === "_count" && typeof specVal === "object" && specVal !== null) {
-        const countSelect = (specVal as { select?: Record<string, boolean> }).select ?? {};
-        for (const row of hydrated) {
-          const counts: Record<string, number> = {};
-          for (const [relName, enabled] of Object.entries(countSelect)) {
-            if (!enabled || !(relName in relMap)) continue;
-            const rel = relMap[relName];
-            const relatedRows = await fetchAllMatching(rel.targetModel, {
-              [rel.foreignField]: row[rel.localField],
-            });
-            counts[relName] = relatedRows.length;
-          }
-          row._count = counts;
-        }
-        continue;
-      }
-
-      const rel = relMap[key];
-      if (!rel) continue;
-
-      const subOpts = typeof specVal === "object" && specVal !== null ? (specVal as Record<string, unknown>) : {};
-      const ids = Array.from(
-        new Set(hydrated.map((r) => r[rel.localField]).filter((v) => v !== null && v !== undefined))
-      );
-
-      if (ids.length === 0) {
-        for (const row of hydrated) {
-          row[key] = rel.type === "many" ? [] : null;
-        }
-        continue;
-      }
-
-      const targetWhere = {
-        ...(subOpts.where as Record<string, unknown> | undefined),
-        [rel.foreignField]: { in: ids },
-      };
-      const subSelect =
-        subOpts.select && typeof subOpts.select === "object"
-          ? (subOpts.select as Record<string, unknown>)
-          : undefined;
-      let targetRows = await fetchAllMatching(rel.targetModel, targetWhere, {
-        select: subSelect,
-        orderBy: subOpts.orderBy,
-        extraFields: subSelect ? [rel.foreignField] : undefined,
-      });
-      if (subOpts.orderBy) {
-        targetRows = sortRows(targetRows, subOpts.orderBy);
-      }
-      if (subOpts.include) {
-        targetRows = await hydrateRelations(rel.targetModel, targetRows, subOpts.include as Record<string, unknown>);
-      } else if (subOpts.select) {
-        targetRows = await hydrateRelations(rel.targetModel, targetRows, subOpts.select as Record<string, unknown>);
-      }
-
-      for (const row of hydrated) {
-        const localVal = row[rel.localField];
-        if (localVal === null || localVal === undefined) {
-          row[key] = rel.type === "many" ? [] : null;
-          continue;
-        }
-        let matching = targetRows.filter(
-          (tr) => String(tr[rel.foreignField] ?? "") === String(localVal)
-        );
-        if (typeof subOpts.take === "number") {
-          matching = matching.slice(0, subOpts.take);
-        }
-        if (subOpts.select) {
-          matching = matching.map((m) => applySelect(m, subOpts.select as Record<string, unknown>));
-        }
-        row[key] = rel.type === "many" ? matching : (matching[0] ?? null);
-      }
-    }
-
-    return hydrated;
+    return hydrateRelationsWithFetcher(model, rows, includeOrSelect, fetchAllMatching);
   }
 
   function createModelProxy(model: string) {
     const table = TABLE_MAP[model];
     if (!table) {
-      return createMockModel();
+      throw new Error(`Unsupported Supabase model proxy: ${model}`);
     }
 
     return {
@@ -1552,63 +1585,423 @@ function createSupabasePrisma(): PrismaClient {
 }
 
 // ============================================================================
-// Mock Fallback (only when neither DATABASE_URL nor Supabase keys are present)
+// Stateful In-Memory Backend Store (when DATABASE_URL & Supabase are absent)
 // ============================================================================
 
-function createMockModel() {
-  const methods: Record<string, (args?: Record<string, unknown>) => unknown> = {
-    findMany: async () => [],
-    findFirst: async () => null,
-    findFirstOrThrow: async () => null,
-    findUnique: async () => null,
-    findUniqueOrThrow: async () => null,
-    count: async () => 0,
-    groupBy: async () => [],
-    aggregate: async (args) => {
-      const sumSpec = args?._sum as Record<string, boolean> | undefined;
-      const _sum: Record<string, null> = {};
-      if (sumSpec && typeof sumSpec === "object") {
-        for (const key of Object.keys(sumSpec)) {
-          _sum[key] = null;
-        }
-      }
-      return { _sum, _count: {}, _avg: {}, _min: {}, _max: {} };
-    },
-    create: async (args) => ({ id: "mock-id", ...((args?.data as object) ?? {}) }),
-    createMany: async (args) => ({
-      count: Array.isArray(args?.data) ? args.data.length : 0,
-    }),
-    update: async (args) => ({
-      id: (args?.where as { id?: string } | undefined)?.id ?? "mock-id",
-      ...((args?.data as object) ?? {}),
-    }),
-    updateMany: async () => ({ count: 0 }),
-    upsert: async (args) => ({
-      id: "mock-id",
-      ...((args?.create as object) ?? (args?.update as object) ?? {}),
-    }),
-    delete: async (args) => ({
-      id: (args?.where as { id?: string } | undefined)?.id ?? "mock-id",
-    }),
-    deleteMany: async () => ({ count: 0 }),
+function getInMemoryStores() {
+  if (!globalForPrisma.inMemoryTables) {
+    globalForPrisma.inMemoryTables = new Map<string, Record<string, unknown>[]>();
+  }
+  if (!globalForPrisma.inMemorySeq) {
+    globalForPrisma.inMemorySeq = new Map<string, number>();
+  }
+  return {
+    tables: globalForPrisma.inMemoryTables,
+    seq: globalForPrisma.inMemorySeq,
   };
-
-  return new Proxy(
-    {},
-    {
-      get(_, prop: string) {
-        if (prop in methods) {
-          return methods[prop];
-        }
-        return async () => null;
-      },
-    }
-  );
 }
 
-function createMockPrisma(): PrismaClient {
-  const mockModel = createMockModel();
-  const mockClient: Record<string, unknown> = {
+function getTableRows(tables: Map<string, Record<string, unknown>[]>, model: string): Record<string, unknown>[] {
+  const key = TABLE_MAP[model] ?? model;
+  let rows = tables.get(key);
+  if (!rows) {
+    rows = [];
+    tables.set(key, rows);
+  }
+  return rows;
+}
+
+function nextTableSeq(seq: Map<string, number>, key: string): number {
+  const next = (seq.get(key) ?? 0) + 1;
+  seq.set(key, next);
+  return next;
+}
+
+function normalizeMemoryValue(field: string, val: unknown, existingVal?: unknown): unknown {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+
+  if (typeof val === "object" && val !== null && !Array.isArray(val) && !(val instanceof Date) && !(val instanceof Prisma.Decimal)) {
+    const op = val as Record<string, unknown>;
+    if ("set" in op) {
+      return normalizeMemoryValue(field, op.set, existingVal);
+    }
+    if ("increment" in op && typeof op.increment === "number") {
+      if (DECIMAL_FIELDS.has(field)) {
+        const base = existingVal instanceof Prisma.Decimal ? existingVal : new Prisma.Decimal(String(existingVal ?? 0));
+        return base.plus(op.increment);
+      }
+      return (typeof existingVal === "number" ? existingVal : Number(existingVal ?? 0)) + op.increment;
+    }
+    if ("decrement" in op && typeof op.decrement === "number") {
+      if (DECIMAL_FIELDS.has(field)) {
+        const base = existingVal instanceof Prisma.Decimal ? existingVal : new Prisma.Decimal(String(existingVal ?? 0));
+        return base.minus(op.decrement);
+      }
+      return (typeof existingVal === "number" ? existingVal : Number(existingVal ?? 0)) - op.decrement;
+    }
+  }
+
+  if (DECIMAL_FIELDS.has(field)) {
+    return val instanceof Prisma.Decimal ? val : new Prisma.Decimal(typeof val === "number" || typeof val === "string" ? val : String(val));
+  }
+  if (DATE_FIELDS.has(field) && typeof val === "string") {
+    const parsed = new Date(val);
+    return Number.isNaN(parsed.getTime()) ? val : parsed;
+  }
+  return val;
+}
+
+function prepareMemoryRecord(
+  model: string,
+  rawData: Record<string, unknown>,
+  seq: Map<string, number>,
+  existingRow?: Record<string, unknown>
+): Record<string, unknown> {
+  const isCreate = !existingRow;
+  const isUsersTable = model === "user" || model === "backendUser";
+  const rels = RELATIONS[model] ?? {};
+  const record: Record<string, unknown> = existingRow ? { ...existingRow } : {};
+
+  for (const [key, val] of Object.entries(rawData)) {
+    if (val === undefined) continue;
+    if (key in rels && val && typeof val === "object" && "connect" in val) {
+      const connectObj = (val as { connect?: Record<string, unknown> }).connect;
+      const spec = rels[key];
+      if (connectObj && spec.foreignField in connectObj) {
+        record[spec.localField] = connectObj[spec.foreignField];
+      }
+      continue;
+    }
+    if (key in rels) continue;
+    record[key] = normalizeMemoryValue(key, val, record[key]);
+  }
+
+  const now = new Date();
+  if (isCreate) {
+    if (record.id === undefined || record.id === null) {
+      record.id = isUsersTable ? String(nextTableSeq(seq, "users")) : randomUUID();
+    } else if (isUsersTable) {
+      record.id = String(record.id);
+    }
+    if (record.createdAt === undefined) {
+      record.createdAt = now;
+    }
+    if (MODELS_WITH_UPDATED_AT.has(model) && record.updatedAt === undefined) {
+      record.updatedAt = now;
+    }
+    if (isUsersTable) {
+      if (record.isActive === undefined) record.isActive = true;
+      if (!("deletedAt" in record)) record.deletedAt = null;
+      if (!("accessLevel" in record)) record.accessLevel = "ALL";
+      if (!("mustChangePassword" in record)) record.mustChangePassword = false;
+      if (!("assignedDistrictId" in record)) record.assignedDistrictId = null;
+      if (!("assignedSectorId" in record)) record.assignedSectorId = null;
+      if (!("assignedCellId" in record)) record.assignedCellId = null;
+      if (!("assignedVillageId" in record)) record.assignedVillageId = null;
+      if (!("cooperativeId" in record)) record.cooperativeId = null;
+      if (!("nationalId" in record)) record.nationalId = null;
+      if (!("districtName" in record)) record.districtName = null;
+      if (!("sectorName" in record)) record.sectorName = null;
+      if (!("cellName" in record)) record.cellName = null;
+      if (!("villageName" in record)) record.villageName = null;
+      if (!("address" in record)) record.address = null;
+    }
+    if (model === "pig") {
+      if (!("cooperativeId" in record)) record.cooperativeId = null;
+      if (!("ownerMemberId" in record)) record.ownerMemberId = null;
+      if (!("ownerMemberName" in record)) record.ownerMemberName = null;
+      if (!("batchCode" in record)) record.batchCode = null;
+      if (!("currentBeneficiaryId" in record)) record.currentBeneficiaryId = null;
+      if (!("deletedAt" in record)) record.deletedAt = null;
+    }
+    if (model === "beneficiary" && !("deletedAt" in record)) {
+      record.deletedAt = null;
+    }
+  } else if (MODELS_WITH_UPDATED_AT.has(model)) {
+    record.updatedAt = now;
+  }
+
+  return record;
+}
+
+function buildInMemoryProxy(
+  tables: Map<string, Record<string, unknown>[]>,
+  seq: Map<string, number>,
+  ensureReady?: () => Promise<void>
+): PrismaClient {
+  async function fetchMatching(
+    model: string,
+    where?: Record<string, unknown>
+  ): Promise<Record<string, unknown>[]> {
+    if (ensureReady) await ensureReady();
+    const rows = getTableRows(tables, model);
+    return rows.filter((r) => matchesWhere(r, where)).map((r) => ({ ...r }));
+  }
+
+  async function hydrateRows(
+    model: string,
+    rows: Record<string, unknown>[],
+    includeOrSelect?: Record<string, unknown>
+  ): Promise<Record<string, unknown>[]> {
+    return hydrateRelationsWithFetcher(model, rows, includeOrSelect, fetchMatching);
+  }
+
+  function createModelProxy(model: string) {
+    return {
+      async findMany(args: Record<string, unknown> = {}) {
+        let rows = await fetchMatching(model, args.where as Record<string, unknown> | undefined);
+        if (args.orderBy) {
+          rows = sortRows(rows, args.orderBy);
+        }
+        if (Array.isArray(args.distinct) && args.distinct.length > 0) {
+          const seen = new Set<string>();
+          const distinctFields = args.distinct as string[];
+          rows = rows.filter((r) => {
+            const key = JSON.stringify(distinctFields.map((f) => r[f]));
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+          });
+        }
+        if (typeof args.skip === "number" && args.skip > 0) {
+          rows = rows.slice(args.skip);
+        }
+        if (typeof args.take === "number" && args.take >= 0) {
+          rows = rows.slice(0, args.take);
+        }
+        if (args.include) {
+          rows = await hydrateRows(model, rows, args.include as Record<string, unknown>);
+        } else if (args.select) {
+          rows = await hydrateRows(model, rows, args.select as Record<string, unknown>);
+          rows = rows.map((r) => applySelect(r, args.select as Record<string, unknown>));
+        }
+        return rows;
+      },
+
+      async findFirst(args: Record<string, unknown> = {}) {
+        const results = await this.findMany({ ...args, take: 1 });
+        return results[0] ?? null;
+      },
+
+      async findFirstOrThrow(args: Record<string, unknown> = {}) {
+        const res = await this.findFirst(args);
+        if (!res) throw new Error(`${model} record not found`);
+        return res;
+      },
+
+      async findUnique(args: Record<string, unknown> = {}) {
+        return this.findFirst(args);
+      },
+
+      async findUniqueOrThrow(args: Record<string, unknown> = {}) {
+        const res = await this.findUnique(args);
+        if (!res) throw new Error(`${model} record not found`);
+        return res;
+      },
+
+      async count(args: Record<string, unknown> = {}) {
+        const rows = await fetchMatching(model, args.where as Record<string, unknown> | undefined);
+        return rows.length;
+      },
+
+      async aggregate(args: Record<string, unknown> = {}) {
+        const rows = await fetchMatching(model, args.where as Record<string, unknown> | undefined);
+        const _sum: Record<string, unknown> = {};
+        if (args._sum && typeof args._sum === "object") {
+          for (const [field, enabled] of Object.entries(args._sum as Record<string, boolean>)) {
+            if (!enabled) continue;
+            if (DECIMAL_FIELDS.has(field)) {
+              let total = new Prisma.Decimal(0);
+              for (const row of rows) {
+                const v = row[field];
+                if (v !== null && v !== undefined) {
+                  total = total.plus(v instanceof Prisma.Decimal ? v : new Prisma.Decimal(String(v)));
+                }
+              }
+              _sum[field] = rows.length > 0 ? total : null;
+            } else {
+              let total = 0;
+              let hasVal = false;
+              for (const row of rows) {
+                const v = row[field];
+                if (typeof v === "number") {
+                  total += v;
+                  hasVal = true;
+                }
+              }
+              _sum[field] = hasVal ? total : null;
+            }
+          }
+        }
+        return { _sum, _count: rows.length, _avg: {}, _min: {}, _max: {} };
+      },
+
+      async groupBy(args: Record<string, unknown> = {}) {
+        const rows = await fetchMatching(model, args.where as Record<string, unknown> | undefined);
+        const by = Array.isArray(args.by) ? (args.by as string[]) : [];
+        const groups = new Map<string, Record<string, unknown>[]>();
+
+        for (const row of rows) {
+          const key = JSON.stringify(by.map((f) => row[f]));
+          const list = groups.get(key) ?? [];
+          list.push(row);
+          groups.set(key, list);
+        }
+
+        const out: Record<string, unknown>[] = [];
+        for (const list of groups.values()) {
+          const item: Record<string, unknown> = {};
+          for (const f of by) {
+            item[f] = list[0][f];
+          }
+          if (args._sum && typeof args._sum === "object") {
+            const sumObj: Record<string, number | null> = {};
+            for (const [sf, enabled] of Object.entries(args._sum as Record<string, boolean>)) {
+              if (!enabled) continue;
+              sumObj[sf] = list.reduce(
+                (acc, r) => acc + (typeof r[sf] === "number" ? r[sf] : Number(r[sf] ?? 0)),
+                0
+              );
+            }
+            item._sum = sumObj;
+          }
+          if (args._count) {
+            item._count =
+              typeof args._count === "object" ? { _all: list.length } : list.length;
+          }
+          out.push(item);
+        }
+        return out;
+      },
+
+      async create(args: Record<string, unknown> = {}) {
+        if (ensureReady) await ensureReady();
+        const tableRows = getTableRows(tables, model);
+        const rawData = (args.data as Record<string, unknown>) ?? {};
+        const record = prepareMemoryRecord(model, rawData, seq);
+        tableRows.push(record);
+        let row: Record<string, unknown> = { ...record };
+        if (args.include) {
+          row = (await hydrateRows(model, [row], args.include as Record<string, unknown>))[0];
+        } else if (args.select) {
+          row = (await hydrateRows(model, [row], args.select as Record<string, unknown>))[0];
+          row = applySelect(row, args.select as Record<string, unknown>);
+        }
+        return row;
+      },
+
+      async createMany(args: Record<string, unknown> = {}) {
+        if (ensureReady) await ensureReady();
+        const tableRows = getTableRows(tables, model);
+        const list = Array.isArray(args.data) ? (args.data as Record<string, unknown>[]) : [];
+        let inserted = 0;
+        const skipDuplicates = Boolean(args.skipDuplicates);
+        const existingIds = skipDuplicates ? new Set(tableRows.map((r) => String(r.id))) : null;
+
+        for (const rawData of list) {
+          if (skipDuplicates && rawData.id !== undefined && existingIds?.has(String(rawData.id))) {
+            continue;
+          }
+          const record = prepareMemoryRecord(model, rawData, seq);
+          if (existingIds) existingIds.add(String(record.id));
+          tableRows.push(record);
+          inserted += 1;
+        }
+        return { count: inserted };
+      },
+
+      async update(args: Record<string, unknown> = {}) {
+        if (ensureReady) await ensureReady();
+        const tableRows = getTableRows(tables, model);
+        const where = args.where as Record<string, unknown> | undefined;
+        const idx = tableRows.findIndex((r) => matchesWhere(r, where));
+        if (idx === -1) {
+          throw new Error(`${model} record to update not found`);
+        }
+        const rawData = (args.data as Record<string, unknown>) ?? {};
+        const updated = prepareMemoryRecord(model, rawData, seq, tableRows[idx]);
+        tableRows[idx] = updated;
+        let row: Record<string, unknown> = { ...updated };
+        if (args.include) {
+          row = (await hydrateRows(model, [row], args.include as Record<string, unknown>))[0];
+        } else if (args.select) {
+          row = (await hydrateRows(model, [row], args.select as Record<string, unknown>))[0];
+          row = applySelect(row, args.select as Record<string, unknown>);
+        }
+        return row;
+      },
+
+      async updateMany(args: Record<string, unknown> = {}) {
+        if (ensureReady) await ensureReady();
+        const tableRows = getTableRows(tables, model);
+        const where = args.where as Record<string, unknown> | undefined;
+        const rawData = (args.data as Record<string, unknown>) ?? {};
+        let count = 0;
+        for (let i = 0; i < tableRows.length; i++) {
+          if (matchesWhere(tableRows[i], where)) {
+            tableRows[i] = prepareMemoryRecord(model, rawData, seq, tableRows[i]);
+            count += 1;
+          }
+        }
+        return { count };
+      },
+
+      async upsert(args: Record<string, unknown> = {}) {
+        const existing = await this.findFirst({ where: args.where });
+        if (existing) {
+          return this.update({
+            where: existing.id !== undefined ? { id: existing.id } : args.where,
+            data: args.update ?? {},
+            include: args.include,
+            select: args.select,
+          });
+        }
+        return this.create({
+          data: args.create ?? {},
+          include: args.include,
+          select: args.select,
+        });
+      },
+
+      async delete(args: Record<string, unknown> = {}) {
+        if (ensureReady) await ensureReady();
+        const tableRows = getTableRows(tables, model);
+        const where = args.where as Record<string, unknown> | undefined;
+        const idx = tableRows.findIndex((r) => matchesWhere(r, where));
+        if (idx === -1) {
+          throw new Error(`${model} record to delete not found`);
+        }
+        const [removed] = tableRows.splice(idx, 1);
+        return { ...removed };
+      },
+
+      async deleteMany(args: Record<string, unknown> = {}) {
+        if (ensureReady) await ensureReady();
+        const key = TABLE_MAP[model] ?? model;
+        const tableRows = getTableRows(tables, model);
+        const where = args.where as Record<string, unknown> | undefined;
+        if (!where) {
+          const count = tableRows.length;
+          tables.set(key, []);
+          return { count };
+        }
+        const kept: Record<string, unknown>[] = [];
+        let deleted = 0;
+        for (const row of tableRows) {
+          if (matchesWhere(row, where)) {
+            deleted += 1;
+          } else {
+            kept.push(row);
+          }
+        }
+        tables.set(key, kept);
+        return { count: deleted };
+      },
+    };
+  }
+
+  const clientMethods: Record<string, unknown> = {
     $connect: async () => {},
     $disconnect: async () => {},
     $queryRaw: async () => [],
@@ -1619,10 +2012,13 @@ function createMockPrisma(): PrismaClient {
     $use: () => {},
   };
 
-  const proxy: PrismaClient = new Proxy(mockClient, {
+  const modelProxies = new Map<string, ReturnType<typeof createModelProxy>>();
+
+  const proxy: PrismaClient = new Proxy(clientMethods, {
     get(target, prop: string) {
       if (prop === "$transaction") {
         return async (arg: unknown) => {
+          if (ensureReady) await ensureReady();
           if (Array.isArray(arg)) {
             return Promise.all(arg);
           }
@@ -1638,11 +2034,107 @@ function createMockPrisma(): PrismaClient {
       if (prop === "then") {
         return undefined;
       }
-      return mockModel;
+      if (!modelProxies.has(prop)) {
+        modelProxies.set(prop, createModelProxy(prop));
+      }
+      return modelProxies.get(prop);
     },
   }) as unknown as PrismaClient;
 
   return proxy;
+}
+
+async function seedInMemoryStoreOnce(rawClient: PrismaClient): Promise<void> {
+  const bcrypt = await import("bcryptjs");
+  const defaultMemberPasswordHash = await bcrypt.hash("PprMember2026!", 10);
+
+  const defaultUsers = [
+    { name: "Super Administrator", email: "admin@pigproject.rw", role: Role.SUPER_ADMIN, password: await bcrypt.hash("Admin2026!", 10) },
+    { name: "Project Manager (Gebyian)", email: "manager@pigproject.rw", role: Role.PROJECT_MANAGER, password: await bcrypt.hash("Manager2026!", 10) },
+    { name: "Cell Manager (Rusororo)", email: "cell@pigproject.rw", role: Role.CELL_MANAGER, password: await bcrypt.hash("Cell2026!", 10), districtName: "Gasabo", sectorName: "Rusororo", cellName: "Mbandazi" },
+    { name: "Veterinarian Doctor", email: "vet@pigproject.rw", role: Role.VETERINARIAN, password: await bcrypt.hash("Vet2026!", 10) },
+    { name: "Finance Officer", email: "finance@pigproject.rw", role: Role.FINANCE_OFFICER, password: await bcrypt.hash("Finance2026!", 10) },
+  ];
+
+  for (const u of defaultUsers) {
+    await rawClient.user.upsert({
+      where: { email: u.email },
+      create: {
+        name: u.name,
+        email: u.email,
+        password: u.password,
+        role: u.role,
+        isActive: true,
+        districtName: u.districtName ?? null,
+        sectorName: u.sectorName ?? null,
+        cellName: u.cellName ?? null,
+      },
+      update: {
+        name: u.name,
+        role: u.role,
+        isActive: true,
+      },
+    });
+  }
+
+  const defaultSettings = [
+    { key: "revolving_return_target", value: "2", description: "Standard number of healthy piglets required to be returned per distributed female pig." },
+    { key: "default_distribution_batch", value: "1", description: "Standard quantity of pigs allocated per beneficiary household during a distribution round." },
+    { key: "organization_name", value: "Pig Project Rwanda", description: "Official institutional organization name displayed across official reports and receipts." },
+    { key: "system_contact_email", value: "admin@pigproject.rw", description: "Primary notification and administrative contact email address for project operations." },
+    { key: "system_contact_phone", value: "+250 788 123 456", description: "Hotline phone number for field operations and beneficiary support inquiries." },
+    { key: "currency", value: "RWF", description: "Primary transaction currency for financial records, budget receipts, and asset valuation." },
+    { key: "pig_quarantine_period_days", value: "14", description: "Minimum quarantine and health clearance holding days for newly received pigs before distribution." },
+    { key: "enable_audit_strict_mode", value: "true", description: "Enforces strict append-only audit tracking across all administrative modules and transactions." },
+  ];
+
+  for (const s of defaultSettings) {
+    await rawClient.systemSetting.upsert({
+      where: { key: s.key },
+      create: s,
+      update: { description: s.description },
+    });
+  }
+
+  await rawClient.websiteContent.upsert({
+    where: { page_section: { page: "home", section: "hero" } },
+    create: {
+      page: "home",
+      section: "hero",
+      title: "One Piglet. One Family. A Fund That Keeps Moving.",
+      description:
+        "Supporting vulnerable families in Rwanda through livestock empowerment, community accountability, and a sustainable revolving fund.",
+      primaryButtonText: "Learn How It Works",
+      primaryButtonLink: "#how-it-works",
+      secondaryButtonText: "See Our Impact",
+      secondaryButtonLink: "#impact",
+      imageUrl: "/pig-hero-real.jpg",
+      imageAlt: "Pig production and community support in Rwanda",
+    },
+    update: {},
+  });
+
+  await syncRwandaProjectDatasetToDb(rawClient, {
+    defaultMemberPasswordHash,
+  });
+}
+
+function createInMemoryBackendPrisma(): PrismaClient {
+  const { tables, seq } = getInMemoryStores();
+  const rawClient = buildInMemoryProxy(tables, seq);
+
+  const ensureReady = () => {
+    if (!globalForPrisma.inMemorySeedPromise) {
+      globalForPrisma.inMemorySeedPromise = seedInMemoryStoreOnce(rawClient).catch((err) => {
+        globalForPrisma.inMemorySeedPromise = undefined;
+        console.error("[In-Memory Prisma] Seed failed:", err);
+        throw err;
+      });
+    }
+    return globalForPrisma.inMemorySeedPromise;
+  };
+
+  return buildInMemoryProxy(tables, seq, ensureReady);
 }
 
 function isConnectionError(error: unknown): boolean {
@@ -1667,13 +2159,13 @@ function createResilientPrisma(): PrismaClient {
     if (supabaseCfg) {
       return createSupabasePrisma();
     }
-    console.warn("[AI Studio] Neither DATABASE_URL nor Supabase credentials configured — using mock Prisma client");
-    return createMockPrisma();
+    console.warn("[AI Studio] Neither DATABASE_URL nor Supabase credentials configured — using stateful in-memory backend store");
+    return createInMemoryBackendPrisma();
   }
 
   const fallback = supabaseCfg
     ? createSupabasePrisma()
-    : createMockPrisma();
+    : createInMemoryBackendPrisma();
   let realClient: PrismaClient;
   try {
     realClient = new PrismaClient();

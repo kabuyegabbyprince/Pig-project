@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 
 const PUBLIC_NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/#about", label: "About" },
+  { href: "/#home", label: "Home" },
+  { href: "/#cooperatives", label: "Cooperatives" },
+  { href: "/#beneficiaries", label: "Beneficiaries" },
   { href: "/#impact", label: "Impact" },
   { href: "/gallery", label: "Gallery" },
   { href: "/team", label: "Partners" },
@@ -16,37 +17,28 @@ export default function PublicNavbar({ activePath }: { activePath: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 100,
-        background: "rgba(16,24,39,0.88)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(255,255,255,0.10)",
-      }}
-    >
-      <div className="app-container mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+    <header className="fixed top-0 left-0 right-0 z-50 border-b border-[#E2E8F0] bg-[#FAFAF8]">
+      <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-5">
         <Link
           href="/"
           prefetch={false}
           aria-label="Pig Project Rwanda home"
-          className="flex shrink-0 items-center"
+          className="flex shrink-0 items-center gap-2.5"
         >
-          <span className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-xs">
+          <span className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] bg-white p-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/pplog-.png"
               alt="Pig Project Rwanda"
-              className="h-8 sm:h-9 w-auto object-contain"
+              className="h-7 w-auto object-contain"
             />
+          </span>
+          <span className="ppr-display text-[18px] sm:text-[20px] text-[#101827] whitespace-nowrap shrink-0">
+            Pig Project Rwanda
           </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-6">
+        <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
           {PUBLIC_NAV_LINKS.map(({ href, label }) => {
             const isActive = href === activePath;
             return (
@@ -54,56 +46,38 @@ export default function PublicNavbar({ activePath }: { activePath: string }) {
                 key={href}
                 href={href}
                 prefetch={false}
-                className={`whitespace-nowrap shrink-0 text-sm font-medium transition-colors ${
+                className={`whitespace-nowrap shrink-0 text-[15px] py-1 border-b-2 transition-colors ${
                   isActive
-                    ? "text-[#FF8A00]"
-                    : "text-white/85 hover:text-white hover:underline underline-offset-4"
+                    ? "border-[#F68211] font-semibold text-[#101827]"
+                    : "border-transparent text-[#556172] hover:text-[#101827]"
                 }`}
               >
                 {label}
               </Link>
             );
           })}
-        </nav>
-
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <Link
             href="/login"
             prefetch={false}
-            className="hidden sm:inline-block whitespace-nowrap shrink-0 text-sm font-medium text-white/80 hover:text-white px-2.5 py-1.5 transition-colors"
+            className="whitespace-nowrap shrink-0 text-[14px] text-[#556172] hover:text-[#101827] transition-colors"
           >
             Staff Login
           </Link>
+        </nav>
 
-          <Link
-            href="/contact"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#101827] shadow-sm hover:bg-orange-50 transition-colors whitespace-nowrap shrink-0"
-          >
-            <span>Contact Us</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#FF8A00]" />
-          </Link>
-
-          <button
-            type="button"
-            aria-label="Toggle navigation menu"
-            onClick={() => setMobileOpen((v) => !v)}
-            className="lg:hidden ml-0.5 flex h-10 w-10 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label="Toggle navigation menu"
+          onClick={() => setMobileOpen((v) => !v)}
+          className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#101827]"
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
 
       {mobileOpen && (
-        <div
-          style={{
-            background: "rgba(16,24,39,0.97)",
-            backdropFilter: "blur(16px)",
-            WebkitBackdropFilter: "blur(16px)",
-            borderTop: "1px solid rgba(255,255,255,0.08)",
-          }}
-        >
-          <nav className="mx-auto max-w-7xl flex flex-col gap-1 px-4 py-4">
+        <div className="md:hidden border-t border-[#E2E8F0] bg-white px-5 py-3">
+          <nav className="flex flex-col gap-1">
             {PUBLIC_NAV_LINKS.map(({ href, label }) => {
               const isActive = href === activePath;
               return (
@@ -112,10 +86,10 @@ export default function PublicNavbar({ activePath }: { activePath: string }) {
                   href={href}
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className={`rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-white/10 text-[#FF8A00]"
-                      : "text-white/85 hover:text-white hover:bg-white/10"
+                      ? "bg-[#FFF4E6] text-[#B85600]"
+                      : "text-[#101827] hover:bg-[#F2F4F7]"
                   }`}
                 >
                   {label}
@@ -123,10 +97,18 @@ export default function PublicNavbar({ activePath }: { activePath: string }) {
               );
             })}
             <Link
+              href="/store"
+              prefetch={false}
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+            >
+              Livestock Store
+            </Link>
+            <Link
               href="/login"
               prefetch={false}
               onClick={() => setMobileOpen(false)}
-              className="mt-1 rounded-lg px-4 py-2.5 text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-[#556172] hover:bg-[#F2F4F7]"
             >
               Staff Login
             </Link>

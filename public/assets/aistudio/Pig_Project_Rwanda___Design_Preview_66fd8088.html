@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pig Project Rwanda – Design Preview</title>
+<meta name="claude:search" content="Design preview of a website for Pig Project Rwanda, a livestock-distribution charity. Shows a homepage, a searchable cooperatives page and a cooperative profile with tabs. Minimal green and warm-white NGO website style.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--g:#174C35;--g2:#65A66F;--bg:#FAFAF6;--soft:#F0F2EE;--tx:#242B26;--gold:#C6A45C;--mut:#5d675f;--card:#fff;--ln:#e2e6df;--hero:#174C35;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121815;--soft:#1a221d;--tx:#eef1ea;--mut:#a3ada5;--card:#1a221d;--ln:#2b362f;--g:#7fbf8a;--hero:#0f3524;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121815;--soft:#1a221d;--tx:#eef1ea;--mut:#a3ada5;--card:#1a221d;--ln:#2b362f;--g:#7fbf8a;--hero:#0f3524;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+a{color:inherit;text-decoration:none}.w{max-width:1120px;margin:0 auto;padding:0 20px}
+.note{background:var(--gold);color:#241d0a;font-size:13px;text-align:center;padding:6px 12px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--ln);z-index:5}
+nav .w{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:20px;color:var(--g)}
+nav a.l{margin-left:24px;font-size:15px;color:var(--mut)}nav a.l:hover,nav a.on{color:var(--g)}
+.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:600;font-size:15px;border:1.5px solid var(--g);cursor:pointer}
+.b1{background:#174C35;color:#fff;border-color:#174C35}.b2{background:transparent;color:#fff;border-color:#fff}.b3{color:var(--g)}
+.ph{background:linear-gradient(135deg,#65A66F,#174C35);color:rgba(255,255,255,.8);display:flex;align-items:flex-end;padding:10px;font-size:12px}
+.hero{background:var(--hero);color:#fff;position:relative}
+.hero .ph{position:absolute;inset:0;opacity:.35;align-items:flex-start;justify-content:flex-end}
+.hero .w{position:relative;padding-top:96px;padding-bottom:96px}
+.hero h1{font-size:clamp(36px,6vw,64px);max-width:640px}.hero p{max-width:520px;font-size:18px;opacity:.9;margin:20px 0 32px}
+.hero .btn{margin-right:10px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--ln);border-radius:16px;margin-top:-40px;position:relative}
+.stats div{padding:26px 20px;text-align:center;border-right:1px solid var(--ln)}.stats div:last-child{border:0}
+.stats b{display:block;font:600 36px Fraunces,Georgia,serif;color:var(--g)}.stats span{font-size:14px;color:var(--mut)}
+section{padding:72px 0}.soft{background:var(--soft)}
+.eyebrow{color:var(--gold);font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:28px;flex-wrap:wrap}.head h2{font-size:clamp(26px,4vw,38px)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;overflow:hidden;cursor:pointer;transition:.2s}.card:hover{transform:translateY(-3px)}
+.card .ph{height:160px;border-radius:0}.card .b{padding:18px}.card h3{font-size:20px}.card p{margin:4px 0 14px;color:var(--mut);font-size:14px}
+.row{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);border-top:1px solid var(--ln);padding-top:12px}.row b{display:block;color:var(--tx);font-size:16px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;counter-reset:s}
+.steps div{counter-increment:s}.steps div:before{content:counter(s);display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--g);color:var(--bg);font-weight:600;margin-bottom:12px}
+.steps b{display:block;margin-bottom:4px}.steps span{color:var(--mut);font-size:14px}
+.story{display:grid;grid-template-columns:1fr 1fr;gap:20px}.story .card{display:flex;cursor:default}.story .ph{width:120px;height:auto;flex:none}
+.cta{background:var(--g);color:#fff;text-align:center;border-radius:20px;padding:56px 24px}.cta .b1{background:var(--gold);border-color:var(--gold);color:#241d0a}
+.search{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+input,select{font:inherit;padding:12px 16px;border:1px solid var(--ln);border-radius:12px;background:var(--card);color:var(--tx)}input{flex:1;min-width:220px}
+.bar{height:8px;background:var(--ln);border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--g2)}
+.prof{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}.prof .ph{height:300px;border-radius:16px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--ln);margin:32px 0 24px;overflow-x:auto}
+.tabs button{font:inherit;background:none;border:0;padding:12px 16px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}.tabs .on{color:var(--g);border-color:var(--g);font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.kv div{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px}.kv b{display:block;font:600 26px Fraunces,Georgia,serif;color:var(--g)}.kv span{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:12px;border-bottom:1px solid var(--ln)}th{color:var(--mut);font-weight:500}
+.av{display:inline-block;width:34px;height:34px;border-radius:50%;background:var(--g2);vertical-align:middle;margin-right:10px}
+.tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--g);font-weight:600}
+footer{padding:32px 0;color:var(--mut);font-size:14px;border-top:1px solid var(--ln)}
+.stats a{padding:26px 20px;text-align:center;border-right:1px solid var(--ln);display:block}.stats a:last-child{border:0}.stats a:hover{background:var(--soft)}.stats a b{display:block;font:600 36px Fraunces,Georgia,serif;color:var(--g)}.stats a span{font-size:14px;color:var(--mut)}
+.mp{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}.mp small{display:block;color:var(--gold);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em}.dc{display:block;width:100%;text-align:left;font:inherit;font-size:14px;padding:8px 10px;margin-bottom:6px;border-radius:8px;border:1px solid var(--ln);background:var(--card);color:var(--mut);cursor:pointer}.dc.act{background:var(--g2);color:#10261b;border-color:var(--g2);font-weight:600}.dc.sel{outline:2px solid var(--gold)}
+.dn{background:var(--gold);border-color:var(--gold);color:#241d0a;padding:9px 22px}body{overflow-x:clip}
+.big{display:flex;width:max-content;align-items:center;gap:10px;background:var(--gold);border-color:var(--gold);color:#241d0a;padding:18px 48px;font-size:18px;margin-bottom:22px!important;box-shadow:0 6px 24px rgba(0,0,0,.28);transition:.2s}.big:hover{transform:scale(1.04)}
+.band{background:var(--soft);padding:48px 0;text-align:center}
+.sd{position:fixed;top:50%;z-index:6;writing-mode:vertical-rl;padding:18px 10px;font-weight:600;font-size:14px;letter-spacing:.08em;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.sl{left:0;transform:translateY(-50%) rotate(180deg);background:#174C35;color:#fff;border:1px solid #65A66F;border-radius:10px 0 0 10px}
+.sr{right:0;transform:translateY(-50%);background:var(--gold);color:#241d0a;border-radius:0 10px 10px 0}
+.hd{position:absolute;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:row;flex-wrap:wrap;gap:12px;align-items:center;width:auto}.hd .big{margin:0!important;padding:16px 30px;font-size:16px}
+@media(max-width:900px){.hd{position:static;transform:none;width:auto;margin-top:28px}}
+.ha{display:flex;gap:10px;align-items:center}.pn{padding:9px 18px;font-size:14px;color:var(--g);border-color:var(--ln)}.pn:hover{border-color:var(--g)}
+@media(max-width:600px){.ha{gap:6px}.ha .btn{padding:7px 12px;font-size:13px}.logo{font-size:17px}}
+#donate,#partner{scroll-margin-top:70px}
+.hg{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;margin-bottom:16px}.pill i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.hero .p2{font-size:15px;opacity:.85;margin:-8px 0 28px}
+.wh{background:#fff;color:#174C35;border-color:#fff;margin:0 10px 10px 0}.gd{background:var(--gold);color:#241d0a;border-color:var(--gold);margin:0 10px 10px 0}
+.hl{margin-top:14px}.hl a{margin-right:22px;font-size:15px;color:#fff;opacity:.9;border-bottom:1px solid rgba(255,255,255,.4)}
+.ph2{position:relative;height:470px}.pf{position:absolute;width:88%;border-radius:16px;display:flex;align-items:flex-end;padding:12px;font-size:12px;color:rgba(255,255,255,.85);box-shadow:0 16px 40px rgba(0,0,0,.35);background:linear-gradient(135deg,#65A66F,#2d6b48)}
+.t1{top:0;left:8%;height:210px;transform:rotate(-3deg)}.t2{top:240px;left:0;height:225px;transform:rotate(-2deg)}
+@media(max-width:900px){.hg{grid-template-columns:1fr}.ph2{height:400px}}
+.pf{overflow:hidden}.pf svg{position:absolute;inset:0;width:100%;height:100%}.pf span{position:relative;z-index:1;background:rgba(0,0,0,.4);padding:3px 10px;border-radius:99px}
+.mq{overflow:hidden;border-radius:20px;padding:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);-webkit-mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+.trk{display:flex;flex-direction:column;animation:up 40s linear infinite}@keyframes up{to{transform:translateY(-50%)}}
+.mq .pf{position:relative;top:auto;left:auto;height:210px;width:88%;margin:0 0 18px 6%;flex:none}.mq .t1{transform:rotate(-3deg);margin-left:8%}.mq .t2{transform:rotate(-2deg);margin-left:0}
+.mq.p .trk{animation-play-state:paused}@media(hover:hover){.mq:hover .trk{animation-play-state:paused}}
+@media(prefers-reduced-motion:reduce){.trk{animation:none}}
+.pg{display:none}.pg.on{display:block}
+@media(max-width:800px){.mp{grid-template-columns:1fr 1fr}.stats a{border-bottom:1px solid var(--ln)}nav .w{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:6px}nav .ln{order:3;width:100%;overflow-x:auto;white-space:nowrap}nav a.l:first-child{margin-left:0}.grid,.story,.prof,.steps{grid-template-columns:1fr}.stats,.kv{grid-template-columns:1fr 1fr}.stats div:nth-child(2){border-right:0}.stats div{border-bottom:1px solid var(--ln)}nav a.l{margin-left:14px;font-size:14px}.story .ph{width:90px}}
+</style>
+</head>
+<body>
+<div class="note">Design preview: sample names and numbers only; district map is schematic. The live site will read real data from your database.</div>
+<nav><div class="w"><a class="logo" href="#home">Pig Project Rwanda</a><div class="ln"><a class="l" href="#home" data-n="home">Home</a><a class="l" href="#cooperatives" data-n="cooperatives">Cooperatives</a><a class="l" href="#beneficiaries" data-n="beneficiaries">Beneficiaries</a><a class="l" href="#impact" data-n="impact">Impact</a></div></div></nav>
+
+<div class="pg" id="home">
+<div class="hero"><div class="w hg"><div>
+<span class="pill"><i></i>Our mission</span>
+<h1>Empowering Families. Feeding Communities.</h1>
+<p>Creating sustainable opportunities for families through livestock distribution and community-driven development across Rwanda.</p>
+<p class="p2">We give one family one pig. The family raises it and returns two, and those pigs go to two new families. Every gift keeps the cycle going.</p>
+<a class="btn wh" href="#donate">Donate Now</a><a class="btn gd" href="#partner">Partner With Us</a>
+<div class="hl"><a href="#impact">Discover our impact &rarr;</a><a href="#cooperatives">Explore cooperatives &rarr;</a></div>
+</div><div class="ph2 mq"><div class="trk" id="trk"><div class="pf t1"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="220" fill="#dcebd9"/><path d="M0 120Q100 80 200 110T400 100V220H0Z" fill="#8fc097"/><path d="M0 165Q120 135 260 160T400 150V220H0Z" fill="#65A66F"/><rect y="195" width="400" height="25" fill="#2f7a4f"/><circle cx="110" cy="80" r="17" fill="#6b4226"/><path d="M80 205Q82 112 110 102Q138 112 140 205Z" fill="#C6A45C"/><circle cx="170" cy="124" r="12" fill="#8a5a3c"/><path d="M152 205Q154 146 170 139Q186 146 188 205Z" fill="#fff"/><g transform="translate(225 138)"><ellipse cx="60" cy="34" rx="42" ry="24" fill="#f3c9bf"/><circle cx="104" cy="28" r="17" fill="#f3c9bf"/><ellipse cx="118" cy="32" rx="8" ry="6" fill="#e9a99c"/><path d="M96 14l6-13 10 14z" fill="#e9a99c"/><circle cx="107" cy="24" r="2" fill="#242B26"/><rect x="28" y="52" width="9" height="16" rx="3" fill="#e9a99c"/><rect x="80" y="52" width="9" height="16" rx="3" fill="#e9a99c"/></g></svg><span>Family with their pig</span></div><div class="pf t2"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="220" fill="#e9efe6"/><rect width="400" height="85" fill="#cfe5d2"/><circle cx="70" cy="88" r="16" fill="#6b4226"/><path d="M38 150Q70 102 102 150Z" fill="#C6A45C"/><circle cx="155" cy="88" r="16" fill="#8a5a3c"/><path d="M123 150Q155 102 187 150Z" fill="#ffffff"/><circle cx="245" cy="88" r="16" fill="#a56b46"/><path d="M213 150Q245 102 277 150Z" fill="#174C35"/><circle cx="330" cy="88" r="16" fill="#6b4226"/><path d="M298 150Q330 102 362 150Z" fill="#65A66F"/><rect y="145" width="400" height="75" fill="#b98a5a"/><rect y="145" width="400" height="7" fill="#9c7248"/><rect x="51" y="158" width="38" height="4" rx="2" fill="#d9dedb"/><rect x="136" y="158" width="38" height="4" rx="2" fill="#d9dedb"/><rect x="226" y="158" width="38" height="4" rx="2" fill="#d9dedb"/><rect x="311" y="158" width="38" height="4" rx="2" fill="#d9dedb"/></svg><span>Cooperative meeting</span></div><div class="pf t1"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="220" fill="#cfe5d2"/><rect x="0" y="0" width="120" height="220" fill="#e9efe6"/><path d="M165 225Q250 125 335 225Z" fill="#242B26"/><circle cx="250" cy="98" r="34" fill="#6b4226"/><path d="M216 90Q222 58 250 58Q278 58 284 90Q268 72 250 72Q232 72 216 90Z" fill="#1a1410"/><circle cx="238" cy="98" r="3" fill="#1a1410"/><circle cx="262" cy="98" r="3" fill="#1a1410"/><path d="M236 112Q250 126 264 112" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="108" cy="150" r="27" fill="#8a5a3c"/><path d="M82 140Q84 118 108 118Q132 118 134 140Q120 128 108 128Q96 128 82 140Z" fill="#1a1410"/><circle cx="99" cy="150" r="2.5" fill="#1a1410"/><circle cx="117" cy="150" r="2.5" fill="#1a1410"/><path d="M98 160Q108 170 118 160" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M50 225Q56 178 108 176Q160 178 166 225Z" fill="#fff"/></svg><span>Beneficiary and volunteer</span></div><div class="pf t2"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d9a6"/><stop offset="1" stop-color="#f6efd6"/></linearGradient></defs><rect width="400" height="220" fill="url(#sk1)"/><circle cx="300" cy="70" r="26" fill="#C6A45C" opacity=".85"/><path d="M0 120Q80 80 160 110T320 100T400 110V220H0Z" fill="#8fc097"/><path d="M0 150Q100 110 200 140T400 130V220H0Z" fill="#65A66F"/><path d="M0 160Q100 122 200 150T400 140" stroke="#fff" stroke-opacity=".3" fill="none"/><path d="M0 172Q100 134 200 162T400 152" stroke="#fff" stroke-opacity=".25" fill="none"/><path d="M0 185Q120 150 240 175T400 165V220H0Z" fill="#2f7a4f"/><path d="M0 205Q150 180 400 200V220H0Z" fill="#174C35"/></svg><span>Hills of Rwanda</span></div></div></div></div></div>
+<div class="w"><div class="stats" id="stats"></div></div>
+
+<section id="how"><div class="w"><div class="eyebrow">How it works</div><div class="head"><h2>One pig. Two returned. Many families helped.</h2></div>
+<div class="steps"><div><b>Receive</b><span>A vulnerable family receives one pig.</span></div><div><b>Raise</b><span>The family raises it with veterinary support.</span></div><div><b>Return two</b><span>The family returns two piglets to the cooperative.</span></div><div><b>Share</b><span>Returned pigs go to new families.</span></div></div></div></section>
+
+<section class="soft"><div class="w"><div class="head"><div><div class="eyebrow">Our cooperatives</div><h2>Where we work</h2></div><a class="btn b3" href="#cooperatives">Explore all cooperatives →</a></div><div class="grid" id="feat"></div></div></section>
+
+<section><div class="w"><div class="head"><div><div class="eyebrow">Stories</div><h2>Families, in their own words</h2></div></div>
+<div class="story"><div class="card"><div class="ph">Photo</div><div class="b"><h3>Real beneficiary name</h3><p>Village, Sector · "A short, real quote from the beneficiary goes here, with their consent."</p></div></div>
+<div class="card"><div class="ph">Photo</div><div class="b"><h3>Real beneficiary name</h3><p>Village, Sector · "A short, real quote from the beneficiary goes here, with their consent."</p></div></div></div></div></section>
+
+<section class="w" style="padding-top:0"><div class="cta"><h2 style="font-size:34px">Help the cycle continue</h2><p style="max-width:480px;margin:12px auto 28px;opacity:.9">Partner with us to place more pigs with more families.</p><a class="btn b1" href="#partner">Partner With Us</a></div></section>
+</div>
+
+<div class="pg" id="cooperatives"><section><div class="w">
+<div class="eyebrow">Discover</div><div class="head"><h2>Cooperatives</h2></div>
+<div class="search"><input id="q" placeholder="Search cooperative, village, beneficiary…"><select id="d"><option value="">All districts</option></select><select id="sc"></select></div>
+<div class="grid" id="list"></div><p id="none" style="display:none;color:var(--mut)">No cooperatives match your search.</p></div></section></div>
+
+<div class="pg" id="coop"><section><div class="w">
+<a href="#cooperatives" style="color:var(--g)">← All cooperatives</a><div class="prof" style="margin-top:20px"><div class="ph" id="cph"></div><div><div class="eyebrow" id="cloc"></div><h2 id="cn" style="font-size:40px"></h2><p id="cs" style="color:var(--mut)"></p>
+<div style="margin-top:20px"><b id="cp"></b><div class="bar"><i id="cb"></i></div><span style="font-size:13px;color:var(--mut)">Return progress</span></div></div></div>
+<div class="tabs" id="tabs"></div><div id="tab"></div></div></section></div>
+
+
+<div class="pg" id="beneficiaries"><section><div class="w"><div class="eyebrow">Families</div><div class="head"><h2>Beneficiaries</h2></div>
+<div class="search"><input id="bq" placeholder="Search by name, village or cooperative…"><select id="bd"><option value="">All cooperatives</option></select></div>
+<div class="grid" id="blist"></div><p id="bnone" style="display:none;color:var(--mut)">No beneficiaries match.</p></div></section></div>
+
+<div class="pg" id="ben"><section><div class="w"><a href="#beneficiaries" style="color:var(--g)">&larr; All beneficiaries</a>
+<div class="prof" style="margin-top:20px"><div class="ph">[ Beneficiary photo ]</div><div><div class="eyebrow" id="bl"></div><h2 id="bn" style="font-size:40px"></h2><p id="bc" style="color:var(--mut)"></p><div class="kv" id="bk" style="grid-template-columns:1fr 1fr 1fr;margin-top:20px"></div><p style="color:var(--mut);font-size:13px;margin-top:16px">Only publicly authorised information is shown. Contact details stay private.</p></div></div></div></section></div>
+
+<div class="pg" id="impact"><section><div class="w"><div class="eyebrow">Impact explorer</div><div class="head"><h2>See where and how we work</h2></div>
+<div class="tabs" id="itabs"></div><div id="ibody"></div></div></section></div>
+
+<div class="pg" id="support"><section id="donate"><div class="w"><div class="eyebrow">Donate</div><h2 style="font-size:40px">Give a family a start</h2><p style="color:var(--mut);max-width:560px">Each pig we give is returned as two and passed on to new families. Choose how you would like to help.</p><div class="grid" style="margin-top:24px"><div class="card" style="cursor:default"><div class="b"><h3>Give a pig</h3><p>Place a pig with a family starting out.</p><a class="btn b3" href="#partner">Contact us to give</a></div></div><div class="card" style="cursor:default"><div class="b"><h3>Support a cooperative</h3><p>Help with veterinary care, feed and training.</p><a class="btn b3" href="#partner">Contact us to give</a></div></div><div class="card" style="cursor:default"><div class="b"><h3>Give regularly</h3><p>Steady support so the cycle never stops.</p><a class="btn b3" href="#partner">Contact us to give</a></div></div></div><p style="color:var(--mut);font-size:13px;margin-top:16px">Design preview: mobile money, bank transfer and card details from your organisation will appear here.</p></div></section><section id="partner" class="soft"><div class="w"><div class="prof" style="align-items:start"><div><div class="eyebrow">Partner with us</div><h2 style="font-size:40px">Help the cycle continue</h2>
+<p style="color:var(--mut)">Rural families lack the assets to build a stable income. We give each family one pig; they return two, and those go to new families. Your support places more pigs with more families.</p>
+<div class="steps" style="grid-template-columns:1fr;gap:14px;margin-top:20px"><div><b>1. Discover</b><span><a href="#home" style="color:var(--g)">Our mission</a></span></div><div><b>2. Explore</b><span><a href="#impact" style="color:var(--g)">Our impact</a> and <a href="#cooperatives" style="color:var(--g)">communities</a></span></div><div><b>3. Contact us</b><span>Send the form</span></div></div></div>
+<div class="card" style="cursor:default"><div class="b" id="fm"><h3>Partnership inquiry</h3><div style="display:grid;gap:12px;margin-top:14px"><input id="fn" placeholder="Name or organisation"><input id="fe" placeholder="Email"><select id="ft"><option>Funding partnership</option><option>Donate pigs</option><option>Technical support</option><option>Other</option></select><input id="fx" placeholder="Message"><a class="btn b1" onclick="send()" style="text-align:center">Send inquiry</a></div></div></div></div></div></section></div>
+
+<div class="band"><div class="w"><h3 style="font-size:26px;margin-bottom:6px">Help the cycle continue</h3><p style="color:var(--mut);margin:0 0 20px">One pig returned as two. Every gift reaches new families.</p><a class="btn big" style="margin:0 auto 12px!important" href="#donate">Donate &hearts;</a><a class="btn b3" href="#partner">Partner With Us</a></div></div>
+
+<footer><div class="w">© Pig Project Rwanda · Staff sign-in is a separate admin dashboard.</div></footer>
+
+<script>
+var C=[["Abahuzamugambi Masoro","Gasabo","Rusororo","Kabuga","Nyagahinga",42,60,45],["Twisungane Rwamagana","Rwamagana","Muhazi","Gishari","Rugende",35,50,30],["Dufatanye Musanze","Musanze","Muhoza","Kigombe","Cyabararika",28,40,31],["Tuzamurane Huye","Huye","Tumba","Rango","Mpare",50,72,38],["Abanyamurava Nyagatare","Nyagatare","Karama","Rutaraka","Gihengeri",31,44,20],["Umurava Kayonza","Kayonza","Mukarange","Nyawera","Kabeza",26,36,25]];
+var B=[["Name one",0,2,1,"Raising"],["Name two",0,1,1,"Completed"],["Name three",1,1,0,"Raising"],["Name four",2,2,2,"Completed"],["Name five",3,1,1,"Completed"],["Name six",4,1,0,"Raising"]];
+var P={"Kigali":["Gasabo","Kicukiro","Nyarugenge"],"North":["Burera","Gakenke","Gicumbi","Musanze","Rulindo"],"East":["Bugesera","Gatsibo","Kayonza","Kirehe","Ngoma","Nyagatare","Rwamagana"],"South":["Gisagara","Huye","Kamonyi","Muhanga","Nyamagabe","Nyanza","Nyaruguru","Ruhango"],"West":["Karongi","Ngororero","Nyabihu","Nyamasheke","Rubavu","Rusizi","Rutsiro"]};
+var $=function(i){return document.getElementById(i)},T=["Overview","Beneficiaries","Pig Distribution","Pig Returns","Leadership","Activity"],cur=0,ci=0,it=0,dist="";
+var sum=function(k){return C.reduce(function(a,c){return a+c[k]},0)};
+$("stats").innerHTML=[[sum(5),"Families Supported","beneficiaries"],[sum(6),"Pigs Distributed","distributed"],[sum(7),"Pigs Returned","returned"],[C.length,"Cooperatives Supported","cooperatives"]].map(function(x){return '<a href="#'+x[2]+'"><b>'+x[0].toLocaleString()+'</b><span>'+x[1]+' &rarr;</span></a>'}).join("");
+function card(c,i){return '<a class="card" href="#coop-'+i+'"><div class="ph">[ Cooperative photo ]</div><div class="b"><h3>'+c[0]+'</h3><p>'+c[1]+' &middot; '+c[2]+'</p><div class="row"><span><b>'+c[5]+'</b>Members</span><span><b>'+c[6]+'</b>Received</span><span><b>'+c[7]+'</b>Returned</span></div></div></a>'}
+$("feat").innerHTML=C.slice(0,3).map(card).join("");
+var ds=C.map(function(c){return c[1]}).sort().filter(function(v,i,a){return a.indexOf(v)==i});
+$("d").innerHTML+=ds.map(function(x){return '<option>'+x+'</option>'}).join("");
+$("sc").innerHTML='<option value="">All sectors</option>'+C.map(function(c){return c[2]}).sort().map(function(x){return '<option>'+x+'</option>'}).join("");
+function filt(){var q=$("q").value.toLowerCase(),d=$("d").value,sc=$("sc").value,h="",n=0;C.forEach(function(c,i){if((!d||c[1]==d)&&(!sc||c[2]==sc)&&(!q||c.slice(0,5).join(" ").toLowerCase().indexOf(q)>-1)){h+=card(c,i);n++}});$("list").innerHTML=h;$("none").style.display=n?"none":"block"}
+$("q").oninput=filt;$("d").onchange=filt;$("sc").onchange=filt;filt();
+$("bd").innerHTML+=C.map(function(c,i){return '<option value="'+i+'">'+c[0]+'</option>'}).join("");
+function bfilt(){var q=$("bq").value.toLowerCase(),d=$("bd").value,h="",n=0;B.forEach(function(b,i){var c=C[b[1]];if((d===""||d==b[1])&&(!q||(b[0]+" "+c[0]+" "+c[4]).toLowerCase().indexOf(q)>-1)){n++;h+='<a class="card" href="#ben-'+i+'"><div class="ph" style="height:130px">[ Photo ]</div><div class="b"><h3>'+b[0]+'</h3><p>'+c[4]+', '+c[1]+'<br>'+c[0]+'</p><div class="row"><span><b>'+b[2]+'</b>Received</span><span><b>'+b[3]+'</b>Returned</span><span class="tag" style="align-self:center">'+b[4]+'</span></div></div></a>'}});$("blist").innerHTML=h;$("bnone").style.display=n?"none":"block"}
+$("bq").oninput=bfilt;$("bd").onchange=bfilt;bfilt();
+function tab(){$("tabs").innerHTML=T.map(function(t,i){return '<button class="'+(i==cur?'on':'')+'" onclick="cur='+i+';tab()">'+t+'</button>'}).join("");var c=C[ci],p=Math.round(c[7]/c[6]*100),h="";
+var kv=function(a){return '<div class="kv">'+a.map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join("")+'</div>'};
+if(cur==0)h=kv([[c[5],"Members"],[c[5],"Families supported"],[c[1],"District"],[c[2]+" / "+c[3]+" / "+c[4],"Sector / Cell / Village"]]);
+if(cur==1)h='<div class="scroll"><table><tr><th>Beneficiary</th><th>Village</th><th>Received</th><th>Returned</th><th>Status</th></tr>'+B.map(function(b,i){return b[1]==ci?'<tr><td><a href="#ben-'+i+'"><span class="av"></span>'+b[0]+'</a></td><td>'+c[4]+'</td><td>'+b[2]+'</td><td>'+b[3]+'</td><td><span class="tag">'+b[4]+'</span></td></tr>':""}).join("")+'</table></div>';
+if(cur==2)h=kv([[c[6],"Pigs received"],[c[6]-c[7],"Being raised"]])+'<p style="color:var(--mut)">Distribution dates and recipients list here from your records.</p>';
+if(cur==3)h=kv([[c[7],"Pigs returned"],[p+"%","Return progress"],[c[7]*1,"Passed to new families"]])+'<p style="color:var(--mut)">Each returned pig goes to another family in the community.</p>';
+if(cur==4)h=kv([["President","Name"],["Vice president","Name"],["Secretary","Name"],["Contact","Shown only if authorised"]]);
+if(cur==5)h='<div class="scroll"><table><tr><th>Date</th><th>Activity</th></tr><tr><td>Latest</td><td>Pig return recorded</td></tr><tr><td>Earlier</td><td>Pig distributed to a new family</td></tr></table></div>';
+$("tab").innerHTML=h}
+function itab(){$("itabs").innerHTML=["Map","Distribution","Returns"].map(function(t,i){return '<button class="'+(i==it?'on':'')+'" onclick="location.hash=\''+["impact","distributed","returned"][i]+'\'">'+t+'</button>'}).join("");var h="";
+if(it==0){h='<p style="color:var(--mut)">Schematic district map. Select a district.</p><div class="mp">'+Object.keys(P).map(function(k){return '<div><small>'+k+'</small>'+P[k].map(function(d){var a=C.some(function(c){return c[1]==d});return '<button class="dc'+(a?' act':'')+(d==dist?' sel':'')+'" onclick="dist=\''+d+'\';itab()">'+d+'</button>'}).join("")+'</div>'}).join("")+'</div>';
+if(dist){var l=C.map(function(c,i){return c[1]==dist?card(c,i):""}).join("");h+='<h3 style="margin:28px 0 14px">'+dist+'</h3>'+(l?'<div class="grid">'+l+'</div>':'<p style="color:var(--mut)">No cooperative records in this district yet.</p>')}}
+else{var r=it==1?6:7;h='<div class="kv" style="grid-template-columns:1fr 1fr;margin-bottom:20px"><div><b>'+sum(r)+'</b><span>'+(it==1?"Pigs distributed":"Pigs returned")+'</span></div><div><b>'+(it==2?sum(7):C.length)+'</b><span>'+(it==2?"Pigs passed to new families":"Cooperatives")+'</span></div></div><div class="scroll"><table><tr><th>Cooperative</th><th>District</th><th>'+(it==1?"Distributed":"Returned")+'</th></tr>'+C.map(function(c,i){return '<tr><td><a href="#coop-'+i+'" style="color:var(--g)">'+c[0]+'</a></td><td>'+c[1]+'</td><td>'+c[r]+'</td></tr>'}).join("")+'</table></div>'}
+$("ibody").innerHTML=h}
+function send(){if(!$("fe").value||!$("fn").value){$("fe").focus();return}$("fm").innerHTML='<h3>Thank you</h3><p style="color:var(--mut)">Your inquiry is ready. In the live site this goes to your team.</p>'}
+function route(){var h=location.hash.slice(1)||"home",m=/^coop-(\d+)$/.exec(h),b=/^ben-(\d+)$/.exec(h),id=m?"coop":b?"ben":({distributed:"impact",returned:"impact",donate:"support",partner:"support"})[h]||h;if(!$(id)||!document.querySelector(".pg#"+id))id="home";
+document.querySelectorAll(".pg").forEach(function(e){e.classList.toggle("on",e.id==id)});
+document.querySelectorAll("nav a.l").forEach(function(a){a.classList.toggle("on",a.dataset.n==id)});
+if(m&&C[m[1]]){ci=+m[1];cur=0;var c=C[ci],p=Math.round(c[7]/c[6]*100);$("cn").textContent=c[0];$("cloc").textContent=c[1]+' · '+c[2]+' · '+c[3]+' · '+c[4];$("cs").textContent=c[5]+' members · '+c[5]+' families · '+c[6]+' pigs received · '+c[7]+' returned';$("cp").textContent=p+'% returned';$("cb").style.width=p+'%';$("cph").textContent='[ Cooperative photo ]';tab()}
+if(b&&B[b[1]]){var x=B[b[1]],y=C[x[1]];$("bn").textContent=x[0];$("bl").textContent=y[4]+' · '+y[2]+' · '+y[1];$("bc").innerHTML='Member of <a href="#coop-'+x[1]+'" style="color:var(--g)">'+y[0]+'</a>';$("bk").innerHTML='<div><b>'+x[2]+'</b><span>Received</span></div><div><b>'+x[3]+'</b><span>Returned</span></div><div><b>'+x[4]+'</b><span>Status</span></div>'}
+if(id=="impact"){it=h=="distributed"?1:h=="returned"?2:0;itab()}
+if(h=="how"||h=="donate"||h=="partner"){$(h).scrollIntoView()}else window.scrollTo(0,0)}
+window.onhashchange=route;route();
+var tk=$("trk"),mq=tk.parentNode;tk.innerHTML+=tk.innerHTML;mq.addEventListener("touchstart",function(){mq.classList.add("p")},{passive:true});["touchend","touchcancel"].forEach(function(e){mq.addEventListener(e,function(){mq.classList.remove("p")})});
+</script>
+</body>
+</html>

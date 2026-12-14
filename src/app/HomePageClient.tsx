@@ -1,123 +1,416 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  BadgeCheck,
+  ArrowLeft,
   ChevronRight,
-  HandHeart,
   Menu,
-  Sprout,
-  User,
-  ArrowRight,
+  ShieldCheck,
   X,
 } from "lucide-react";
-import type { GalleryItem, TeamMember } from "@prisma/client";
 import { GEBYIAN_WEBSITE_URL } from "@/lib/config";
+import type { PublicPortalPayload } from "@/lib/public-portal-data";
+import type {
+  PublicBeneficiarySummary,
+  PublicCooperativeSummary,
+  PublicGalleryCard,
+  PublicHeroData,
+  PublicPaymentInfo,
+  PublicProjectAreaSummary,
+  PublicTeamMemberCard,
+} from "@/lib/public-portal-types";
+import { CooperativeDetailView } from "@/components/public/CooperativeDetailView";
+import { RwandaImpactExplorer } from "@/components/public/RwandaImpactExplorer";
+import { SupportSectionView } from "@/components/public/SupportSectionView";
 
-type HeroData = {
-  title: string;
-  description: string;
-  primaryButtonText: string;
-  primaryButtonLink: string;
-  secondaryButtonText: string;
-  secondaryButtonLink: string;
-  imageUrl: string;
-  imageAlt: string;
-};
+type PageView =
+  | "home"
+  | "cooperatives"
+  | "coop"
+  | "beneficiaries"
+  | "ben"
+  | "impact"
+  | "support";
 
 interface HomePageClientProps {
-  heroData: HeroData;
+  heroData: PublicHeroData;
   totalBeneficiaries: number;
   totalPigsDistributed: number;
   litterbornCount: number;
   returnedPiglets: number;
-  teamMembers: TeamMember[];
-  galleryItems: GalleryItem[];
-  stories?: GalleryItem[];
+  cooperatives: PublicCooperativeSummary[];
+  beneficiaries: PublicBeneficiarySummary[];
+  teamMembers: PublicTeamMemberCard[];
+  galleryItems: PublicGalleryCard[];
+  stories?: PublicGalleryCard[];
+  paymentInfo: PublicPaymentInfo;
+  projectAreaSummaries?: PublicProjectAreaSummary[];
 }
 
-const NAV_LINKS = [
-  { href: "#about",             label: "About" },
-  { href: "#how-it-works",      label: "How It Works" },
-  { href: "#impact",            label: "Impact" },
-  { href: GEBYIAN_WEBSITE_URL,  label: "Gebyian Website" },
-  { href: "/gallery",           label: "Gallery" },
-  { href: "/team",              label: "Partners" },
-  { href: "#stories",           label: "Stories" },
-];
+type MarqueeFrame = {
+  id: string;
+  label: string;
+  imageUrl: string;
+};
 
-export function HomePageClient({
-  heroData,
-  totalBeneficiaries,
-  totalPigsDistributed,
-  litterbornCount,
-  returnedPiglets,
-  teamMembers,
-  galleryItems,
-  stories = [],
-}: HomePageClientProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+function joinLocationParts(...parts: Array<string | null | undefined>): string {
+  return parts
+    .map((p) => (p ?? "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
 
-  const heroSlides = useMemo(() => {
-    const unique = new Map<string, { id: string; url: string; alt: string }>();
-    for (const item of galleryItems) {
-      const url = item.imageUrl?.trim();
-      if (url && !unique.has(url)) {
-        unique.set(url, {
-          id: item.id,
-          url,
-          alt: item.title || heroData.imageAlt,
-        });
+export function HomePageClient(initialProps: HomePageClientProps) {
+  const router = useRouter();
+  const [liveOverride, setLiveOverride] = useState<PublicPortalPayload | null>(null);
+
+  const heroData = liveOverride?.heroData ?? initialProps.heroData;
+  const totalBeneficiaries =
+    liveOverride?.totalBeneficiaries ?? initialProps.totalBeneficiaries;
+  const totalPigsDistributed =
+    liveOverride?.totalPigsDistributed ?? initialProps.totalPigsDistributed;
+  const litterbornCount =
+    liveOverride?.litterbornCount ?? initialProps.litterbornCount;
+  const returnedPiglets =
+    liveOverride?.returnedPiglets ?? initialProps.returnedPiglets;
+  const cooperatives = liveOverride?.cooperatives ?? initialProps.cooperatives;
+  const beneficiaries = liveOverride?.beneficiaries ?? initialProps.beneficiaries;
+  const teamMembers = liveOverride?.teamMembers ?? initialProps.teamMembers;
+  const galleryItems = liveOverride?.galleryItems ?? initialProps.galleryItems;
+  const stories = useMemo(
+    () => liveOverride?.stories ?? initialProps.stories ?? [],
+    [liveOverride?.stories, initialProps.stories]
+  );
+  const paymentInfo = liveOverride?.paymentInfo ?? initialProps.paymentInfo;
+  const projectAreaSummaries = useMemo(
+    () => liveOverride?.projectAreaSummaries ?? initialProps.projectAreaSummaries ?? [],
+    [liveOverride?.projectAreaSummaries, initialProps.projectAreaSummaries]
+  );
+
+  const refreshLiveOverview = useCallback(async () => {
+    try {
+      const res = await fetch("/api/public/overview", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: PublicPortalPayload;
+      };
+      if (json.success && json.data) {
+        setLiveOverride(json.data);
       }
+    } catch {
+      // Keep existing hydrated data on transient network failure
     }
-    if (unique.size === 0 && heroData.imageUrl?.trim()) {
-      unique.set(heroData.imageUrl.trim(), {
-        id: "hero-default",
-        url: heroData.imageUrl.trim(),
-        alt: heroData.imageAlt,
-      });
-    } else if (unique.size === 1 && heroData.imageUrl?.trim() && !unique.has(heroData.imageUrl.trim())) {
-      unique.set(heroData.imageUrl.trim(), {
-        id: "hero-fallback",
-        url: heroData.imageUrl.trim(),
-        alt: heroData.imageAlt,
-      });
+  }, []);
+
+  useEffect(() => {
+    const onFocus = () => {
+      void refreshLiveOverview();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshLiveOverview]);
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mqRef = useRef<HTMLDivElement | null>(null);
+  const mqTrackRef = useRef<HTMLDivElement | null>(null);
+  const mqPosRef = useRef(0);
+  const mqHoverRef = useRef(false);
+  const mqTouchRef = useRef(false);
+  const mqWheelPausedRef = useRef(false);
+  const mqResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Interactive client router state (hash-synced)
+  const [activeView, setActiveView] = useState<PageView>("home");
+  const [selectedCoopId, setSelectedCoopId] = useState<string | null>(null);
+  const [selectedBenId, setSelectedBenId] = useState<string | null>(null);
+  const [impactTab, setImpactTab] = useState<"map" | "distribution" | "returns">("map");
+
+  // Directory filters
+  const [coopSearch, setCoopSearch] = useState("");
+  const [coopDistrictFilter, setCoopDistrictFilter] = useState("");
+  const [coopSectorFilter, setCoopSectorFilter] = useState("");
+  const [benSearch, setBenSearch] = useState("");
+  const [benCoopFilter, setBenCoopFilter] = useState("");
+
+  const navigateToHash = useCallback((rawHash: string) => {
+    const clean = rawHash.replace(/^#/, "") || "home";
+    if (typeof window !== "undefined") {
+      window.history.pushState(null, "", `#${clean}`);
     }
-    return Array.from(unique.values());
-  }, [galleryItems, heroData.imageAlt, heroData.imageUrl]);
 
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-  const [heroTrackAnimated, setHeroTrackAnimated] = useState(true);
+    if (clean.startsWith("coop-")) {
+      const id = clean.slice(5);
+      setSelectedCoopId(id);
+      setActiveView("coop");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
 
-  const renderedHeroSlides = useMemo(
-    () => (heroSlides.length > 1 ? [...heroSlides, heroSlides[0]] : heroSlides),
-    [heroSlides]
+    if (clean.startsWith("ben-")) {
+      const id = clean.slice(4);
+      setSelectedBenId(id);
+      setActiveView("ben");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (clean === "cooperatives") {
+      setActiveView("cooperatives");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (clean === "beneficiaries") {
+      setActiveView("beneficiaries");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (clean === "impact" || clean === "distributed" || clean === "returned") {
+      setImpactTab(
+        clean === "distributed"
+          ? "distribution"
+          : clean === "returned"
+          ? "returns"
+          : "map"
+      );
+      setActiveView("impact");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (clean === "donate" || clean === "partner" || clean === "support") {
+      setActiveView("support");
+      setTimeout(() => {
+        if (clean === "donate" || clean === "partner") {
+          document.getElementById(clean)?.scrollIntoView({ behavior: "smooth" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }, 40);
+      return;
+    }
+
+    setActiveView("home");
+    if (clean === "how-it-works" || clean === "how" || clean === "about" || clean === "stories") {
+      const targetId = clean === "how" ? "how-it-works" : clean;
+      setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
+      }, 40);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  const handleActionHref = useCallback(
+    (href: string) => {
+      const trimmed = href.trim();
+      if (!trimmed || trimmed.startsWith("#")) {
+        navigateToHash(trimmed || "how-it-works");
+        return;
+      }
+      if (trimmed.startsWith("/")) {
+        router.push(trimmed);
+        return;
+      }
+      window.location.assign(trimmed);
+    },
+    [navigateToHash, router]
   );
 
   useEffect(() => {
-    if (heroSlides.length <= 1) return;
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setHeroTrackAnimated(true);
-      setHeroSlideIndex((prev) => (prev >= heroSlides.length ? 0 : prev + 1));
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, [heroSlides.length]);
+    const syncFromLocation = () => {
+      const h = window.location.hash.replace(/^#/, "");
+      if (!h) return;
+      if (h.startsWith("coop-")) {
+        setSelectedCoopId(h.slice(5));
+        setActiveView("coop");
+      } else if (h.startsWith("ben-")) {
+        setSelectedBenId(h.slice(4));
+        setActiveView("ben");
+      } else if (h === "cooperatives") {
+        setActiveView("cooperatives");
+      } else if (h === "beneficiaries") {
+        setActiveView("beneficiaries");
+      } else if (h === "impact" || h === "distributed" || h === "returned") {
+        setImpactTab(
+          h === "distributed" ? "distribution" : h === "returned" ? "returns" : "map"
+        );
+        setActiveView("impact");
+      } else if (h === "donate" || h === "partner" || h === "support") {
+        setActiveView("support");
+      } else {
+        setActiveView("home");
+      }
+    };
 
-  const handleHeroTrackTransitionEnd = () => {
-    if (heroSlides.length > 1 && heroSlideIndex >= heroSlides.length) {
-      setHeroTrackAnimated(false);
-      setHeroSlideIndex(0);
+    syncFromLocation();
+    window.addEventListener("hashchange", syncFromLocation);
+    return () => window.removeEventListener("hashchange", syncFromLocation);
+  }, []);
+
+  const realHeroPhotos = useMemo<MarqueeFrame[]>(() => {
+    const frames: MarqueeFrame[] = [];
+    const seen = new Set<string>();
+
+    if (heroData.imageUrl?.trim()) {
+      const url = heroData.imageUrl.trim();
+      seen.add(url);
+      frames.push({
+        id: "hero-primary",
+        label: heroData.imageAlt || "Pig Project Rwanda",
+        imageUrl: url,
+      });
     }
-  };
+
+    for (const item of galleryItems) {
+      const url = item.imageUrl?.trim();
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        frames.push({
+          id: item.id,
+          label: item.title || item.location || "Field activity",
+          imageUrl: url,
+        });
+      }
+      if (frames.length >= 6) break;
+    }
+
+    for (const story of stories) {
+      const url = story.imageUrl?.trim();
+      if (url && !seen.has(url)) {
+        seen.add(url);
+        frames.push({
+          id: `story-${story.id}`,
+          label: story.title || story.location || "Community story",
+          imageUrl: url,
+        });
+      }
+      if (frames.length >= 6) break;
+    }
+
+    return frames;
+  }, [galleryItems, heroData.imageAlt, heroData.imageUrl, stories]);
+
+  const marqueeLoopFrames = useMemo<MarqueeFrame[]>(() => {
+    if (realHeroPhotos.length === 0) return [];
+    const expanded: MarqueeFrame[] = [];
+    while (expanded.length < 4) {
+      for (const frame of realHeroPhotos) {
+        expanded.push(frame);
+        if (expanded.length >= 6) break;
+      }
+    }
+    if (expanded.length % 2 === 1) {
+      expanded.push(realHeroPhotos[0]);
+    }
+    return expanded;
+  }, [realHeroPhotos]);
+
+  useEffect(() => {
+    if (activeView !== "home" || marqueeLoopFrames.length === 0) return;
+
+    mqHoverRef.current = false;
+    mqTouchRef.current = false;
+    mqWheelPausedRef.current = false;
+    mqPosRef.current = mqRef.current?.scrollTop ?? 0;
+
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (now: number) => {
+      const dt = Math.min(64, Math.max(0, now - lastTs));
+      lastTs = now;
+
+      const el = mqRef.current;
+      if (el) {
+        const halfHeight = (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
+        if (
+          halfHeight > 0 &&
+          !mqHoverRef.current &&
+          !mqTouchRef.current &&
+          !mqWheelPausedRef.current
+        ) {
+          mqPosRef.current += (dt / 1000) * 46;
+          if (mqPosRef.current >= halfHeight) {
+            mqPosRef.current -= halfHeight;
+          }
+          el.scrollTop = mqPosRef.current;
+        }
+      }
+
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (mqResumeTimerRef.current) {
+        clearTimeout(mqResumeTimerRef.current);
+      }
+    };
+  }, [activeView, marqueeLoopFrames.length]);
+
+  const districtOptions = useMemo(() => {
+    return Array.from(new Set(cooperatives.map((c) => c.district).filter(Boolean))).sort();
+  }, [cooperatives]);
+
+  const sectorOptions = useMemo(() => {
+    return Array.from(
+      new Set(
+        cooperatives
+          .filter((c) => !coopDistrictFilter || c.district === coopDistrictFilter)
+          .map((c) => c.sector)
+          .filter(Boolean)
+      )
+    ).sort();
+  }, [cooperatives, coopDistrictFilter]);
+
+  const filteredCooperatives = useMemo(() => {
+    const q = coopSearch.trim().toLowerCase();
+    return cooperatives.filter((c) => {
+      if (coopDistrictFilter && c.district !== coopDistrictFilter) return false;
+      if (coopSectorFilter && c.sector !== coopSectorFilter) return false;
+      if (!q) return true;
+      return `${c.name} ${c.district} ${c.sector} ${c.cell} ${c.village}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [cooperatives, coopDistrictFilter, coopSectorFilter, coopSearch]);
+
+  const filteredBeneficiaries = useMemo(() => {
+    const q = benSearch.trim().toLowerCase();
+    return beneficiaries.filter((b) => {
+      if (benCoopFilter && b.cooperativeId !== benCoopFilter) return false;
+      if (!q) return true;
+      return `${b.fullName} ${b.village} ${b.district} ${b.cooperativeName ?? ""}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [beneficiaries, benCoopFilter, benSearch]);
+
+  const selectedCooperative = useMemo(
+    () => cooperatives.find((c) => c.id === selectedCoopId) ?? cooperatives[0] ?? null,
+    [cooperatives, selectedCoopId]
+  );
+
+  const selectedBeneficiary = useMemo(
+    () => beneficiaries.find((b) => b.id === selectedBenId) ?? beneficiaries[0] ?? null,
+    [beneficiaries, selectedBenId]
+  );
+
+  const displayedStories = useMemo(() => {
+    if (stories.length > 0) return stories.slice(0, 4);
+    return galleryItems.slice(0, 4);
+  }, [stories, galleryItems]);
 
   const partnerMarqueeHalf = useMemo(() => {
     if (teamMembers.length === 0) return [];
     const repeatCount = Math.max(1, Math.ceil(6 / teamMembers.length));
-    const list: { key: string; partner: TeamMember }[] = [];
+    const list: { key: string; partner: PublicTeamMemberCard }[] = [];
     for (let copy = 0; copy < repeatCount; copy++) {
       for (const partner of teamMembers) {
         list.push({ key: `copy-${copy}-${partner.id}`, partner });
@@ -126,581 +419,967 @@ export function HomePageClient({
     return list;
   }, [teamMembers]);
 
-  const handleHashLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (href.startsWith("#")) {
-      e.preventDefault();
-      const targetId = href.replace(/^#/, "");
-      const el = document.getElementById(targetId);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth" });
-      }
-    }
+  const navItems: Array<{ label: string; view: PageView; hash: string }> = [
+    { label: "Home", view: "home", hash: "home" },
+    { label: "Cooperatives", view: "cooperatives", hash: "cooperatives" },
+    { label: "Beneficiaries", view: "beneficiaries", hash: "beneficiaries" },
+    { label: "Impact", view: "impact", hash: "impact" },
+  ];
+
+  const renderCooperativeCard = (coop: PublicCooperativeSummary) => {
+    const loc = joinLocationParts(coop.district, coop.sector);
+    return (
+      <button
+        key={coop.id}
+        type="button"
+        onClick={() => navigateToHash(`coop-${coop.id}`)}
+        className="ppr-card ppr-card-click flex flex-col justify-between"
+      >
+        <div>
+          <div className="ppr-ph relative overflow-hidden p-0">
+            {coop.photoUrl ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={coop.photoUrl}
+                alt={coop.name}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-end p-3 text-xs font-medium text-[#FE940D]">
+                {loc || coop.cell || coop.code || coop.name}
+              </div>
+            )}
+          </div>
+          <div className="ppr-b">
+            <h3 className="ppr-display">{coop.name}</h3>
+            <p className="ppr-card-sub">
+              {loc || coop.cell || "Location recorded in operations"}
+            </p>
+            <div className="ppr-row tabular-nums">
+              <span>
+                <b>{coop.memberCount}</b>
+                Members
+              </span>
+              <span>
+                <b>{coop.pigsReceived}</b>
+                Received
+              </span>
+              <span>
+                <b>{coop.pigsReturned}</b>
+                Returned
+              </span>
+            </div>
+          </div>
+        </div>
+      </button>
+    );
   };
 
-  const impactStats = [
-    { value: totalBeneficiaries,   label: "Families Supported" },
-    { value: totalPigsDistributed, label: "Pigs Assigned to People" },
-    { value: litterbornCount,      label: "Piglets Born" },
-    { value: returnedPiglets,      label: "Pigs / Piglets Returned" },
-  ];
-
-  const steps = [
-    {
-      icon: BadgeCheck,
-      title: "Select a family",
-      text: "Field teams identify households where a livestock asset can make a practical difference.",
-    },
-    {
-      icon: Sprout,
-      title: "Raise and grow",
-      text: "Families receive a pig, care guidance, and veterinary support as the livestock grows.",
-    },
-    {
-      icon: HandHeart,
-      title: "Return piglets",
-      text: "Returned piglets move into the fund and help another family begin the same journey.",
-    },
-  ];
-
   return (
-    <div
-      style={{ margin: 0, padding: 0, overflowX: "clip" }}
-      className="bg-white text-slate-900 antialiased"
-    >
+    <div className="ppr-site min-h-screen flex flex-col">
       {/* ══════════════════════════════════════════════
-          FIXED NAVBAR — stays on screen at all times
+          TOP NAVIGATION (Matching Provided Preview)
           ══════════════════════════════════════════════ */}
-      <header
-        className="site-fixed-header"
-        style={{
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 100,
-          background: "rgba(16,24,39,0.88)",
-          backdropFilter: "blur(16px)",
-          WebkitBackdropFilter: "blur(16px)",
-          borderBottom: "1px solid rgba(255,255,255,0.10)",
-        }}
-      >
-        <div className="app-container mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3 lg:px-8">
-          {/* Logo */}
-          <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="flex shrink-0 items-center">
-            <span className="inline-flex items-center rounded-xl bg-white px-2.5 py-1 shadow-xs">
+      <header className="ppr-nav">
+        <div className="ppr-w ppr-nav-in">
+          <button
+            type="button"
+            onClick={() => navigateToHash("home")}
+            className="flex items-center gap-2.5 shrink-0 cursor-pointer text-left"
+          >
+            <span className="inline-flex items-center justify-center rounded-lg bg-white p-1 border border-[#E2E8F0]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/pplog-.png"
                 alt="Pig Project Rwanda"
-                className="h-8 sm:h-9 w-auto object-contain"
+                className="h-7 w-auto object-contain"
               />
             </span>
-          </Link>
+            <span className="ppr-display text-[18px] sm:text-[20px] text-[#101827] whitespace-nowrap">
+              Pig Project Rwanda
+            </span>
+          </button>
 
-          {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-0.5">
-            {NAV_LINKS.map(({ href, label }) => {
-              const isExternal = href.startsWith("http");
-              if (isExternal) {
-                return (
-                  <a
-                    key={label}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    {label}
-                  </a>
-                );
-              }
+          <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+            {navItems.map((item) => {
+              const isActive =
+                activeView === item.view ||
+                (item.view === "cooperatives" && activeView === "coop") ||
+                (item.view === "beneficiaries" && activeView === "ben");
               return (
-                <Link
-                  key={label}
-                  href={href}
-                  prefetch={false}
-                  onClick={(e) => handleHashLinkClick(e, href)}
-                  className="rounded-full px-3.5 py-1.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
+                <button
+                  key={item.hash}
+                  type="button"
+                  onClick={() => navigateToHash(item.hash)}
+                  className={`text-[15px] whitespace-nowrap cursor-pointer transition-colors ${
+                    isActive
+                      ? "font-semibold text-[#101827] border-b-2 border-[#F68211] py-1"
+                      : "text-[#556172] hover:text-[#101827] py-1 border-b-2 border-transparent"
+                  }`}
                 >
-                  {label}
-                </Link>
+                  {item.label}
+                </button>
               );
             })}
-          </nav>
-
-          {/* Right actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <Link
+              href="/gallery"
+              prefetch={false}
+              className="text-[15px] text-[#556172] hover:text-[#101827] whitespace-nowrap"
+            >
+              Gallery
+            </Link>
+            <Link
+              href="/team"
+              prefetch={false}
+              className="text-[15px] text-[#556172] hover:text-[#101827] whitespace-nowrap"
+            >
+              Partners
+            </Link>
             <Link
               href="/login"
               prefetch={false}
-              className="hidden sm:inline-block text-sm font-medium text-white/80 hover:text-white px-2.5 py-1.5 transition-colors"
+              className="text-[14px] text-[#556172] hover:text-[#101827] whitespace-nowrap"
             >
               Staff Login
             </Link>
+          </nav>
 
-            <Link
-              href="/contact"
-              prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-[#101827] shadow-sm hover:bg-orange-50 transition-colors whitespace-nowrap"
-            >
-              <span>Contact Us</span>
-              <ArrowRight className="h-3.5 w-3.5 text-[#FF8A00]" />
-            </Link>
-            {/* Hamburger — mobile & tablet */}
-            <button
-              type="button"
-              aria-label="Toggle menu"
-              onClick={() => setMobileOpen((v) => !v)}
-              className="lg:hidden ml-0.5 flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors"
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="Toggle menu"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="md:hidden flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#101827]"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
-        {/* Mobile drawer */}
         {mobileOpen && (
-          <div
-            style={{
-              background: "rgba(16,24,39,0.97)",
-              backdropFilter: "blur(16px)",
-              WebkitBackdropFilter: "blur(16px)",
-              borderTop: "1px solid rgba(255,255,255,0.08)",
-            }}
-          >
-            <nav className="mx-auto max-w-7xl flex flex-col gap-1 px-4 py-4">
-              {NAV_LINKS.map(({ href, label }) => {
-                const isExternal = href.startsWith("http");
-                if (isExternal) {
-                  return (
-                    <a
-                      key={label}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMobileOpen(false)}
-                      className="rounded-lg px-4 py-2.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
-                    >
-                      {label}
-                    </a>
-                  );
-                }
-                return (
-                  <Link
-                    key={label}
-                    href={href}
-                    prefetch={false}
-                    onClick={(e) => {
-                      handleHashLinkClick(e, href);
-                      setMobileOpen(false);
-                    }}
-                    className="rounded-lg px-4 py-2.5 text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors"
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
+          <div className="md:hidden border-t border-[#E2E8F0] bg-white px-5 py-3">
+            <div className="flex flex-col gap-1">
+              {navItems.map((item) => (
+                <button
+                  key={item.hash}
+                  type="button"
+                  onClick={() => {
+                    navigateToHash(item.hash);
+                    setMobileOpen(false);
+                  }}
+                  className="text-left rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+                >
+                  {item.label}
+                </button>
+              ))}
+              <Link
+                href="/gallery"
+                prefetch={false}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+              >
+                Gallery
+              </Link>
+              <Link
+                href="/team"
+                prefetch={false}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+              >
+                Partners
+              </Link>
+              <Link
+                href="/store"
+                prefetch={false}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+              >
+                Livestock Store
+              </Link>
               <Link
                 href="/login"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="mt-1 rounded-lg px-4 py-2.5 text-sm font-medium text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#556172] hover:bg-[#F2F4F7]"
               >
                 Staff Login
               </Link>
-
-            </nav>
+            </div>
           </div>
         )}
       </header>
 
-      {/* ══════════════════════════════════════════════
-          HERO — responsive full-viewport shell with zero overlap
-          ══════════════════════════════════════════════ */}
-      <section id="home" className="hero-section bg-[#101827]">
-        {/* Full-bleed auto-scrolling gallery background */}
-        <div
-          aria-hidden="true"
-          className="hero-bg-layer"
-          style={{ zIndex: 0 }}
-        >
-          <div
-            className="hero-bg-track"
-            onTransitionEnd={handleHeroTrackTransitionEnd}
-            style={{
-              transform: `translate3d(-${heroSlideIndex * 100}%, 0, 0)`,
-              transition: heroTrackAnimated
-                ? "transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)"
-                : "none",
-            }}
-          >
-            {renderedHeroSlides.map((slide, idx) => (
-              <div key={`${slide.id}-${idx}`} className="hero-bg-slide bg-[#101827]">
-                <img
-                  src={slide.url}
-                  alt={slide.alt}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-center"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-        {/* More transparent dark gradient overlay so gallery background stays clearly visible */}
-        <div
-          aria-hidden="true"
-          className="hero-bg-layer"
-          style={{
-            background:
-              "linear-gradient(165deg, rgba(16,24,39,0.34) 0%, rgba(10,14,23,0.48) 100%)",
-            zIndex: 1,
-          }}
-        />
+      <main className="flex-1">
+        {/* ══════════════════════════════════════════════
+            HOME VIEW (Exact Design Preview Structure)
+            ══════════════════════════════════════════════ */}
+        {activeView === "home" && (
+          <div>
+            {/* Hero */}
+            <div className="ppr-hero">
+              <div className="ppr-w ppr-hg">
+                <div>
+                  <span className="ppr-pill">
+                    <i />
+                    Our mission
+                  </span>
+                  <h1 className="ppr-display text-balance">{heroData.title}</h1>
+                  <p className="ppr-hero-p1">{heroData.description}</p>
+                  <p className="ppr-hero-p2">
+                    We give one family one pig. The family raises it and returns two, and
+                    those pigs go to two new families. Every gift keeps the cycle going.
+                  </p>
 
-        {/* Hero content — vertically & horizontally centred */}
-        <div className="hero-content-wrap">
-          <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-4 sm:px-6 lg:px-8 text-center">
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] text-balance">
-              {heroData.title}
-            </h1>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => navigateToHash("donate")}
+                      className="ppr-btn ppr-btn-wh"
+                    >
+                      Donate Now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToHash("partner")}
+                      className="ppr-btn ppr-btn-gd"
+                    >
+                      Partner With Us
+                    </button>
+                  </div>
 
-            <p className="mt-4 sm:mt-5 max-w-2xl mx-auto text-sm leading-relaxed text-slate-100 sm:text-lg lg:text-xl drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
-              {heroData.description}
-            </p>
-
-            {/* CTA Buttons */}
-            <div className="mt-7 sm:mt-9 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-              <Link
-                href={heroData.primaryButtonLink}
-                onClick={(e) => handleHashLinkClick(e, heroData.primaryButtonLink)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#FF8A00] px-6 py-3 sm:px-7 sm:py-3.5 text-xs sm:text-sm font-bold text-[#101827] shadow-md hover:bg-[#e07900] transition-all"
-              >
-                <span>{heroData.primaryButtonText}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href={heroData.secondaryButtonLink}
-                onClick={(e) => handleHashLinkClick(e, heroData.secondaryButtonLink)}
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3 sm:px-7 sm:py-3.5 text-xs sm:text-sm font-bold text-white backdrop-blur-sm hover:bg-white/20 transition-all"
-              >
-                {heroData.secondaryButtonText}
-              </Link>
-            </div>
-
-            {/* Trust indicators */}
-            <div className="mt-7 sm:mt-10 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[10px] sm:text-xs font-semibold text-slate-300 uppercase tracking-widest">
-              {["Community-Led", "Rwanda Operations", "Revolving Mandate"].map((t) => (
-                <span key={t} className="inline-flex items-center gap-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#FF8A00]" />
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom stat chips — flows cleanly on small/short viewports */}
-        <div className="hero-stat-chips">
-          {[
-            { value: totalBeneficiaries, label: "Families" },
-            { value: totalPigsDistributed, label: "Pigs Assigned" },
-            { value: returnedPiglets, label: "Returned Pigs" },
-          ].map((s) => (
-            <div key={s.label} className="hero-stat-chip">
-              <p className="text-lg sm:text-[1.375rem] font-extrabold text-white leading-none">
-                {s.value}
-              </p>
-              <p className="mt-1 text-[10px] font-semibold text-[#FF8A00] uppercase tracking-wider">
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ══════════════════════════════════════════════
-          MAIN CONTENT — scrolls naturally below hero
-          ══════════════════════════════════════════════ */}
-      <main>
-        {/* ── About ── */}
-        <section id="about" className="px-4 py-20 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                About The Fund
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                A simple model with a lasting community return.
-              </h2>
-              <p className="mt-4 text-base leading-relaxed text-slate-600 sm:text-lg">
-                The project starts with one healthy pig, then grows through practical training,
-                veterinary care, and an accountable revolving cycle where one family&apos;s harvest
-                enables the next family to begin.
-              </p>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-slate-300 transition-colors">
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-50 text-[#FF8A00]">
-                  <User className="h-5 w-5" />
+                  <div className="ppr-hl">
+                    <button
+                      type="button"
+                      onClick={() => navigateToHash("impact")}
+                    >
+                      Discover our impact &rarr;
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateToHash("cooperatives")}
+                    >
+                      Explore cooperatives &rarr;
+                    </button>
+                    {heroData.primaryButtonLink !== "#impact" &&
+                      heroData.primaryButtonLink !== "#cooperatives" &&
+                      heroData.primaryButtonLink !== "#donate" && (
+                        <button
+                          type="button"
+                          onClick={() => handleActionHref(heroData.primaryButtonLink)}
+                        >
+                          {heroData.primaryButtonText} &rarr;
+                        </button>
+                      )}
+                  </div>
                 </div>
-                <h3 className="mt-4 text-lg font-bold text-slate-900">Vulnerable Families</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Direct targeting of households in need of durable, practical agricultural assets.
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-slate-300 transition-colors">
-                <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-50 text-[#FF8A00]">
-                  <HandHeart className="h-5 w-5" />
-                </div>
-                <h3 className="mt-4 text-lg font-bold text-slate-900">Veterinary Guidance</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Continuous professional supervision ensures healthy litters and strong reproduction.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
 
-        {/* ── How It Works ── */}
-        <section id="how-it-works" className="border-y border-slate-200/70 bg-slate-50/70 px-4 py-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                Sustainable Workflow
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                Receive. Raise. Return.
-              </h2>
-              <p className="mt-3 text-sm text-slate-600">
-                A structured three-step lifecycle empowering Rwandan rural households.
-              </p>
-            </div>
-
-            <div className="mt-12 grid gap-6 md:grid-cols-3">
-              {steps.map((step, idx) => {
-                const Icon = step.icon;
-                return (
-                  <article
-                    key={step.title}
-                    className="relative rounded-xl border border-slate-200/80 bg-white p-6 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all"
+                {/* Right Tilted Auto-Moving & Scrollable Real Photography Marquee */}
+                {marqueeLoopFrames.length > 0 && (
+                  <div
+                    ref={mqRef}
+                    className="ppr-mq"
+                    onMouseEnter={() => {
+                      mqHoverRef.current = true;
+                    }}
+                    onMouseLeave={() => {
+                      mqHoverRef.current = false;
+                    }}
+                    onTouchStart={() => {
+                      const el = mqRef.current;
+                      if (el) {
+                        const half =
+                          (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
+                        if (half > 0 && el.scrollTop <= 2) {
+                          el.scrollTop += half;
+                          mqPosRef.current = el.scrollTop;
+                        }
+                      }
+                      mqTouchRef.current = true;
+                      if (mqResumeTimerRef.current) {
+                        clearTimeout(mqResumeTimerRef.current);
+                      }
+                    }}
+                    onTouchEnd={() => {
+                      if (mqResumeTimerRef.current) {
+                        clearTimeout(mqResumeTimerRef.current);
+                      }
+                      mqResumeTimerRef.current = setTimeout(() => {
+                        mqTouchRef.current = false;
+                      }, 900);
+                    }}
+                    onTouchCancel={() => {
+                      mqTouchRef.current = false;
+                    }}
+                    onWheel={(e) => {
+                      const el = mqRef.current;
+                      if (el) {
+                        const half =
+                          (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
+                        if (half > 0 && e.deltaY < 0 && el.scrollTop <= 2) {
+                          el.scrollTop += half;
+                          mqPosRef.current = el.scrollTop;
+                        }
+                      }
+                      mqWheelPausedRef.current = true;
+                      if (mqResumeTimerRef.current) {
+                        clearTimeout(mqResumeTimerRef.current);
+                      }
+                      mqResumeTimerRef.current = setTimeout(() => {
+                        mqWheelPausedRef.current = false;
+                      }, 900);
+                    }}
+                    onScroll={() => {
+                      const el = mqRef.current;
+                      if (!el) return;
+                      if (
+                        mqHoverRef.current ||
+                        mqTouchRef.current ||
+                        mqWheelPausedRef.current
+                      ) {
+                        const half =
+                          (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
+                        if (half > 0 && el.scrollTop >= half) {
+                          el.scrollTop -= half;
+                        }
+                        mqPosRef.current = el.scrollTop;
+                      }
+                    }}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-50 text-[#FF8A00]">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="text-xs font-bold text-slate-300">0{idx + 1}</span>
-                    </div>
-                    <h3 className="mt-5 text-lg font-bold text-slate-900">{step.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.text}</p>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* ── Impact ── */}
-        <section id="impact" className="px-4 py-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl rounded-2xl bg-[#101827] p-8 text-white sm:p-12 lg:p-14 shadow-sm">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-              <div className="lg:col-span-5">
-                <span className="inline-flex rounded-full border border-[#FF8A00]/40 bg-[#FF8A00]/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                  Real-Time Database Records
-                </span>
-                <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl leading-tight">
-                  Transparent community impact measured live.
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300">
-                  Every animal recorded, vaccinated, and distributed is tracked directly within our operations ledger.
-                </p>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-                {impactStats.map((stat) => (
-                  <div key={stat.label} className="rounded-xl border border-white/10 bg-white/5 p-5 backdrop-blur-xs">
-                    <div className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-                      {stat.value}
-                    </div>
-                    <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                      {stat.label}
+                    <div ref={mqTrackRef} className="ppr-mq-track">
+                      {[0, 1].map((dupIdx) =>
+                        marqueeLoopFrames.map((frame, idx) => (
+                          <div
+                            key={`${dupIdx}-${frame.id}-${idx}`}
+                            aria-hidden={dupIdx === 1 ? true : undefined}
+                            className={`ppr-pf ${idx % 2 === 0 ? "ppr-pf-1" : "ppr-pf-2"}`}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={frame.imageUrl}
+                              alt={frame.label}
+                              referrerPolicy="no-referrer"
+                              className="absolute inset-0 h-full w-full object-cover"
+                            />
+                            <span className="ppr-pf-cap">{frame.label}</span>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
-                ))}
+                )}
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* ── Stories & Gallery ── */}
-        <section id="stories" className="border-t border-slate-200/70 bg-slate-50/50 px-4 py-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                  Field Documentation
-                </p>
-                <h2 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                  Stories from the ground
-                </h2>
+            {/* Overlapping 4-Column Stat Strip */}
+            <div className="ppr-w">
+              <div className="ppr-stats">
+                <button type="button" onClick={() => navigateToHash("beneficiaries")}>
+                  <b className="tabular-nums">{totalBeneficiaries.toLocaleString()}</b>
+                  <span>Families Supported &rarr;</span>
+                </button>
+                <button type="button" onClick={() => navigateToHash("distributed")}>
+                  <b className="tabular-nums">{totalPigsDistributed.toLocaleString()}</b>
+                  <span>Pigs Distributed &rarr;</span>
+                </button>
+                <button type="button" onClick={() => navigateToHash("returned")}>
+                  <b className="tabular-nums">{returnedPiglets.toLocaleString()}</b>
+                  <span>Pigs Returned &rarr;</span>
+                </button>
+                <button type="button" onClick={() => navigateToHash("cooperatives")}>
+                  <b className="tabular-nums">{cooperatives.length.toLocaleString()}</b>
+                  <span>Cooperatives Supported &rarr;</span>
+                </button>
               </div>
-              <Link
-                href="/gallery"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF8A00] hover:text-[#101827] transition-colors"
-              >
-                <span>View full gallery</span>
-                <ChevronRight className="h-4 w-4" />
-              </Link>
             </div>
 
-            {(() => {
-              const displayedStories = stories.length > 0 ? stories : galleryItems.slice(0, 6);
-              const showingGroundStories = stories.length > 0;
-              if (displayedStories.length === 0) {
-                return (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-white p-12 text-center text-slate-500">
-                    <p className="text-sm font-medium">Our stories are being updated. Please check back soon.</p>
+            {/* How It Works */}
+            <section id="how-it-works" className="ppr-section">
+              <div className="ppr-w">
+                <div className="ppr-eyebrow">How it works</div>
+                <div className="ppr-head">
+                  <h2 className="ppr-display">
+                    One pig. Two returned. Many families helped.
+                  </h2>
+                </div>
+                <div className="ppr-steps">
+                  {[
+                    {
+                      title: "Receive",
+                      text: "A vulnerable family receives one pig.",
+                    },
+                    {
+                      title: "Raise",
+                      text: "The family raises it with veterinary support.",
+                    },
+                    {
+                      title: "Return two",
+                      text: "The family returns two piglets to the cooperative.",
+                    },
+                    {
+                      title: "Share",
+                      text: "Returned pigs go to new families.",
+                    },
+                  ].map((step) => (
+                    <div key={step.title} className="ppr-step">
+                      <div className="ppr-step-num" />
+                      <b>{step.title}</b>
+                      <span>{step.text}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Where We Work (Cooperatives) */}
+            <section className="ppr-section ppr-soft">
+              <div className="ppr-w">
+                <div className="ppr-head">
+                  <div>
+                    <div className="ppr-eyebrow">Our cooperatives</div>
+                    <h2 className="ppr-display">Where we work</h2>
                   </div>
-                );
-              }
-              return (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {displayedStories.map((item) => {
-                    const comment = showingGroundStories
-                      ? item.description?.trim() || "it works"
-                      : item.description?.trim() || item.location || "";
-                    return (
-                      <article
-                        key={item.id}
-                        className="group overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs hover:border-slate-300 hover:shadow-sm transition-all"
-                      >
-                        <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => navigateToHash("cooperatives")}
+                    className="ppr-btn ppr-btn-outline"
+                  >
+                    Explore all cooperatives &rarr;
+                  </button>
+                </div>
+
+                {cooperatives.length === 0 ? (
+                  <div className="ppr-card p-8 text-center text-sm text-[#556172]">
+                    No active cooperatives recorded in the database yet.
+                  </div>
+                ) : (
+                  <div className="ppr-grid">
+                    {cooperatives.slice(0, 3).map(renderCooperativeCard)}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Stories ("Families, in their own words") */}
+            <section id="stories" className="ppr-section">
+              <div className="ppr-w">
+                <div className="ppr-head">
+                  <div>
+                    <div className="ppr-eyebrow">Stories</div>
+                    <h2 className="ppr-display">Families, in their own words</h2>
+                  </div>
+                  <Link
+                    href="/gallery"
+                    prefetch={false}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#B85600] hover:text-[#101827]"
+                  >
+                    <span>View full gallery</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </div>
+
+                {displayedStories.length === 0 ? (
+                  <div className="ppr-card p-8 text-center text-sm text-[#556172]">
+                    Our stories are being updated. Please check back soon.
+                  </div>
+                ) : (
+                  <div className="ppr-story">
+                    {displayedStories.map((story) => (
+                      <div key={story.id} className="ppr-card">
+                        <div className="ppr-ph relative overflow-hidden p-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            src={story.imageUrl}
+                            alt={story.title}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover"
                           />
                         </div>
-                        <div className="p-5">
-                          <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
-                          {comment && (
-                            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{comment}</p>
-                          )}
+                        <div className="ppr-b flex flex-col justify-center">
+                          <h3 className="ppr-display">{story.title}</h3>
+                          <p className="mt-1.5 text-sm text-[#556172] leading-relaxed">
+                            {story.location ? `${story.location}` : ""}
+                            {story.location && story.description ? " · " : ""}
+                            {story.description ? `“${story.description}”` : ""}
+                          </p>
                         </div>
-                      </article>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* CTA Banner */}
+            <section className="ppr-w pb-[72px]">
+              <div className="ppr-cta">
+                <h2 className="ppr-display">Help the cycle continue</h2>
+                <p className="mx-auto my-3 max-w-[480px] text-slate-200">
+                  Partner with us to place more pigs with more families.
+                </p>
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    onClick={() => navigateToHash("partner")}
+                    className="ppr-btn ppr-btn-gd"
+                  >
+                    Partner With Us
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* Partners Behind the Project (Existing DB TeamMember rows) */}
+            {teamMembers.length > 0 && (
+              <section className="ppr-section ppr-soft border-t border-[#E2E8F0]">
+                <div className="ppr-w">
+                  <div className="ppr-head">
+                    <div>
+                      <div className="ppr-eyebrow">Trusted collaboration</div>
+                      <h2 className="ppr-display">Partners behind the project</h2>
+                    </div>
+                    <Link
+                      href="/team"
+                      prefetch={false}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#B85600] hover:text-[#101827]"
+                    >
+                      <span>View all partners</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+
+                  <div className="partners-marquee-viewport">
+                    <div className="partners-marquee-track">
+                      {[0, 1].map((loopIndex) =>
+                        partnerMarqueeHalf.map(({ key, partner }) => (
+                          <Link
+                            key={`loop-${loopIndex}-${key}`}
+                            href={`/team/${partner.id}`}
+                            prefetch={false}
+                            aria-hidden={loopIndex === 1 ? true : undefined}
+                            tabIndex={loopIndex === 1 ? -1 : undefined}
+                            className="ppr-card w-[220px] sm:w-[245px] shrink-0 p-3.5 hover:border-[#F68211]/60"
+                          >
+                            <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F2F4F7]">
+                              {partner.photoUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={partner.photoUrl}
+                                  alt={partner.fullName}
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full items-center justify-center bg-[#101827] text-lg font-bold text-[#FE940D]">
+                                  {partner.fullName.slice(0, 2).toUpperCase()}
+                                </div>
+                              )}
+                            </div>
+                            <h3 className="mt-3 truncate text-sm font-bold text-[#101827]">
+                              {partner.fullName}
+                            </h3>
+                            <p className="truncate text-xs text-[#556172]">{partner.role}</p>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════
+            COOPERATIVES DIRECTORY VIEW
+            ══════════════════════════════════════════════ */}
+        {activeView === "cooperatives" && (
+          <section className="ppr-section">
+            <div className="ppr-w">
+              <div className="ppr-eyebrow">Discover</div>
+              <div className="ppr-head">
+                <h1 className="ppr-display">Cooperatives</h1>
+                <p className="text-sm text-[#556172] tabular-nums">
+                  Showing {filteredCooperatives.length} of {cooperatives.length} cooperatives
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2.5 mb-6">
+                <input
+                  type="search"
+                  value={coopSearch}
+                  onChange={(e) => setCoopSearch(e.target.value)}
+                  placeholder="Search cooperative, village, district…"
+                  className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#101827] outline-none focus:border-[#F68211]"
+                />
+                <select
+                  value={coopDistrictFilter}
+                  onChange={(e) => {
+                    setCoopDistrictFilter(e.target.value);
+                    setCoopSectorFilter("");
+                  }}
+                  aria-label="Filter by district"
+                  className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#101827] outline-none focus:border-[#F68211]"
+                >
+                  <option value="">All districts</option>
+                  {districtOptions.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={coopSectorFilter}
+                  onChange={(e) => setCoopSectorFilter(e.target.value)}
+                  aria-label="Filter by sector"
+                  className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#101827] outline-none focus:border-[#F68211]"
+                >
+                  <option value="">All sectors</option>
+                  {sectorOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {filteredCooperatives.length === 0 ? (
+                <p className="text-sm text-[#556172]">No cooperatives match your search.</p>
+              ) : (
+                <div className="ppr-grid">
+                  {filteredCooperatives.map(renderCooperativeCard)}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ══════════════════════════════════════════════
+            COOPERATIVE PROFILE VIEW
+            ══════════════════════════════════════════════ */}
+        {activeView === "coop" && selectedCooperative && (
+          <CooperativeDetailView
+            cooperative={selectedCooperative}
+            beneficiaries={beneficiaries}
+            onBack={() => navigateToHash("cooperatives")}
+            onSelectBeneficiary={(benId) => navigateToHash(`ben-${benId}`)}
+          />
+        )}
+
+        {/* ══════════════════════════════════════════════
+            BENEFICIARIES DIRECTORY VIEW
+            ══════════════════════════════════════════════ */}
+        {activeView === "beneficiaries" && (
+          <section className="ppr-section">
+            <div className="ppr-w">
+              <div className="ppr-eyebrow">Families</div>
+              <div className="ppr-head">
+                <h1 className="ppr-display">Beneficiaries</h1>
+                <p className="text-sm text-[#556172] tabular-nums">
+                  {filteredBeneficiaries.length} families shown
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2.5 mb-6">
+                <input
+                  type="search"
+                  value={benSearch}
+                  onChange={(e) => setBenSearch(e.target.value)}
+                  placeholder="Search by name, village or cooperative…"
+                  className="flex-1 min-w-[220px] rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#101827] outline-none focus:border-[#F68211]"
+                />
+                <select
+                  value={benCoopFilter}
+                  onChange={(e) => setBenCoopFilter(e.target.value)}
+                  aria-label="Filter by cooperative"
+                  className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm text-[#101827] outline-none focus:border-[#F68211]"
+                >
+                  <option value="">All cooperatives</option>
+                  {cooperatives.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {filteredBeneficiaries.length === 0 ? (
+                <p className="text-sm text-[#556172]">No beneficiaries match.</p>
+              ) : (
+                <div className="ppr-grid">
+                  {filteredBeneficiaries.map((ben) => {
+                    const loc = joinLocationParts(ben.village, ben.district);
+                    return (
+                      <button
+                        key={ben.id}
+                        type="button"
+                        onClick={() => navigateToHash(`ben-${ben.id}`)}
+                        className="ppr-card ppr-card-click flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="ppr-ph !h-[130px] flex items-center justify-between">
+                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#F68211] text-sm font-bold text-[#0B1320]">
+                              {ben.fullName.slice(0, 2).toUpperCase()}
+                            </span>
+                            {ben.district && (
+                              <span className="text-xs font-medium text-[#FE940D]">
+                                {ben.district}
+                              </span>
+                            )}
+                          </div>
+                          <div className="ppr-b">
+                            <h3 className="ppr-display">{ben.fullName}</h3>
+                            <p className="ppr-card-sub">
+                              {loc || "Location recorded"}
+                              {ben.cooperativeName ? (
+                                <>
+                                  <br />
+                                  {ben.cooperativeName}
+                                  {ben.executiveRole ? ` · ${ben.executiveRole}` : ""}
+                                </>
+                              ) : null}
+                            </p>
+                            <div className="ppr-row tabular-nums">
+                              <span>
+                                <b>{ben.receivedCount}</b>
+                                Received
+                              </span>
+                              <span>
+                                <b>{ben.returnedCount}</b>
+                                Returned
+                              </span>
+                              <span className="self-center rounded-full bg-[#FFF4E6] px-2.5 py-0.5 text-xs font-semibold text-[#B85600]">
+                                {ben.statusLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </button>
                     );
                   })}
                 </div>
-              );
-            })()}
-          </div>
-        </section>
-
-        {/* ── Partners ── */}
-        <section id="partners" className="px-4 py-20 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
-            <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#FF8A00]">
-                  Trusted Collaboration
-                </p>
-                <h2 className="mt-1 text-3xl font-bold tracking-tight text-slate-900">
-                  Partners behind the project
-                </h2>
-              </div>
-              <Link
-                href="/team"
-                prefetch={false}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#FF8A00] hover:text-[#101827] transition-colors"
-              >
-                <span>View all partners</span>
-                <ChevronRight className="h-4 w-4" />
-              </Link>
+              )}
             </div>
+          </section>
+        )}
 
-            {teamMembers.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-xs font-medium text-slate-500">
-                Partner profiles are currently being synchronized.
-              </div>
-            ) : (
-              <div className="partners-marquee-viewport">
-                <div className="partners-marquee-track">
-                  {[0, 1].map((loopIndex) =>
-                    partnerMarqueeHalf.map(({ key, partner }) => (
-                      <Link
-                        key={`loop-${loopIndex}-${key}`}
-                        href={`/team/${partner.id}`}
-                        prefetch={false}
-                        aria-hidden={loopIndex === 1 ? true : undefined}
-                        tabIndex={loopIndex === 1 ? -1 : undefined}
-                        className="group w-[220px] sm:w-[250px] shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all"
-                      >
-                        <div className="aspect-[4/3] overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
-                          {partner.photoUrl ? (
-                            <img
-                              src={partner.photoUrl}
-                              alt={partner.fullName}
-                              referrerPolicy="no-referrer"
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center text-xl font-bold text-[#101827] bg-orange-50">
-                              {partner.fullName.slice(0, 2).toUpperCase()}
-                            </div>
-                          )}
-                        </div>
-                        <h3 className="mt-3 truncate text-sm font-bold text-slate-900 group-hover:text-[#FF8A00] transition-colors">
-                          {partner.fullName}
-                        </h3>
-                        <p className="truncate text-xs text-slate-500">{partner.role}</p>
-                      </Link>
-                    ))
+        {/* ══════════════════════════════════════════════
+            BENEFICIARY PROFILE VIEW (Privacy-Safe)
+            ══════════════════════════════════════════════ */}
+        {activeView === "ben" && selectedBeneficiary && (
+          <section className="ppr-section">
+            <div className="ppr-w">
+              <button
+                type="button"
+                onClick={() => navigateToHash("beneficiaries")}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#B85600] hover:text-[#101827] cursor-pointer"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>All beneficiaries</span>
+              </button>
+
+              <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div className="h-[300px] rounded-2xl bg-gradient-to-br from-[#0B1320] to-[#172338] p-7 flex flex-col justify-between text-white">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F68211] text-lg font-bold text-[#0B1320]">
+                    {selectedBeneficiary.fullName.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#FE940D]">
+                      Registered Revolving Fund Household
+                    </p>
+                    <p className="ppr-display text-2xl mt-1">
+                      {selectedBeneficiary.fullName}
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  {joinLocationParts(
+                    selectedBeneficiary.village,
+                    selectedBeneficiary.sector,
+                    selectedBeneficiary.district
+                  ) && (
+                    <div className="ppr-eyebrow">
+                      {joinLocationParts(
+                        selectedBeneficiary.village,
+                        selectedBeneficiary.sector,
+                        selectedBeneficiary.district
+                      )}
+                    </div>
                   )}
+                  <h2 className="ppr-display text-3xl sm:text-[40px] text-[#101827]">
+                    {selectedBeneficiary.fullName}
+                  </h2>
+                  {(selectedBeneficiary.cooperativeName || selectedBeneficiary.executiveRole || selectedBeneficiary.iherenaCode || selectedBeneficiary.gender) && (
+                    <p className="mt-2 text-sm sm:text-base text-[#556172]">
+                      {selectedBeneficiary.cooperativeName && (
+                        <>
+                          Member of{" "}
+                          {selectedBeneficiary.cooperativeId ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigateToHash(`coop-${selectedBeneficiary.cooperativeId}`)
+                              }
+                              className="font-semibold text-[#B85600] hover:underline cursor-pointer"
+                            >
+                              {selectedBeneficiary.cooperativeName}
+                            </button>
+                          ) : (
+                            <span className="font-semibold text-[#101827]">
+                              {selectedBeneficiary.cooperativeName}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      {selectedBeneficiary.executiveRole
+                        ? ` · ${selectedBeneficiary.executiveRole}`
+                        : ""}
+                      {selectedBeneficiary.iherenaCode
+                        ? ` · IHERENA ${selectedBeneficiary.iherenaCode}`
+                        : ""}
+                      {selectedBeneficiary.gender
+                        ? ` · ${selectedBeneficiary.gender}`
+                        : ""}
+                    </p>
+                  )}
+
+                  <div className="mt-5 grid grid-cols-3 gap-4">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                      <b className="ppr-display block text-[26px] text-[#101827] tabular-nums">
+                        {selectedBeneficiary.receivedCount}
+                      </b>
+                      <span className="text-[13px] text-[#556172]">Received</span>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                      <b className="ppr-display block text-[26px] text-[#101827] tabular-nums">
+                        {selectedBeneficiary.returnedCount}
+                      </b>
+                      <span className="text-[13px] text-[#556172]">Returned</span>
+                    </div>
+                    <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
+                      <b className="ppr-display block text-[22px] text-[#B85600]">
+                        {selectedBeneficiary.statusLabel}
+                      </b>
+                      <span className="text-[13px] text-[#556172]">Status</span>
+                    </div>
+                  </div>
+
+                  {selectedBeneficiary.testimony && (
+                    <blockquote className="mt-5 rounded-xl border border-[#E2E8F0] bg-white p-4 text-sm italic text-[#101827]">
+                      &ldquo;{selectedBeneficiary.testimony}&rdquo;
+                    </blockquote>
+                  )}
+
+                  <p className="mt-4 flex items-center gap-2 text-[13px] text-[#556172]">
+                    <ShieldCheck className="h-4 w-4 text-[#F68211] shrink-0" />
+                    <span>
+                      Only publicly authorised information is shown. Contact details stay
+                      private.
+                    </span>
+                  </p>
                 </div>
               </div>
-            )}
-          </div>
-        </section>
+            </div>
+          </section>
+        )}
+
+        {/* ══════════════════════════════════════════════
+            IMPACT EXPLORER VIEW (Map, Distribution, Returns)
+            ══════════════════════════════════════════════ */}
+        {activeView === "impact" && (
+          <RwandaImpactExplorer
+            activeTab={impactTab}
+            onChangeTab={(tab) => {
+              const target =
+                tab === "distribution"
+                  ? "distributed"
+                  : tab === "returns"
+                  ? "returned"
+                  : "impact";
+              navigateToHash(target);
+            }}
+            cooperatives={cooperatives}
+            projectAreaSummaries={projectAreaSummaries}
+            totalPigsDistributed={totalPigsDistributed}
+            returnedPiglets={returnedPiglets}
+            litterbornCount={litterbornCount}
+            onSelectCooperative={(coopId) => navigateToHash(`coop-${coopId}`)}
+          />
+        )}
+
+        {/* ══════════════════════════════════════════════
+            DONATE & PARTNER WITH US VIEW
+            ══════════════════════════════════════════════ */}
+        {activeView === "support" && (
+          <SupportSectionView
+            paymentInfo={paymentInfo}
+            onNavigateView={(hash) => navigateToHash(hash)}
+          />
+        )}
       </main>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-slate-200 bg-slate-50/70 py-14 text-slate-600">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 md:grid-cols-4">
-            <div className="md:col-span-2 space-y-3">
-              <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-xs border border-slate-200/70">
-                <img src="/pplog-.png" alt="Pig Project Rwanda Logo" className="h-11 w-auto object-contain" />
-              </Link>
-              <p className="text-sm font-semibold text-slate-900">
-                One Piglet. One Family. A Fund That Keeps Moving.
-              </p>
-              <p className="text-xs leading-relaxed text-slate-500 max-w-md">
-                A sustainable revolving fund supporting vulnerable rural families across Rwanda with livestock capital and veterinary backing.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Navigation</h4>
-              <ul className="space-y-2 text-xs">
-                <li><Link href="#about" prefetch={false} onClick={(e) => handleHashLinkClick(e, "#about")} className="hover:text-slate-900 transition-colors">About Us</Link></li>
-                <li><Link href="#how-it-works" prefetch={false} onClick={(e) => handleHashLinkClick(e, "#how-it-works")} className="hover:text-slate-900 transition-colors">How It Works</Link></li>
-                <li><Link href="#impact" prefetch={false} onClick={(e) => handleHashLinkClick(e, "#impact")} className="hover:text-slate-900 transition-colors">Impact Summary</Link></li>
-                <li><Link href="/gallery" prefetch={false} className="hover:text-slate-900 transition-colors">Field Gallery</Link></li>
-                <li><Link href="/team" prefetch={false} className="hover:text-slate-900 transition-colors">Partners</Link></li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 mb-3">Operations</h4>
-              <ul className="space-y-2 text-xs">
-                <li><Link href="/login" prefetch={false} className="hover:text-slate-900 transition-colors">Staff Login</Link></li>
-
-                <li><Link href="/contact" className="hover:text-slate-900 transition-colors">Contact Support</Link></li>
-                <li><span className="text-slate-400">Value Protocols, Rwanda</span></li>
-              </ul>
-            </div>
+      {/* ══════════════════════════════════════════════
+          PRE-FOOTER BAND (Exact Preview .band + .big)
+          ══════════════════════════════════════════════ */}
+      <div className="ppr-band">
+        <div className="ppr-w">
+          <h3 className="ppr-display text-[26px] text-[#101827] mb-1.5">
+            Help the cycle continue
+          </h3>
+          <p className="text-[#556172] mb-5">
+            One pig returned as two. Every gift reaches new families.
+          </p>
+          <div className="flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => navigateToHash("donate")}
+              className="ppr-big"
+            >
+              Donate &hearts;
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToHash("partner")}
+              className="ppr-btn ppr-btn-outline"
+            >
+              Partner With Us
+            </button>
           </div>
+        </div>
+      </div>
 
-          <div className="mt-12 border-t border-slate-200/80 pt-6 text-center text-xs text-slate-500">
-            &copy; {new Date().getFullYear()} Pig Project Rwanda &bull; Value Protocols. All rights reserved.
+      {/* ══════════════════════════════════════════════
+          QUIET FOOTER (Exact Preview Style + Existing Links)
+          ══════════════════════════════════════════════ */}
+      <footer className="ppr-footer">
+        <div className="ppr-w flex flex-wrap items-center justify-between gap-4">
+          <span>
+            &copy; {new Date().getFullYear()} Pig Project Rwanda &middot; Staff sign-in is a
+            separate admin dashboard.
+          </span>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+            <Link href="/gallery" prefetch={false} className="hover:text-[#101827]">
+              Gallery
+            </Link>
+            <Link href="/team" prefetch={false} className="hover:text-[#101827]">
+              Partners
+            </Link>
+            <Link href="/store" prefetch={false} className="hover:text-[#101827]">
+              Livestock Store
+            </Link>
+            <a
+              href={GEBYIAN_WEBSITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#101827]"
+            >
+              Gebyian Website
+            </a>
+            <Link href="/contact" className="hover:text-[#101827]">
+              Contact
+            </Link>
+            <Link href="/login" prefetch={false} className="hover:text-[#101827]">
+              Staff Login
+            </Link>
           </div>
         </div>
       </footer>
