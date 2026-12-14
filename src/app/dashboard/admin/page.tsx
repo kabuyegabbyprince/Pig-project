@@ -284,7 +284,12 @@ export default async function AdminDashboardOverview() {
     },
   ];
 
+  const pendingMarketReportsCount = ecommerceOverview.stockReports.filter(
+    (r) => r.status === "PENDING"
+  ).length;
+
   const pendingItems = [
+    { label: "Market Stock Reports", count: pendingMarketReportsCount, href: "/dashboard/admin/ecommerce/stock-reports" },
     { label: "Pending Transfers", count: pendingTransfersCount, href: "/dashboard/admin/transfers" },
     { label: "Mortality Reviews", count: pendingMortalitiesCount, href: "/dashboard/admin/veterinary" },
     { label: "Submitted Finance Tx", count: pendingFinanceCount, href: "/dashboard/admin/finance" },
@@ -355,7 +360,7 @@ export default async function AdminDashboardOverview() {
           <Bell className="h-4 w-4 text-amber-600" />
           <h2 className="text-sm font-bold text-slate-900">Control Queue &amp; Pending Approvals</h2>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {pendingItems.map((item) => (
             <Link
               key={item.label}

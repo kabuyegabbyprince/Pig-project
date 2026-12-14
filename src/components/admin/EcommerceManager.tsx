@@ -76,13 +76,14 @@ export function EcommerceManager({
   initialData: EcommerceOverviewData;
   sqlMigration: string;
   fixedDivision?: "ANIMALS" | "ANIMAL_FOOD";
-  viewMode?: "ALL" | "STOCK" | "ALERTS_ORDERS";
+  viewMode?: "ALL" | "STOCK" | "ALERTS_ORDERS" | "REPORTS";
   alerts?: SerializedAlertItem[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [reportFilter, setReportFilter] = useState<"ALL" | "PENDING" | "LISTED" | "REJECTED">("ALL");
   const [sectionFilter, setSectionFilter] = useState<"ALL" | "ANIMALS" | "ANIMAL_FOOD">(
     fixedDivision ?? "ALL"
   );
@@ -310,8 +311,18 @@ export function EcommerceManager({
     (o) => o.status === "PENDING" || o.status === "PAID" || o.status === "PROCESSING"
   ).length;
   const pendingReports = initialData.stockReports.filter((r) => r.status === "PENDING");
+  const listedReportsCount = initialData.stockReports.filter((r) => r.status === "LISTED").length;
+  const rejectedReportsCount = initialData.stockReports.filter((r) => r.status === "REJECTED").length;
+  const filteredStockReports =
+    reportFilter === "ALL"
+      ? initialData.stockReports
+      : initialData.stockReports.filter((r) => r.status === reportFilter);
   const isStockView = viewMode === "ALL" || viewMode === "STOCK";
   const isAlertsOrdersView = viewMode === "ALL" || viewMode === "ALERTS_ORDERS";
+  const isReportsView =
+    viewMode === "ALL" ||
+    viewMode === "REPORTS" ||
+    (viewMode === "STOCK" && fixedDivision !== "ANIMAL_FOOD");
 
   if (initialData.tableMissing) {
     return (
@@ -585,117 +596,169 @@ export function EcommerceManager({
       )}
 
       {/* Cooperative Animal Stock Reports from Cell Managers */}
-      {isStockView && fixedDivision !== "ANIMAL_FOOD" && initialData.stockReports.length > 0 && (
-        <section id="coop-reports" className="scroll-mt-20 rounded-2xl border border-orange-200/80 bg-white p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-50 text-[#FF8A00]">
-              <ClipboardList className="h-4.5 w-4.5" />
+      {isReportsView && (viewMode === "REPORTS" || initialData.stockReports.length > 0) && (
+        <section id="coop-reports" className="scroll-mt-20 rounded-2xl border border-orange-200/80 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-[#FF8A00]">
+                <ClipboardList className="h-4.5 w-4.5" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-[#101827]">
+                  Cooperative Animal Stock Reports (Cell Manager Intake)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Cell Managers report animals cooperative members &amp; leaders want to sell on Gebyian Market. Set official stock, bargainable price &amp; photo to publish.
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-base font-bold text-[#101827]">
-                Cooperative Animal Stock Reports (Cell Manager Intake Only)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Only Cell Managers report when Cooperative Members or Leaders have animals ready to sell (Cooperative Members &amp; Admins cannot submit directly). Project Manager (Gebyian) sets official stock, bargainable price &amp; optional discounts.
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { key: "ALL", label: `All (${initialData.stockReports.length})` },
+                  { key: "PENDING", label: `Pending (${pendingReports.length})` },
+                  { key: "LISTED", label: `Listed (${listedReportsCount})` },
+                  { key: "REJECTED", label: `Rejected (${rejectedReportsCount})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setReportFilter(tab.key)}
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
+                    reportFilter === tab.key
+                      ? "bg-[#101827] text-white"
+                      : "border border-slate-200 bg-slate-50 text-slate-600 hover:border-[#FF8A00]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredStockReports.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center space-y-1.5">
+              <ClipboardList className="mx-auto h-7 w-7 text-slate-400" />
+              <p className="text-xs font-semibold text-[#101827]">
+                No {reportFilter === "ALL" ? "" : reportFilter.toLowerCase() + " "}cooperative stock reports found.
+              </p>
+              <p className="text-[11px] text-slate-500">
+                When a Cell Manager reports animals ready for market via &ldquo;Report Animal Stock&rdquo;, they appear here for pricing and listing.
               </p>
             </div>
-          </div>
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
-              <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
-                <tr>
-                  <th className="px-3 py-2.5">Animal / Breed</th>
-                  <th className="px-3 py-2.5">Coop Owner</th>
-                  <th className="px-3 py-2.5">Cell &amp; Reporter</th>
-                  <th className="px-3 py-2.5">Count / Est. Price</th>
-                  <th className="px-3 py-2.5">Status</th>
-                  <th className="px-3 py-2.5 text-right">Manager Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {initialData.stockReports.map((rep) => (
-                  <tr key={rep.id} className="hover:bg-slate-50/70">
-                    <td className="px-3 py-2.5">
-                      <p className="font-semibold text-[#101827]">{rep.animalTitle}</p>
-                      {rep.sourcePigTag && (
-                        <span className="text-[11px] font-medium text-[#FF8A00]">
-                          Tag: {rep.sourcePigTag}
-                        </span>
-                      )}
-                      {rep.notes && (
-                        <p className="text-[11px] text-slate-500 line-clamp-1">{rep.notes}</p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <p className="font-medium text-slate-900">{rep.cooperativeOwnerName}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {rep.cooperativeOwnerRole.replace(/_/g, " ")}
-                      </p>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <p className="font-medium text-slate-900">{rep.cellName}</p>
-                      <p className="text-[11px] text-slate-500">By {rep.reportedByName}</p>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <p className="font-semibold text-[#101827]">{rep.pigCount} animals</p>
-                      {rep.suggestedPrice && (
-                        <p className="text-[11px] text-slate-500">
-                          Suggested: {formatRwf(rep.suggestedPrice)}
-                        </p>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          rep.status === "LISTED"
-                            ? "bg-orange-50 text-[#FF8A00]"
-                            : rep.status === "REJECTED"
-                              ? "bg-rose-50 text-rose-700"
-                              : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        {rep.status}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      {rep.status === "PENDING" ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => {
-                              setPrefillReport(rep);
-                              setShowAddForm(true);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#101827] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1f2937]"
-                          >
-                            <CheckCircle2 className="h-3 w-3 text-[#FF8A00]" />
-                            <span>Set Stock &amp; Price</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isPending}
-                            onClick={() => handleRejectReport(rep.id)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
-                          >
-                            <XCircle className="h-3 w-3" />
-                            <span>Dismiss</span>
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-slate-400">Processed</span>
-                      )}
-                    </td>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2.5">Animal / Breed</th>
+                    <th className="px-3 py-2.5">Coop Owner</th>
+                    <th className="px-3 py-2.5">Cell &amp; Reporter</th>
+                    <th className="px-3 py-2.5">Count / Est. Price</th>
+                    <th className="px-3 py-2.5">Status</th>
+                    <th className="px-3 py-2.5 text-right">Manager Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredStockReports.map((rep) => (
+                    <tr key={rep.id} className="hover:bg-slate-50/70">
+                      <td className="px-3 py-2.5">
+                        <p className="font-semibold text-[#101827]">{rep.animalTitle}</p>
+                        {rep.sourcePigTag && (
+                          <span className="text-[11px] font-medium text-[#FF8A00]">
+                            Tag: {rep.sourcePigTag}
+                          </span>
+                        )}
+                        {rep.estimatedWeightKg && (
+                          <p className="text-[11px] text-slate-500">
+                            Est. Weight: {rep.estimatedWeightKg} kg
+                          </p>
+                        )}
+                        {rep.notes && (
+                          <p className="text-[11px] text-slate-500 line-clamp-2">{rep.notes}</p>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <p className="font-medium text-slate-900">{rep.cooperativeOwnerName}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {rep.cooperativeOwnerRole.replace(/_/g, " ")}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <p className="font-medium text-slate-900">{rep.cellName}</p>
+                        <p className="text-[11px] text-slate-500">By {rep.reportedByName}</p>
+                        <p className="text-[10px] text-slate-400">
+                          {new Date(rep.createdAt).toLocaleDateString()}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <p className="font-semibold text-[#101827]">{rep.pigCount} animals</p>
+                        {rep.suggestedPrice && (
+                          <p className="text-[11px] text-slate-500">
+                            Suggested: {formatRwf(rep.suggestedPrice)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span
+                          className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            rep.status === "LISTED"
+                              ? "bg-orange-50 text-[#FF8A00]"
+                              : rep.status === "REJECTED"
+                                ? "bg-rose-50 text-rose-700"
+                                : "bg-amber-50 text-amber-800"
+                          }`}
+                        >
+                          {rep.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">
+                        {rep.status === "PENDING" ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => {
+                                setPrefillReport(rep);
+                                setShowAddForm(true);
+                                setTimeout(() => {
+                                  document
+                                    .getElementById("catalog")
+                                    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                }, 60);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md bg-[#101827] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1f2937] cursor-pointer"
+                            >
+                              <CheckCircle2 className="h-3 w-3 text-[#FF8A00]" />
+                              <span>Set Stock &amp; Price</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => handleRejectReport(rep.id)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 cursor-pointer"
+                            >
+                              <XCircle className="h-3 w-3" />
+                              <span>Dismiss</span>
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Processed</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 
-      {/* Product Catalog Management */}
-      {isStockView && (
+      {/* Product Catalog Management (or inline quick-publish form when reviewing reports in REPORTS view) */}
+      {(isStockView || (viewMode === "REPORTS" && showAddForm)) && (
       <section id="catalog" className="scroll-mt-20 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex items-center gap-2.5">
@@ -1042,6 +1105,7 @@ export function EcommerceManager({
           </form>
         )}
 
+        {isStockView && (
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
             <thead className="bg-slate-50 uppercase tracking-wider text-slate-500">
@@ -1483,6 +1547,7 @@ export function EcommerceManager({
             </tbody>
           </table>
         </div>
+        )}
       </section>
       )}
 

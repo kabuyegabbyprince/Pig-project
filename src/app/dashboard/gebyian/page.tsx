@@ -61,6 +61,7 @@ export default async function GebyianManagerDashboard() {
       sub: `${animalProducts.length} total animal SKUs`,
       icon: PiggyBank,
       tone: "bg-orange-50 text-[#FF8A00]",
+      href: "/dashboard/admin/ecommerce/animals",
     },
     {
       title: "Animal Food SKUs",
@@ -68,6 +69,7 @@ export default async function GebyianManagerDashboard() {
       sub: `${feedProducts.length} total feed SKUs`,
       icon: Package,
       tone: "bg-slate-100 text-[#101827]",
+      href: "/dashboard/admin/ecommerce/animal-food",
     },
     {
       title: "Active Discounts",
@@ -75,6 +77,7 @@ export default async function GebyianManagerDashboard() {
       sub: "Live promos on Gebyian",
       icon: Percent,
       tone: "bg-orange-50 text-[#FF8A00]",
+      href: "/dashboard/admin/ecommerce/animals",
     },
     {
       title: "Low / Out of Stock",
@@ -82,13 +85,15 @@ export default async function GebyianManagerDashboard() {
       sub: "Products needing restock",
       icon: AlertTriangle,
       tone: lowStockProducts.length > 0 ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-[#101827]",
+      href: "/dashboard/admin/ecommerce/animals-orders#stock-alerts",
     },
     {
       title: "Pending Coop Stock Reports",
       value: pendingReports.length,
-      sub: "From Cell Managers",
+      sub: `${overview.stockReports.length} total from Cell Managers`,
       icon: ClipboardList,
       tone: pendingReports.length > 0 ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-[#101827]",
+      href: "/dashboard/admin/ecommerce/stock-reports",
     },
     {
       title: "Pending Buyer Orders",
@@ -96,6 +101,7 @@ export default async function GebyianManagerDashboard() {
       sub: `${overview.orders.length} total orders`,
       icon: ShoppingBag,
       tone: "bg-orange-50 text-[#FF8A00]",
+      href: "/dashboard/admin/ecommerce/animals-orders#orders",
     },
     {
       title: "Gebyian Revenue",
@@ -103,6 +109,7 @@ export default async function GebyianManagerDashboard() {
       sub: "Paid / dispatched / completed",
       icon: Wallet,
       tone: "bg-slate-100 text-[#101827]",
+      href: "/dashboard/admin/ecommerce/animals-orders",
     },
     {
       title: "Cell Feed Sales Volume",
@@ -110,6 +117,7 @@ export default async function GebyianManagerDashboard() {
       sub: `${overview.feedSales.length} field sales logged`,
       icon: Package,
       tone: "bg-orange-50 text-[#FF8A00]",
+      href: "/dashboard/admin/ecommerce/animal-food-orders",
     },
   ];
 
@@ -131,6 +139,13 @@ export default async function GebyianManagerDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/admin/ecommerce/stock-reports"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50/80 px-3.5 py-2 text-xs font-semibold text-[#101827] shadow-xs hover:border-[#FF8A00] hover:bg-orange-100/70 transition"
+          >
+            <ClipboardList className="h-3.5 w-3.5 text-[#FF8A00]" />
+            <span>Cell Market Reports ({pendingReports.length})</span>
+          </Link>
           <Link
             href="/dashboard/admin/ecommerce/animals"
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#101827] px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#1f2937] transition"
@@ -171,10 +186,11 @@ export default async function GebyianManagerDashboard() {
 
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map(({ title, value, sub, icon: Icon, tone }) => (
-          <div
+        {kpis.map(({ title, value, sub, icon: Icon, tone, href }) => (
+          <Link
             key={title}
-            className="rounded-xl border border-slate-200/80 bg-white p-4.5 shadow-xs hover:border-slate-300 transition-colors"
+            href={href}
+            className="rounded-xl border border-slate-200/80 bg-white p-4.5 shadow-xs hover:border-[#FF8A00]/60 transition-colors block"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -186,7 +202,7 @@ export default async function GebyianManagerDashboard() {
                 <Icon className="h-4.5 w-4.5" />
               </div>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
 
@@ -208,17 +224,26 @@ export default async function GebyianManagerDashboard() {
               </h2>
             </div>
             <Link
-              href="/dashboard/admin/ecommerce/animals#coop-reports"
+              href="/dashboard/admin/ecommerce/stock-reports"
               className="text-xs font-semibold text-[#FF8A00] hover:underline"
             >
-              Manage All
+              View All Reports ({overview.stockReports.length})
             </Link>
           </div>
 
           {pendingReports.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">
-              No pending cooperative animal stock reports from Cell Managers.
-            </p>
+            <div className="py-6 text-center space-y-2">
+              <p className="text-xs text-slate-500">
+                No pending cooperative animal stock reports from Cell Managers.
+              </p>
+              <Link
+                href="/dashboard/admin/ecommerce/stock-reports"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF8A00] hover:underline"
+              >
+                <span>Open Market Reports History</span>
+                <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
           ) : (
             <div className="divide-y divide-slate-100">
               {pendingReports.slice(0, 5).map((r) => (
@@ -226,12 +251,12 @@ export default async function GebyianManagerDashboard() {
                   <div className="min-w-0">
                     <p className="font-bold text-[#101827] truncate">{r.animalTitle}</p>
                     <p className="text-[11px] text-slate-500">
-                      {r.cooperativeOwnerName} &bull; {r.cellName} &bull; Qty: {r.pigCount}
-                      {r.suggestedPrice ? ` &bull; Suggested: ${formatRwf(r.suggestedPrice)}` : ""}
+                      {r.cooperativeOwnerName} &bull; {r.cellName} (by {r.reportedByName}) &bull; Qty: {r.pigCount}
+                      {r.suggestedPrice ? ` · Suggested: ${formatRwf(r.suggestedPrice)}` : ""}
                     </p>
                   </div>
                   <Link
-                    href="/dashboard/admin/ecommerce/animals#coop-reports"
+                    href="/dashboard/admin/ecommerce/stock-reports"
                     className="shrink-0 rounded-lg bg-[#101827] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#1f2937]"
                   >
                     Set Price &amp; List

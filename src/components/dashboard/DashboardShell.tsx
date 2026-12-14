@@ -115,6 +115,7 @@ const adminNavigation: NavItem[] = [
   { name: "Veterinary", href: "/dashboard/admin/veterinary", icon: Stethoscope },
   { name: "Finance", href: "/dashboard/admin/finance", icon: TrendingUp },
   { name: "Gebyian Network", href: "/dashboard/admin/ecommerce", icon: ShoppingBag },
+  { name: "Market Stock Reports", href: "/dashboard/admin/ecommerce/stock-reports", icon: ClipboardList },
   {
     name: "Post",
     icon: Send,
@@ -133,6 +134,7 @@ const adminNavigation: NavItem[] = [
 
 const gebyianNavigation: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/gebyian", icon: LayoutDashboard },
+  { name: "Market Stock Reports", href: "/dashboard/admin/ecommerce/stock-reports", icon: ClipboardList },
   {
     name: "Gebyian Stock",
     icon: ShoppingBag,
