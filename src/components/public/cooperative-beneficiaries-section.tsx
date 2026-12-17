@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, MapPin, Search, Users, X } from "lucide-react";
+import { ArrowRight, MapPin, Search, X } from "lucide-react";
 import type { PublicFamilySummary } from "./public-data";
+import { SafePublicImage } from "./ImageUnavailableCard";
 
 export type FallbackMemberUser = {
   id: string;
@@ -27,7 +28,6 @@ export default function CooperativeBeneficiariesSection({
   cellName: string;
 }) {
   const [query, setQuery] = useState("");
-  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   const trimmed = query.trim().toLowerCase();
 
@@ -122,7 +122,6 @@ export default function CooperativeBeneficiariesSection({
             {filteredBeneficiaries.map((fam) => {
               const villageLabel =
                 fam.villageName || fam.cellName || fam.districtName || cellName;
-              const isBroken = Boolean(brokenImages[fam.id]);
 
               return (
                 <Link
@@ -131,24 +130,13 @@ export default function CooperativeBeneficiariesSection({
                   className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-colors hover:border-[#FF8A00]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9]">
-                    {fam.photoUrl && !isBroken ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={fam.photoUrl}
-                        alt={fam.fullName}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        onError={() =>
-                          setBrokenImages((prev) => ({ ...prev, [fam.id]: true }))
-                        }
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#475569]">
-                        <Users className="h-8 w-8" />
-                        <span className="text-xs font-medium">Beneficiary Household</span>
-                      </div>
-                    )}
+                    <SafePublicImage
+                      src={fam.photoUrl}
+                      alt={fam.fullName}
+                      loading="lazy"
+                      fallbackLabel={fam.fullName}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
                   </div>
 
                   <div className="flex flex-1 flex-col p-4 sm:p-5">

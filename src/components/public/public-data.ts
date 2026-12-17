@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { getPublishedGalleryItems, getPublishedGroundStories } from "@/lib/gallery";
+import {
+  getPublishedGalleryItems,
+  getPublishedGroundStories,
+  getStorageFieldPhotos,
+} from "@/lib/gallery";
 
 export type PublicHeroData = {
   title: string;
@@ -148,7 +152,7 @@ export type PublicActivityItem = {
   highlights: string[];
   metricLabel: string;
   metricValue: number;
-  photoUrl: string;
+  photoUrl: string | null;
   galleryPhotos: PublicGalleryPhoto[];
 };
 
@@ -194,21 +198,30 @@ function formatBeneficiaryStatusLabel(status: string): string {
   return map[status] || status.replace(/_/g, " ");
 }
 
+function normalizePhotoUrl(url: string): string {
+  return url.trim().split("?")[0].toLowerCase();
+}
+
 function pickDistinctPhoto(
   photos: PublicGalleryPhoto[],
   keywords: string[],
-  fallbackIndex: number
-): string {
-  const lowered = keywords.map((k) => k.toLowerCase());
+  usedUrls: Set<string>
+): string | null {
+  const lowered = keywords
+    .map((k) => k.trim().toLowerCase())
+    .filter((k) => k.length > 1);
+  if (lowered.length === 0) return null;
+
   const matched = photos.find((p) => {
+    const norm = normalizePhotoUrl(p.imageUrl);
+    if (usedUrls.has(norm)) return false;
     const haystack = `${p.title} ${p.description || ""} ${p.category || ""} ${p.location || ""}`.toLowerCase();
-    return lowered.some((kw) => kw.length > 1 && haystack.includes(kw));
+    return lowered.some((kw) => haystack.includes(kw));
   });
-  if (matched) return matched.imageUrl;
-  if (photos.length > 0) {
-    return photos[fallbackIndex % photos.length].imageUrl;
-  }
-  return fallbackIndex % 2 === 0 ? "/pig-hero-real.jpg" : "/assets/aistudio/DONE1_60_b4ff970c.jpg";
+
+  if (!matched) return null;
+  usedUrls.add(normalizePhotoUrl(matched.imageUrl));
+  return matched.imageUrl;
 }
 
 function normalizeLocationName(name: string | null | undefined): string {
@@ -220,6 +233,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     heroContent,
     rawGallery,
     rawStories,
+    storagePhotos,
     rawTeam,
     rawBeneficiaries,
     rawPigs,
@@ -240,6 +254,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     prisma.websiteContent.findFirst({ where: { page: "home", section: "hero" } }).catch(() => null),
     getPublishedGalleryItems().catch(() => []),
     getPublishedGroundStories().catch(() => []),
+    getStorageFieldPhotos(24).catch(() => []),
     prisma.teamMember
       .findMany({
         where: { isPublished: true },
@@ -402,7 +417,9 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     author: s.photographer,
   }));
 
-  const allPhotos: PublicGalleryPhoto[] = [
+  const seenAllPhotoUrls = new Set<string>();
+  const allPhotos: PublicGalleryPhoto[] = [];
+  for (const p of [
     ...galleryPhotos,
     ...stories.map((st) => ({
       id: st.id,
@@ -414,35 +431,46 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       photoDate: st.photoDate,
       photographer: st.author,
     })),
-  ];
-
-  // Build hero slides strictly from genuine existing project photographs
-  const heroPrimaryUrl = heroContent?.imageUrl || "/pig-hero-real.jpg";
-  const heroSlides: Array<{ imageUrl: string; title: string; location: string | null }> = [
-    {
-      imageUrl: heroPrimaryUrl,
-      title: heroContent?.imageAlt || "Pig Project Rwanda field operations",
-      location: "Rwanda",
-    },
-  ];
-  const seenSlideUrls = new Set<string>([heroPrimaryUrl]);
-  for (const p of allPhotos) {
-    if (!seenSlideUrls.has(p.imageUrl) && heroSlides.length < 6) {
-      seenSlideUrls.add(p.imageUrl);
-      heroSlides.push({
-        imageUrl: p.imageUrl,
-        title: p.title,
-        location: p.location,
-      });
-    }
+  ]) {
+    const norm = normalizePhotoUrl(p.imageUrl);
+    if (seenAllPhotoUrls.has(norm)) continue;
+    seenAllPhotoUrls.add(norm);
+    allPhotos.push(p);
   }
-  if (!seenSlideUrls.has("/assets/aistudio/DONE1_60_b4ff970c.jpg") && heroSlides.length < 6) {
+
+  // Build hero slides strictly from unique existing project/storage photographs (no duplicates)
+  const heroSlides: Array<{ imageUrl: string; title: string; location: string | null }> = [];
+  const seenSlideUrls = new Set<string>();
+  if (heroContent?.imageUrl) {
+    const norm = normalizePhotoUrl(heroContent.imageUrl);
+    seenSlideUrls.add(norm);
     heroSlides.push({
-      imageUrl: "/assets/aistudio/DONE1_60_b4ff970c.jpg",
-      title: "Cooperative livestock management in rural Rwanda",
+      imageUrl: heroContent.imageUrl,
+      title: heroContent.imageAlt || "Pig Project Rwanda field operations",
       location: "Rwanda",
     });
   }
+  for (const sp of storagePhotos) {
+    const norm = normalizePhotoUrl(sp.imageUrl);
+    if (seenSlideUrls.has(norm)) continue;
+    seenSlideUrls.add(norm);
+    heroSlides.push({
+      imageUrl: sp.imageUrl,
+      title: sp.title,
+      location: sp.location,
+    });
+  }
+  for (const p of allPhotos) {
+    const norm = normalizePhotoUrl(p.imageUrl);
+    if (seenSlideUrls.has(norm)) continue;
+    seenSlideUrls.add(norm);
+    heroSlides.push({
+      imageUrl: p.imageUrl,
+      title: p.title,
+      location: p.location,
+    });
+  }
+  const heroPrimaryUrl = heroSlides[0]?.imageUrl || "";
 
   // Deduplicated pig distribution count (matching /app/page.tsx logic)
   const activePigIds = new Set(rawPigs.map((p) => p.id));
@@ -510,7 +538,8 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
 
   // Build families list (privacy-safe: NO nationalId, phone, GPS, or internal admin notes)
   const coopById = new Map(rawCooperatives.map((c) => [c.id, c]));
-  const families: PublicFamilySummary[] = rawBeneficiaries.map((b, idx) => {
+  const usedFamilyPhotoUrls = new Set<string>();
+  const families: PublicFamilySummary[] = rawBeneficiaries.map((b) => {
     const districtName = b.district?.name || b.districtStr || null;
     const sectorName = b.sector?.name || b.sectorStr || null;
     const cellName = b.cell?.name || b.cellStr || null;
@@ -551,8 +580,6 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       sectorName || "",
       cellName || "",
       cooperativeName || "",
-      "family",
-      "beneficiary",
     ].filter(Boolean);
 
     return {
@@ -575,7 +602,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       distributionsCount,
       returnsCount,
       pigletsBornCount,
-      photoUrl: allPhotos.length > 0 ? pickDistinctPhoto(allPhotos, locKeywords, idx) : null,
+      photoUrl: allPhotos.length > 0 ? pickDistinctPhoto(allPhotos, locKeywords, usedFamilyPhotoUrls) : null,
     };
   });
 
@@ -584,7 +611,8 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     (p) => p.status !== "DECEASED" && p.status !== "SOLD" && p.status !== "INACTIVE"
   );
 
-  const cooperatives: PublicCooperativeSummary[] = rawCooperatives.map((coop, idx) => {
+  const usedCoopPhotoUrls = new Set<string>();
+  const cooperatives: PublicCooperativeSummary[] = rawCooperatives.map((coop) => {
     const linkedFamilies = families.filter(
       (f) =>
         f.cooperativeId === coop.id ||
@@ -622,7 +650,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
         (p.ownerMemberId !== null && coopIdByMemberId.get(p.ownerMemberId) === coop.id)
     ).length;
 
-    const keywords = [coop.name, coop.cellName, districtName || "", "cooperative", "group"].filter(Boolean);
+    const keywords = [coop.name, coop.cellName, districtName || ""].filter(Boolean);
 
     return {
       id: coop.id,
@@ -642,7 +670,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       returnsCount,
       currentPigsCount,
       pigletsBornCount,
-      photoUrl: pickDistinctPhoto(allPhotos, keywords, idx + 1),
+      photoUrl: pickDistinctPhoto(allPhotos, keywords, usedCoopPhotoUrls),
       description: `Community pig farming cooperative operating in ${coop.cellName} Cell${
         districtName ? `, ${districtName} District` : ""
       }, uniting local households in livestock care, mutual accountability, and revolving piglet solidarity.`,
@@ -946,13 +974,13 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     },
   ];
 
-  const activities: PublicActivityItem[] = activityTemplates.map((tpl, idx) => {
+  const usedActivityPhotoUrls = new Set<string>();
+  const activities: PublicActivityItem[] = activityTemplates.map((tpl) => {
     const matched = allPhotos.filter((p) => {
       const text = `${p.title} ${p.description || ""} ${p.category || ""}`.toLowerCase();
       return tpl.keywords.some((kw) => text.includes(kw));
     });
-    const photoUrl =
-      matched[0]?.imageUrl || pickDistinctPhoto(allPhotos, tpl.keywords, idx);
+    const photoUrl = pickDistinctPhoto(allPhotos, tpl.keywords, usedActivityPhotoUrls);
     return {
       slug: tpl.slug,
       title: tpl.title,
@@ -962,7 +990,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       metricLabel: tpl.metricLabel,
       metricValue: tpl.metricValue,
       photoUrl,
-      galleryPhotos: matched.length > 0 ? matched : allPhotos.slice(0, 6),
+      galleryPhotos: matched,
     };
   });
 

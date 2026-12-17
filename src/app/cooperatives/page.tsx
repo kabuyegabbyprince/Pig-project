@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Building2, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
 import { getPublicWebsiteData } from "@/components/public/public-data";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 export const dynamic = "force-dynamic";
 
@@ -53,20 +54,13 @@ export default async function PublicCooperativesPage() {
                   className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-all hover:border-[#FF8A00]"
                 >
                   <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9]">
-                    {coop.photoUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={coop.photoUrl}
-                        alt={coop.name}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[#64748B]">
-                        <Building2 className="h-8 w-8" />
-                      </div>
-                    )}
+                    <SafePublicImage
+                      src={coop.photoUrl}
+                      alt={coop.name}
+                      loading="lazy"
+                      fallbackLabel={coop.name}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
                   </div>
 
                   <div className="flex flex-1 flex-col p-6">

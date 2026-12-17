@@ -140,8 +140,8 @@ export default function GalleryCollection({
                   {isBroken ? (
                     <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#F1F5F9] text-[#475569]">
                       <ImageIcon className="h-8 w-8" />
-                      <span className="text-xs font-medium text-[#475569]">
-                        Field photograph unavailable
+                      <span className="text-xs font-semibold text-[#334155]">
+                        Image is unavailable
                       </span>
                     </div>
                   ) : (
@@ -226,8 +226,8 @@ export default function GalleryCollection({
               {failedImages[selectedItem.id] ? (
                 <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-[#E2E8F0]">
                   <ImageIcon className="h-10 w-10" />
-                  <span className="text-xs font-medium">
-                    Field photograph unavailable
+                  <span className="text-xs font-semibold">
+                    Image is unavailable
                   </span>
                 </div>
               ) : (

@@ -872,6 +872,23 @@ html[data-theme="dark"] textarea:disabled {
   border-radius: 8px;
 }
 
+.ppr-selected-stage {
+  position: relative;
+  height: 440px;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0B1320;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.34);
+}
+
+@media (max-width: 900px) {
+  .ppr-selected-stage {
+    height: 320px;
+  }
+}
+
 .ppr-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

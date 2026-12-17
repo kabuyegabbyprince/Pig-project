@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { formatRwf } from "@/lib/format-rwf";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 export type StorefrontProduct = {
   id: string;
@@ -492,16 +493,15 @@ export function StorefrontClient({
                         }`}
                       >
                         <div>
-                          {product.imageUrl && (
-                            <div className="mb-3 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={product.imageUrl}
-                                alt={product.name}
-                                className="h-40 w-full object-cover"
-                              />
-                            </div>
-                          )}
+                          <div className="mb-3 h-40 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                            <SafePublicImage
+                              src={product.imageUrl}
+                              alt={product.name}
+                              fallbackLabel={product.name}
+                              className="h-full w-full object-cover"
+                              fallbackClassName="h-full w-full border-0 rounded-none"
+                            />
+                          </div>
 
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">

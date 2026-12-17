@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, MapPin, Search, Users, X } from "lucide-react";
+import { ArrowRight, MapPin, Search, X } from "lucide-react";
 import type {
   PublicCooperativeSummary,
   PublicFamilySummary,
   PublicLocationDistrict,
 } from "./public-data";
+import { SafePublicImage } from "./ImageUnavailableCard";
 
 type ResultScope = "all" | "cooperatives" | "beneficiaries";
 
@@ -255,20 +256,13 @@ export default function PublicSearchDiscovery({
               className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 transition-colors hover:border-[#FF8A00] hover:bg-white"
             >
               <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F1F5F9]">
-                {coop.photoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={coop.photoUrl}
-                    alt={coop.name}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#475569]">
-                    <Building2 className="h-5 w-5" />
-                  </div>
-                )}
+                <SafePublicImage
+                  src={coop.photoUrl}
+                  alt={coop.name}
+                  loading="lazy"
+                  compactFallback
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
               </div>
 
               <div className="min-w-0 flex-1">
@@ -294,20 +288,13 @@ export default function PublicSearchDiscovery({
               className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 transition-colors hover:border-[#FF8A00] hover:bg-white"
             >
               <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F1F5F9]">
-                {fam.photoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={fam.photoUrl}
-                    alt={fam.fullName}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#475569]">
-                    <Users className="h-5 w-5" />
-                  </div>
-                )}
+                <SafePublicImage
+                  src={fam.photoUrl}
+                  alt={fam.fullName}
+                  loading="lazy"
+                  compactFallback
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
               </div>
 
               <div className="min-w-0 flex-1">

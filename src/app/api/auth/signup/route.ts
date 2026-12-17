@@ -32,11 +32,13 @@ export async function POST(request: Request) {
       email?: string;
       phone?: string;
       password?: string;
+      signupIntent?: "DONATE" | "INVEST";
     };
 
     const name = String(body.name || "").trim();
     const rawContact = String(body.contact || body.email || body.phone || "").trim();
     const password = String(body.password || "");
+    const signupIntent = body.signupIntent === "INVEST" ? "INVEST" : "DONATE";
 
     if (name.length < 2) {
       return NextResponse.json(
@@ -120,7 +122,12 @@ export async function POST(request: Request) {
     }
 
     const { isFirstSuperAdminAvailable } = await getBootstrapStatus();
-    const assignedRole = isFirstSuperAdminAvailable ? Role.SUPER_ADMIN : Role.COOPERATIVE_MEMBER;
+    const assignedRole = isFirstSuperAdminAvailable
+      ? Role.SUPER_ADMIN
+      : signupIntent === "INVEST"
+      ? ("PARTNER" as Role)
+      : Role.COOPERATIVE_MEMBER;
+    const isApproved = isFirstSuperAdminAvailable || signupIntent === "DONATE";
     const hashedPassword = await bcrypt.hash(password, 10);
 
     let createdUser: {
@@ -139,7 +146,7 @@ export async function POST(request: Request) {
           phone,
           password: hashedPassword,
           role: assignedRole,
-          isActive: true,
+          isActive: isApproved,
           accessLevel: AccessLevel.ALL,
         },
         select: {

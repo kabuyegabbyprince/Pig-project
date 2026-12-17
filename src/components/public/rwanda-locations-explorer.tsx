@@ -16,6 +16,7 @@ import type {
   PublicFamilySummary,
   PublicLocationDistrict,
 } from "./public-data";
+import { SafePublicImage } from "./ImageUnavailableCard";
 
 // Approximate SVG coordinates inside viewBox="0 0 600 500" for Rwanda's 30 districts
 const RWANDA_DISTRICT_COORDS: Record<
@@ -622,12 +623,11 @@ export default function RwandaLocationsExplorer({
                           key={photo.id}
                           className="aspect-[4/3] overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F1F5F9]"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                          <SafePublicImage
                             src={photo.imageUrl}
                             alt={photo.title}
                             loading="lazy"
-                            referrerPolicy="no-referrer"
+                            fallbackLabel={photo.title}
                             className="h-full w-full object-cover"
                           />
                         </div>

@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { getPublishedGalleryItems, getPublishedGroundStories } from "@/lib/gallery";
+import {
+  getPublishedGalleryItems,
+  getPublishedGroundStories,
+  getStorageFieldPhotos,
+} from "@/lib/gallery";
 import {
   ECOMMERCE_PAYMENT_CODE_KEY,
   ECOMMERCE_PAYMENT_LABEL_KEY,
@@ -30,6 +34,7 @@ export interface PublicPortalPayload {
   teamMembers: PublicTeamMemberCard[];
   galleryItems: PublicGalleryCard[];
   stories: PublicGalleryCard[];
+  storagePhotos: PublicGalleryCard[];
   paymentInfo: PublicPaymentInfo;
   projectAreaSummaries: PublicProjectAreaSummary[];
 }
@@ -143,6 +148,7 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
     fetchedTeamMembers,
     fetchedGalleryItems,
     fetchedStories,
+    fetchedStoragePhotos,
     fetchedHeroContent,
     paymentSettingsRaw,
     coopProfileSettingsRaw,
@@ -319,6 +325,7 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
       .catch(() => []),
     getPublishedGalleryItems(16).catch(() => []),
     getPublishedGroundStories(6).catch(() => []),
+    getStorageFieldPhotos(24).catch(() => []),
     prisma.websiteContent
       .findFirst({ where: { page: "home", section: "hero" } })
       .catch(() => null),
@@ -596,10 +603,10 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
     return 0;
   });
 
-  // Build Cooperatives summaries purely from DB records
-  const coopGalleryPhotos = fetchedGalleryItems.map((g) => g.imageUrl);
+  // Build Cooperatives summaries purely from DB records without duplicating unrelated photos
+  const usedCoopPhotoUrls = new Set<string>();
 
-  const cooperatives: PublicCooperativeSummary[] = cooperativesRaw.map((coop, idx) => {
+  const cooperatives: PublicCooperativeSummary[] = cooperativesRaw.map((coop) => {
     const coopProfile = coopProfileById.get(coop.id);
     const members = usersRaw.filter(
       (u) => u.cooperativeId === coop.id && u.isActive
@@ -752,14 +759,18 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
     const memberCount = Math.max(members.length, linkedBens.length);
     const familiesSupported = linkedBens.length > 0 ? linkedBens.length : members.length;
 
-    // Prefer a gallery photo tagged with this cooperative name or cell if available
+    // Prefer a unique gallery photo explicitly tagged with this cooperative name or cell
     const matchedPhoto = fetchedGalleryItems.find((g) => {
+      if (usedCoopPhotoUrls.has(g.imageUrl)) return false;
       const hay = `${g.title} ${g.location ?? ""} ${g.description ?? ""}`.toLowerCase();
       return (
         hay.includes(coop.name.toLowerCase()) ||
         (cell && hay.includes(cell.toLowerCase()))
       );
     });
+    if (matchedPhoto) {
+      usedCoopPhotoUrls.add(matchedPhoto.imageUrl);
+    }
 
     const leaderName =
       firstNonEmpty(
@@ -807,7 +818,7 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
       pigsReturned,
       leaderName,
       coordinatorName,
-      photoUrl: matchedPhoto?.imageUrl ?? coopGalleryPhotos[idx] ?? null,
+      photoUrl: matchedPhoto?.imageUrl ?? null,
       meetingSchedule,
       executiveCommittee,
       distributions,
@@ -877,6 +888,14 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
       imageUrl: s.imageUrl,
       category: s.category ?? null,
       location: s.location ?? null,
+    })),
+    storagePhotos: fetchedStoragePhotos.map((p) => ({
+      id: p.id,
+      title: p.title,
+      description: p.description ?? null,
+      imageUrl: p.imageUrl,
+      category: p.category ?? null,
+      location: p.location ?? null,
     })),
     paymentInfo,
     projectAreaSummaries,

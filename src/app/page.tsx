@@ -18,6 +18,7 @@ export default async function PublicHomePage() {
       teamMembers={data.teamMembers}
       galleryItems={data.galleryItems}
       stories={data.stories}
+      storagePhotos={data.storagePhotos}
       paymentInfo={data.paymentInfo}
       projectAreaSummaries={data.projectAreaSummaries}
     />

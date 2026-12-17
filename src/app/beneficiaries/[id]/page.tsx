@@ -7,11 +7,11 @@ import {
   CheckCircle2,
   MapPin,
   ShieldCheck,
-  Users,
 } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
 import { getPublicWebsiteData } from "@/components/public/public-data";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -174,20 +174,12 @@ export default async function BeneficiaryDetailPage({
 
               <div className="lg:col-span-5 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]">
                 <div className="aspect-[4/3] w-full">
-                  {family.photoUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={family.photoUrl}
-                      alt={family.fullName}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#64748B]">
-                      <Users className="h-12 w-12" />
-                      <span className="text-xs text-[#64748B]">Program Household</span>
-                    </div>
-                  )}
+                  <SafePublicImage
+                    src={family.photoUrl}
+                    alt={family.fullName}
+                    fallbackLabel={family.fullName}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
               </div>
             </div>
@@ -330,11 +322,10 @@ export default async function BeneficiaryDetailPage({
                     className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white"
                   >
                     <div className="aspect-[4/3] bg-[#F1F5F9]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <SafePublicImage
                         src={photo.imageUrl}
                         alt={photo.title}
-                        referrerPolicy="no-referrer"
+                        fallbackLabel={photo.title}
                         className="h-full w-full object-cover"
                       />
                     </div>

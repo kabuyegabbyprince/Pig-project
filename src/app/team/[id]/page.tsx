@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Mail, Phone } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 export const dynamic = "force-dynamic";
 
@@ -85,24 +86,12 @@ export default async function TeamMemberDetailPage({
           <div className="grid gap-8 p-6 sm:p-8 md:grid-cols-[260px_1fr] lg:grid-cols-[300px_1fr] lg:p-10">
             <div>
               <div className="aspect-square w-full max-w-[280px] overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50">
-                {member.photoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={member.photoUrl}
-                    alt={member.fullName}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-orange-50 text-4xl font-bold text-[#101827]">
-                    {member.fullName
-                      .split(" ")
-                      .map((part) => part[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase() || "PT"}
-                  </div>
-                )}
+                <SafePublicImage
+                  src={member.photoUrl}
+                  alt={member.fullName}
+                  fallbackLabel={member.fullName}
+                  className="h-full w-full object-cover"
+                />
               </div>
             </div>
 

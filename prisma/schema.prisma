@@ -15,6 +15,7 @@ enum Role {
   COOPERATIVE_MEMBER
   VETERINARIAN
   FINANCE_OFFICER
+  PARTNER
 }
 
 enum AccessLevel {

@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
 import { getPublicWebsiteData } from "@/components/public/public-data";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 export const dynamic = "force-dynamic";
 
@@ -40,12 +41,11 @@ export default async function PublicActivitiesPage() {
                 className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-all hover:border-[#FF8A00]"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <SafePublicImage
                     src={activity.photoUrl}
                     alt={activity.title}
                     loading="lazy"
-                    referrerPolicy="no-referrer"
+                    fallbackLabel={activity.title}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>

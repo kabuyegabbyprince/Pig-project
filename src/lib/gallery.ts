@@ -197,3 +197,175 @@ export async function getPublishedGroundStories(limit?: number): Promise<Gallery
 
   return typeof limit === "number" ? resolved.slice(0, limit) : resolved;
 }
+
+export type StorageFieldPhoto = {
+  id: string;
+  title: string;
+  description: string | null;
+  imageUrl: string;
+  category: string | null;
+  location: string | null;
+};
+
+type SupabaseStorageObject = {
+  name?: string;
+  id?: string | null;
+  metadata?: {
+    eTag?: string;
+    mimetype?: string;
+  } | null;
+};
+
+function cleanEtag(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/^"+|"+$/g, "").trim().toLowerCase();
+  return cleaned || null;
+}
+
+function humanizeLocalImageLabel(fileName: string): string {
+  const stem = fileName.replace(/\.[^.]+$/, "");
+  if (/^DONE/i.test(stem)) {
+    return "Field livestock & cooperative activity";
+  }
+  return stem
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() || "Field documentation";
+}
+
+export async function getStorageFieldPhotos(limit = 24): Promise<StorageFieldPhoto[]> {
+  const { createHash } = await import("node:crypto");
+  const { readdir, readFile } = await import("node:fs/promises");
+
+  const results: StorageFieldPhoto[] = [];
+  const seenUrlKeys = new Set<string>();
+  const seenContentHashes = new Set<string>();
+
+  // 1. Include published DB gallery items first (authoritative metadata)
+  const publishedItems = await getPublishedGalleryItems().catch(() => [] as GalleryItem[]);
+  for (const item of publishedItems) {
+    const key = normalizeImageUrlKey(item.imageUrl);
+    if (seenUrlKeys.has(key)) continue;
+    seenUrlKeys.add(key);
+    results.push({
+      id: item.id,
+      title: item.title,
+      description: item.description ?? null,
+      imageUrl: item.imageUrl,
+      category: item.category ?? null,
+      location: item.location ?? null,
+    });
+  }
+
+  // 2. Fetch unique objects from Supabase Storage "gallery" bucket, deduplicated by eTag
+  const config = getSupabaseStorageConfig();
+  if (config) {
+    try {
+      const res = await fetch(`${config.url}/storage/v1/object/list/${GALLERY_BUCKET}`, {
+        method: "POST",
+        headers: {
+          apikey: config.key,
+          Authorization: `Bearer ${config.key}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ prefix: "", limit: 100 }),
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (res.ok) {
+        const objects = (await res.json()) as SupabaseStorageObject[];
+        // Map any already-included DB object path's eTag so duplicates in bucket are skipped
+        const etagByObjectName = new Map<string, string>();
+        for (const obj of objects) {
+          if (!obj.name) continue;
+          const etag = cleanEtag(obj.metadata?.eTag);
+          if (etag) etagByObjectName.set(obj.name, etag);
+        }
+
+        for (const existing of results) {
+          const objPath = extractBucketObjectPath(existing.imageUrl);
+          if (objPath && etagByObjectName.has(objPath)) {
+            seenContentHashes.add(etagByObjectName.get(objPath)!);
+          }
+        }
+
+        for (const obj of objects) {
+          const name = obj.name?.trim();
+          if (!name || name.endsWith("/")) continue;
+          if (obj.metadata?.mimetype && !obj.metadata.mimetype.startsWith("image/")) continue;
+
+          const etag = cleanEtag(obj.metadata?.eTag);
+          if (etag && seenContentHashes.has(etag)) continue;
+
+          const publicUrl = getBucketPublicUrl(config.url, name);
+          const urlKey = normalizeImageUrlKey(publicUrl);
+          if (seenUrlKeys.has(urlKey)) {
+            if (etag) seenContentHashes.add(etag);
+            continue;
+          }
+
+          seenUrlKeys.add(urlKey);
+          if (etag) seenContentHashes.add(etag);
+
+          results.push({
+            id: `storage-${obj.id || name}`,
+            title: "Field operations in Rwanda",
+            description: null,
+            imageUrl: publicUrl,
+            category: "Field Storage",
+            location: "Rwanda",
+          });
+        }
+      }
+    } catch {
+      // Continue cleanly to local /public/images fallback if storage listing fails
+    }
+  }
+
+  // 3. Scan /public/images and /public/pig-hero-real.jpg, deduplicated by MD5 content hash
+  const localDirs: Array<{ dir: string; prefix: string; specificFiles?: string[] }> = [
+    { dir: join(process.cwd(), "public", "images"), prefix: "/images" },
+    { dir: join(process.cwd(), "public"), prefix: "", specificFiles: ["pig-hero-real.jpg"] },
+  ];
+
+  for (const entry of localDirs) {
+    if (!existsSync(entry.dir)) continue;
+    try {
+      const files = entry.specificFiles ?? (await readdir(entry.dir)).sort();
+      for (const fileName of files) {
+        if (!/\.(jpg|jpeg|png|webp)$/i.test(fileName)) continue;
+        const fullPath = join(entry.dir, fileName);
+        if (!existsSync(fullPath)) continue;
+
+        const fileBuffer = await readFile(fullPath).catch(() => null);
+        if (!fileBuffer || fileBuffer.length === 0) continue;
+
+        const md5 = createHash("md5").update(fileBuffer).digest("hex").toLowerCase();
+        if (seenContentHashes.has(md5)) continue;
+
+        const publicPath = `${entry.prefix}/${fileName}`;
+        const urlKey = normalizeImageUrlKey(publicPath);
+        if (seenUrlKeys.has(urlKey)) {
+          seenContentHashes.add(md5);
+          continue;
+        }
+
+        seenUrlKeys.add(urlKey);
+        seenContentHashes.add(md5);
+
+        results.push({
+          id: `local-${md5.slice(0, 12)}`,
+          title: humanizeLocalImageLabel(fileName),
+          description: null,
+          imageUrl: publicPath,
+          category: "Field Photography",
+          location: "Gasabo District",
+        });
+      }
+    } catch {
+      // Ignore unreadable local folder
+    }
+  }
+
+  return results.slice(0, limit);
+}

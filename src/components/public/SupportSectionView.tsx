@@ -8,6 +8,7 @@ import type {
   PublicPaymentInfo,
   PublicStoreProductSummary,
 } from "@/lib/public-portal-types";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 interface SupportSectionViewProps {
   paymentInfo: PublicPaymentInfo;
@@ -223,22 +224,33 @@ export function SupportSectionView({
                   <Link
                     key={item.id}
                     href="/store"
-                    className="group rounded-2xl border border-[#E2E8F0] bg-white p-4 hover:border-[#F68211]/60 transition-all"
+                    className="group overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white hover:border-[#F68211]/60 transition-all"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[#B85600]">
-                        {item.category}
-                      </span>
-                      <span className="text-xs text-[#556172] tabular-nums">
-                        {item.stock} in stock
-                      </span>
+                    <div className="h-36 w-full overflow-hidden bg-[#F2F4F7]">
+                      <SafePublicImage
+                        src={item.imageUrl}
+                        alt={item.name}
+                        fallbackLabel={item.name}
+                        className="h-full w-full object-cover"
+                        fallbackClassName="h-full w-full border-0 rounded-none"
+                      />
                     </div>
-                    <p className="ppr-display text-lg text-[#101827] mt-1 group-hover:text-[#B85600] transition-colors">
-                      {item.name}
-                    </p>
-                    <p className="text-sm font-semibold text-[#101827] mt-2 tabular-nums">
-                      {Number(item.effectivePrice).toLocaleString()} RWF
-                    </p>
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-[#B85600]">
+                          {item.category}
+                        </span>
+                        <span className="text-xs text-[#556172] tabular-nums">
+                          {item.stock} in stock
+                        </span>
+                      </div>
+                      <p className="ppr-display text-lg text-[#101827] mt-1 group-hover:text-[#B85600] transition-colors">
+                        {item.name}
+                      </p>
+                      <p className="text-sm font-semibold text-[#101827] mt-2 tabular-nums">
+                        {Number(item.effectivePrice).toLocaleString()} RWF
+                      </p>
+                    </div>
                   </Link>
                 ))}
               </div>

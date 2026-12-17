@@ -17,6 +17,7 @@ import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
 import CooperativeBeneficiariesSection from "@/components/public/cooperative-beneficiaries-section";
 import { getPublicWebsiteData } from "@/components/public/public-data";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -428,19 +429,12 @@ export default async function CooperativeDetailPage({
               </div>
 
               <div className="lg:col-span-5 relative min-h-[260px] bg-[#F1F5F9]">
-                {coop.photoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={coop.photoUrl}
-                    alt={coop.name}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-[#64748B]">
-                    <Building2 className="h-12 w-12" />
-                  </div>
-                )}
+                <SafePublicImage
+                  src={coop.photoUrl}
+                  alt={coop.name}
+                  fallbackLabel={coop.name}
+                  className="h-full w-full object-cover"
+                />
               </div>
             </div>
           </section>
@@ -461,19 +455,12 @@ export default async function CooperativeDetailPage({
 
                 <div className="flex items-center gap-4">
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]">
-                    {leaderPhotoUrl ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={leaderPhotoUrl}
-                        alt={leaderFullName}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#101827] text-lg font-bold text-[#FF8A00]">
-                        {leaderFullName.charAt(0).toUpperCase()}
-                      </div>
-                    )}
+                    <SafePublicImage
+                      src={leaderPhotoUrl}
+                      alt={leaderFullName}
+                      compactFallback
+                      className="h-full w-full object-cover"
+                    />
                   </div>
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-[#101827] truncate">
@@ -730,11 +717,10 @@ export default async function CooperativeDetailPage({
                     className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white"
                   >
                     <div className="aspect-[4/3] bg-[#F1F5F9]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <SafePublicImage
                         src={photo.imageUrl}
                         alt={photo.title}
-                        referrerPolicy="no-referrer"
+                        fallbackLabel={photo.title}
                         className="h-full w-full object-cover"
                       />
                     </div>

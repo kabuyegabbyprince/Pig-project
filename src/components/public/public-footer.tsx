@@ -10,6 +10,12 @@ export default function PublicFooter() {
           separate admin dashboard.
         </span>
         <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+          <Link href="/partner" prefetch={false} className="hover:text-[#101827]">
+            Partner Portal
+          </Link>
+          <Link href="/donate" prefetch={false} className="hover:text-[#101827]">
+            Donate
+          </Link>
           <Link href="/gallery" prefetch={false} className="hover:text-[#101827]">
             Gallery
           </Link>

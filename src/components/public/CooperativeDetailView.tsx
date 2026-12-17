@@ -6,6 +6,7 @@ import type {
   PublicBeneficiarySummary,
   PublicCooperativeSummary,
 } from "@/lib/public-portal-types";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 const TABS = [
   "Overview",
@@ -93,28 +94,14 @@ export function CooperativeDetailView({
         {/* Cooperative Profile Header */}
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5">
-            <div className="relative h-64 sm:h-72 rounded-2xl overflow-hidden border border-[#E2E8F0] bg-[#101827]">
-              {cooperative.photoUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={cooperative.photoUrl}
-                  alt={cooperative.name}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full flex-col justify-between p-6 bg-gradient-to-br from-[#162338] to-[#0B1320] text-white">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-[#FE940D]">
-                    {cooperative.code || "Cooperative Profile"}
-                  </span>
-                  <div>
-                    <p className="ppr-display text-2xl">{cooperative.name}</p>
-                    {shortLocation && (
-                      <p className="text-xs text-slate-300 mt-1">{shortLocation}</p>
-                    )}
-                  </div>
-                </div>
-              )}
+            <div className="relative h-64 sm:h-72 rounded-2xl overflow-hidden border border-[#E2E8F0] bg-[#F2F4F7]">
+              <SafePublicImage
+                src={cooperative.photoUrl}
+                alt={cooperative.name}
+                fallbackLabel={shortLocation ? `${cooperative.name} · ${shortLocation}` : cooperative.name}
+                className="h-full w-full object-cover"
+                fallbackClassName="h-full w-full border-0 rounded-none"
+              />
             </div>
           </div>
 

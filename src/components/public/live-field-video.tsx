@@ -4,12 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  ImageIcon,
   Maximize2,
   Pause,
   Play,
   X,
 } from "lucide-react";
+import { ImageUnavailableCard } from "./ImageUnavailableCard";
 
 export type LiveVideoSlide = {
   imageUrl: string;
@@ -49,21 +49,14 @@ export default function LiveFieldVideo({
     getReducedMotionServerSnapshot
   );
 
-  const safeSlides: LiveVideoSlide[] =
-    slides.length > 0
-      ? slides
-      : [
-          {
-            imageUrl: "/pig-hero-real.jpg",
-            title: "Pig Project Rwanda Field Operations",
-            location: "Rwanda",
-          },
-          {
-            imageUrl: "/assets/aistudio/DONE1_60_b4ff970c.jpg",
-            title: "Cooperative Livestock Care",
-            location: "Rwanda",
-          },
-        ];
+  const safeSlides: LiveVideoSlide[] = [];
+  const seenUrls = new Set<string>();
+  for (const s of slides) {
+    const key = s.imageUrl.trim().split("?")[0].toLowerCase();
+    if (!key || seenUrls.has(key)) continue;
+    seenUrls.add(key);
+    safeSlides.push(s);
+  }
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
@@ -98,14 +91,16 @@ export default function LiveFieldVideo({
     return () => window.removeEventListener("keydown", onKey);
   }, [isFullscreen]);
 
-  const activeSlide = safeSlides[currentIndex] || safeSlides[0];
+  const activeSlide = safeSlides[currentIndex] || safeSlides[0] || null;
 
   const handlePrev = () => {
+    if (safeSlides.length <= 1) return;
     setProgress(0);
     setCurrentIndex((prev) => (prev - 1 + safeSlides.length) % safeSlides.length);
   };
 
   const handleNext = () => {
+    if (safeSlides.length <= 1) return;
     setProgress(0);
     setCurrentIndex((prev) => (prev + 1) % safeSlides.length);
   };
@@ -116,121 +111,133 @@ export default function LiveFieldVideo({
         tall ? "aspect-[16/9] w-full" : "aspect-[16/10] w-full"
       }`}
     >
-      {/* Moving Documentary Frame Stack */}
-      {safeSlides.map((slide, idx) => {
-        const isActive = idx === currentIndex;
-        const broken = Boolean(brokenImages[idx]);
-        return (
-          <div
-            key={`${slide.imageUrl}-${idx}`}
-            className={`absolute inset-0 transition-opacity duration-700 ${
-              isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
-            }`}
-          >
-            {broken ? (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#0B111D] text-[#E2E8F0]">
-                <ImageIcon className="h-10 w-10" />
-                <span className="text-xs font-medium">{slide.title}</span>
-              </div>
-            ) : (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={slide.imageUrl}
-                alt={slide.title}
-                referrerPolicy="no-referrer"
-                onError={() =>
-                  setBrokenImages((prev) => ({ ...prev, [idx]: true }))
-                }
-                className={`h-full w-full object-cover ${
-                  isActive && isPlaying ? "ppr-kenburns-active" : ""
-                }`}
-              />
-            )}
-          </div>
-        );
-      })}
-
-      {/* Balanced Contrast Scrim */}
-      <div
-        className="pointer-events-none absolute inset-0 z-20"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(16,24,39,0.42) 0%, rgba(16,24,39,0.06) 45%, rgba(16,24,39,0.88) 100%)",
-        }}
-      />
-
-      {/* Minimal Top Bar */}
-      <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 p-4">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-white/90 tabular-nums">
-          Field Reel &middot; {totalFamilies.toLocaleString()} Families &middot;{" "}
-          {totalPigsDistributed.toLocaleString()} Pigs
-        </span>
-
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-[#FF8A00] tabular-nums">
-            {String(currentIndex + 1).padStart(2, "0")} /{" "}
-            {String(safeSlides.length).padStart(2, "0")}
-          </span>
-          {!tall && (
-            <button
-              type="button"
-              onClick={() => setIsFullscreen(true)}
-              aria-label="Expand video viewer"
-              className="flex h-7 w-7 items-center justify-center rounded-md bg-black/35 text-white hover:bg-black/60 transition-colors cursor-pointer"
+      {safeSlides.length === 0 ? (
+        <ImageUnavailableCard
+          variant="dark"
+          className="h-full w-full border-0 rounded-none"
+          label="Field storage reel"
+        />
+      ) : (
+        safeSlides.map((slide, idx) => {
+          const isActive = idx === currentIndex;
+          const broken = Boolean(brokenImages[idx]);
+          return (
+            <div
+              key={`${slide.imageUrl}-${idx}`}
+              className={`absolute inset-0 transition-opacity duration-700 ${
+                isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+              }`}
             >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Bottom Caption + Clean Scrubber + Minimal Controls */}
-      <div className="absolute inset-x-0 bottom-0 z-30 p-4 sm:p-5 space-y-3">
-        <div className="flex items-end justify-between gap-4">
-          <div className="min-w-0">
-            <div className="text-xs font-semibold text-[#FF8A00]">
-              {activeSlide.location || "Rwanda"}
+              {broken ? (
+                <ImageUnavailableCard
+                  variant="dark"
+                  className="h-full w-full border-0 rounded-none"
+                  label={slide.title}
+                />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={slide.imageUrl}
+                  alt={slide.title}
+                  referrerPolicy="no-referrer"
+                  onError={() =>
+                    setBrokenImages((prev) => ({ ...prev, [idx]: true }))
+                  }
+                  className={`h-full w-full object-cover ${
+                    isActive && isPlaying ? "ppr-kenburns-active" : ""
+                  }`}
+                />
+              )}
             </div>
-            <h3 className="mt-0.5 text-sm sm:text-base font-semibold text-white truncate">
-              {activeSlide.title}
-            </h3>
-          </div>
+          );
+        })
+      )}
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Previous scene"
-              className="flex h-8 w-8 items-center justify-center rounded-md bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setUserPaused((p) => !p)}
-              aria-label={isPlaying ? "Pause field video" : "Play field video"}
-              className="flex h-8 w-8 items-center justify-center rounded-md bg-[#FF8A00] text-[#101827] hover:bg-[#E67600] transition-colors cursor-pointer"
-            >
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            </button>
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Next scene"
-              className="flex h-8 w-8 items-center justify-center rounded-md bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+      {safeSlides.length > 0 && activeSlide && (
+        <>
+          {/* Balanced Contrast Scrim */}
           <div
-            className="h-full rounded-full bg-[#FF8A00] transition-all duration-100"
-            style={{ width: `${isPlaying ? progress : 100}%` }}
+            className="pointer-events-none absolute inset-0 z-20"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(16,24,39,0.42) 0%, rgba(16,24,39,0.06) 45%, rgba(16,24,39,0.88) 100%)",
+            }}
           />
-        </div>
-      </div>
+
+          {/* Minimal Top Bar */}
+          <div className="absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 p-4">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-white/90 tabular-nums">
+              Field Reel &middot; {totalFamilies.toLocaleString()} Families &middot;{" "}
+              {totalPigsDistributed.toLocaleString()} Pigs
+            </span>
+
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold text-[#FF8A00] tabular-nums">
+                {String(currentIndex + 1).padStart(2, "0")} /{" "}
+                {String(safeSlides.length).padStart(2, "0")}
+              </span>
+              {!tall && (
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(true)}
+                  aria-label="Expand video viewer"
+                  className="flex h-7 w-7 items-center justify-center rounded-md bg-black/35 text-white hover:bg-black/60 transition-colors cursor-pointer"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Bottom Caption + Clean Scrubber + Minimal Controls */}
+          <div className="absolute inset-x-0 bottom-0 z-30 p-4 sm:p-5 space-y-3">
+            <div className="flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#FF8A00]">
+                  {activeSlide.location || "Rwanda"}
+                </div>
+                <h3 className="mt-0.5 text-sm sm:text-base font-semibold text-white truncate">
+                  {activeSlide.title}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  aria-label="Previous scene"
+                  className="flex h-8 w-8 items-center justify-center rounded-md bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUserPaused((p) => !p)}
+                  aria-label={isPlaying ? "Pause field video" : "Play field video"}
+                  className="flex h-8 w-8 items-center justify-center rounded-md bg-[#FF8A00] text-[#101827] hover:bg-[#E67600] transition-colors cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  aria-label="Next scene"
+                  className="flex h-8 w-8 items-center justify-center rounded-md bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-[#FF8A00] transition-all duration-100"
+                style={{ width: `${isPlaying ? progress : 100}%` }}
+              />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 

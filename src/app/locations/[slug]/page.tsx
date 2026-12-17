@@ -12,6 +12,7 @@ import {
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
 import { getPublicWebsiteData } from "@/components/public/public-data";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 export const dynamic = "force-dynamic";
 
@@ -268,11 +269,10 @@ export default async function LocationDetailPage({
                     className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white"
                   >
                     <div className="aspect-[4/3] bg-[#F1F5F9]">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <SafePublicImage
                         src={photo.imageUrl}
                         alt={photo.title}
-                        referrerPolicy="no-referrer"
+                        fallbackLabel={photo.title}
                         className="h-full w-full object-cover"
                       />
                     </div>

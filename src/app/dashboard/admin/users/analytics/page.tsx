@@ -42,6 +42,7 @@ export default async function UserAnalyticsPage() {
     COOPERATIVE_MEMBER: 0,
     VETERINARIAN: 0,
     FINANCE_OFFICER: 0,
+    PARTNER: 0,
   };
 
   for (const user of users) {

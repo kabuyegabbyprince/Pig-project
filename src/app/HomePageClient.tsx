@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ChevronLeft,
   ChevronRight,
   Menu,
   ShieldCheck,
@@ -22,6 +23,10 @@ import type {
   PublicTeamMemberCard,
 } from "@/lib/public-portal-types";
 import { CooperativeDetailView } from "@/components/public/CooperativeDetailView";
+import {
+  ImageUnavailableCard,
+  SafePublicImage,
+} from "@/components/public/ImageUnavailableCard";
 import { RwandaImpactExplorer } from "@/components/public/RwandaImpactExplorer";
 import { SupportSectionView } from "@/components/public/SupportSectionView";
 
@@ -45,15 +50,20 @@ interface HomePageClientProps {
   teamMembers: PublicTeamMemberCard[];
   galleryItems: PublicGalleryCard[];
   stories?: PublicGalleryCard[];
+  storagePhotos?: PublicGalleryCard[];
   paymentInfo: PublicPaymentInfo;
   projectAreaSummaries?: PublicProjectAreaSummary[];
 }
 
-type MarqueeFrame = {
-  id: string;
-  label: string;
-  imageUrl: string;
-};
+function normalizeImageKey(url: string): string {
+  const trimmed = url.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return `${parsed.origin}${decodeURIComponent(parsed.pathname)}`.toLowerCase();
+  } catch {
+    return decodeURIComponent(trimmed).toLowerCase();
+  }
+}
 
 function joinLocationParts(...parts: Array<string | null | undefined>): string {
   return parts
@@ -82,6 +92,10 @@ export function HomePageClient(initialProps: HomePageClientProps) {
   const stories = useMemo(
     () => liveOverride?.stories ?? initialProps.stories ?? [],
     [liveOverride?.stories, initialProps.stories]
+  );
+  const storagePhotos = useMemo(
+    () => liveOverride?.storagePhotos ?? initialProps.storagePhotos ?? [],
+    [liveOverride?.storagePhotos, initialProps.storagePhotos]
   );
   const paymentInfo = liveOverride?.paymentInfo ?? initialProps.paymentInfo;
   const projectAreaSummaries = useMemo(
@@ -114,13 +128,10 @@ export function HomePageClient(initialProps: HomePageClientProps) {
   }, [refreshLiveOverview]);
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const mqRef = useRef<HTMLDivElement | null>(null);
-  const mqTrackRef = useRef<HTMLDivElement | null>(null);
-  const mqPosRef = useRef(0);
-  const mqHoverRef = useRef(false);
-  const mqTouchRef = useRef(false);
-  const mqWheelPausedRef = useRef(false);
-  const mqResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [scrollStep, setScrollStep] = useState(0);
+  const [manualPhotoOffset, setManualPhotoOffset] = useState(0);
+  const [failedHeroUrls, setFailedHeroUrls] = useState<Record<string, boolean>>({});
+  const wheelThrottleRef = useRef<number>(0);
 
   // Interactive client router state (hash-synced)
   const [activeView, setActiveView] = useState<PageView>("home");
@@ -252,107 +263,77 @@ export function HomePageClient(initialProps: HomePageClientProps) {
     return () => window.removeEventListener("hashchange", syncFromLocation);
   }, []);
 
-  const realHeroPhotos = useMemo<MarqueeFrame[]>(() => {
-    const frames: MarqueeFrame[] = [];
+  const heroStorageImages = useMemo<PublicGalleryCard[]>(() => {
+    const unique: PublicGalleryCard[] = [];
     const seen = new Set<string>();
 
+    const addUnique = (card: PublicGalleryCard) => {
+      const url = card.imageUrl?.trim();
+      if (!url) return;
+      const key = normalizeImageKey(url);
+      if (seen.has(key)) return;
+      seen.add(key);
+      unique.push({ ...card, imageUrl: url });
+    };
+
+    for (const photo of storagePhotos) {
+      addUnique(photo);
+    }
+    for (const item of galleryItems) {
+      addUnique(item);
+    }
     if (heroData.imageUrl?.trim()) {
-      const url = heroData.imageUrl.trim();
-      seen.add(url);
-      frames.push({
+      addUnique({
         id: "hero-primary",
-        label: heroData.imageAlt || "Pig Project Rwanda",
-        imageUrl: url,
+        title: heroData.imageAlt || "Pig Project Rwanda field operations",
+        description: null,
+        imageUrl: heroData.imageUrl.trim(),
+        category: "Featured",
+        location: "Rwanda",
       });
     }
 
-    for (const item of galleryItems) {
-      const url = item.imageUrl?.trim();
-      if (url && !seen.has(url)) {
-        seen.add(url);
-        frames.push({
-          id: item.id,
-          label: item.title || item.location || "Field activity",
-          imageUrl: url,
-        });
-      }
-      if (frames.length >= 6) break;
-    }
+    return unique;
+  }, [galleryItems, heroData.imageAlt, heroData.imageUrl, storagePhotos]);
 
-    for (const story of stories) {
-      const url = story.imageUrl?.trim();
-      if (url && !seen.has(url)) {
-        seen.add(url);
-        frames.push({
-          id: `story-${story.id}`,
-          label: story.title || story.location || "Community story",
-          imageUrl: url,
-        });
-      }
-      if (frames.length >= 6) break;
-    }
+  const availableHeroImages = useMemo(
+    () => heroStorageImages.filter((item) => !failedHeroUrls[item.imageUrl]),
+    [heroStorageImages, failedHeroUrls]
+  );
 
-    return frames;
-  }, [galleryItems, heroData.imageAlt, heroData.imageUrl, stories]);
+  const activeHeroPhotoIndex =
+    availableHeroImages.length > 0
+      ? ((scrollStep + manualPhotoOffset) % availableHeroImages.length +
+          availableHeroImages.length) %
+        availableHeroImages.length
+      : 0;
 
-  const marqueeLoopFrames = useMemo<MarqueeFrame[]>(() => {
-    if (realHeroPhotos.length === 0) return [];
-    const expanded: MarqueeFrame[] = [];
-    while (expanded.length < 4) {
-      for (const frame of realHeroPhotos) {
-        expanded.push(frame);
-        if (expanded.length >= 6) break;
-      }
-    }
-    if (expanded.length % 2 === 1) {
-      expanded.push(realHeroPhotos[0]);
-    }
-    return expanded;
-  }, [realHeroPhotos]);
+  const activeHeroPhoto = availableHeroImages[activeHeroPhotoIndex] ?? null;
 
   useEffect(() => {
-    if (activeView !== "home" || marqueeLoopFrames.length === 0) return;
+    if (activeView !== "home" || availableHeroImages.length <= 1) return;
 
-    mqHoverRef.current = false;
-    mqTouchRef.current = false;
-    mqWheelPausedRef.current = false;
-    mqPosRef.current = mqRef.current?.scrollTop ?? 0;
-
-    let rafId = 0;
-    let lastTs = performance.now();
-
-    const step = (now: number) => {
-      const dt = Math.min(64, Math.max(0, now - lastTs));
-      lastTs = now;
-
-      const el = mqRef.current;
-      if (el) {
-        const halfHeight = (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
-        if (
-          halfHeight > 0 &&
-          !mqHoverRef.current &&
-          !mqTouchRef.current &&
-          !mqWheelPausedRef.current
-        ) {
-          mqPosRef.current += (dt / 1000) * 46;
-          if (mqPosRef.current >= halfHeight) {
-            mqPosRef.current -= halfHeight;
-          }
-          el.scrollTop = mqPosRef.current;
-        }
-      }
-
-      rafId = window.requestAnimationFrame(step);
+    const handleScroll = () => {
+      const nextStep = Math.floor(Math.max(0, window.scrollY) / 65);
+      setScrollStep((prev) => (prev === nextStep ? prev : nextStep));
     };
 
-    rafId = window.requestAnimationFrame(step);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      if (mqResumeTimerRef.current) {
-        clearTimeout(mqResumeTimerRef.current);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [activeView, availableHeroImages.length]);
+
+  useEffect(() => {
+    if (activeView !== "home" || availableHeroImages.length <= 1) return;
+    for (const offset of [1, 2]) {
+      const target =
+        availableHeroImages[(activeHeroPhotoIndex + offset) % availableHeroImages.length];
+      if (target?.imageUrl) {
+        const preloader = new window.Image();
+        preloader.src = target.imageUrl;
       }
-    };
-  }, [activeView, marqueeLoopFrames.length]);
+    }
+  }, [activeHeroPhotoIndex, activeView, availableHeroImages]);
 
   const districtOptions = useMemo(() => {
     return Array.from(new Set(cooperatives.map((c) => c.district).filter(Boolean))).sort();
@@ -403,20 +384,28 @@ export function HomePageClient(initialProps: HomePageClientProps) {
   );
 
   const displayedStories = useMemo(() => {
-    if (stories.length > 0) return stories.slice(0, 4);
-    return galleryItems.slice(0, 4);
-  }, [stories, galleryItems]);
-
-  const partnerMarqueeHalf = useMemo(() => {
-    if (teamMembers.length === 0) return [];
-    const repeatCount = Math.max(1, Math.ceil(6 / teamMembers.length));
-    const list: { key: string; partner: PublicTeamMemberCard }[] = [];
-    for (let copy = 0; copy < repeatCount; copy++) {
-      for (const partner of teamMembers) {
-        list.push({ key: `copy-${copy}-${partner.id}`, partner });
-      }
+    const seenIds = new Set<string>();
+    const seenUrls = new Set<string>();
+    const unique: PublicGalleryCard[] = [];
+    for (const story of stories) {
+      if (seenIds.has(story.id)) continue;
+      const urlKey = story.imageUrl?.trim() ? normalizeImageKey(story.imageUrl) : "";
+      if (urlKey && seenUrls.has(urlKey)) continue;
+      seenIds.add(story.id);
+      if (urlKey) seenUrls.add(urlKey);
+      unique.push(story);
+      if (unique.length >= 4) break;
     }
-    return list;
+    return unique;
+  }, [stories]);
+
+  const uniqueTeamMembers = useMemo(() => {
+    const seen = new Set<string>();
+    return teamMembers.filter((partner) => {
+      if (seen.has(partner.id)) return false;
+      seen.add(partner.id);
+      return true;
+    });
   }, [teamMembers]);
 
   const navItems: Array<{ label: string; view: PageView; hash: string }> = [
@@ -436,20 +425,14 @@ export function HomePageClient(initialProps: HomePageClientProps) {
         className="ppr-card ppr-card-click flex flex-col justify-between"
       >
         <div>
-          <div className="ppr-ph relative overflow-hidden p-0">
-            {coop.photoUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={coop.photoUrl}
-                alt={coop.name}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full w-full items-end p-3 text-xs font-medium text-[#FE940D]">
-                {loc || coop.cell || coop.code || coop.name}
-              </div>
-            )}
+          <div className="ppr-ph relative overflow-hidden !p-0 !bg-[#F2F4F7]">
+            <SafePublicImage
+              src={coop.photoUrl}
+              alt={coop.name}
+              fallbackLabel={coop.name}
+              className="h-full w-full object-cover"
+              fallbackClassName="h-full w-full border-0 rounded-none"
+            />
           </div>
           <div className="ppr-b">
             <h3 className="ppr-display">{coop.name}</h3>
@@ -501,27 +484,17 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
-            {navItems.map((item) => {
-              const isActive =
-                activeView === item.view ||
-                (item.view === "cooperatives" && activeView === "coop") ||
-                (item.view === "beneficiaries" && activeView === "ben");
-              return (
-                <button
-                  key={item.hash}
-                  type="button"
-                  onClick={() => navigateToHash(item.hash)}
-                  className={`text-[15px] whitespace-nowrap cursor-pointer transition-colors ${
-                    isActive
-                      ? "font-semibold text-[#101827] border-b-2 border-[#F68211] py-1"
-                      : "text-[#556172] hover:text-[#101827] py-1 border-b-2 border-transparent"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
+          <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
+            {navItems.map((item) => (
+              <button
+                key={item.hash}
+                type="button"
+                onClick={() => navigateToHash(item.hash)}
+                className="text-[15px] text-[#556172] hover:text-[#101827] whitespace-nowrap cursor-pointer transition-colors py-1"
+              >
+                {item.label}
+              </button>
+            ))}
             <Link
               href="/gallery"
               prefetch={false}
@@ -530,16 +503,16 @@ export function HomePageClient(initialProps: HomePageClientProps) {
               Gallery
             </Link>
             <Link
-              href="/team"
+              href="/partner"
               prefetch={false}
-              className="text-[15px] text-[#556172] hover:text-[#101827] whitespace-nowrap"
+              className="text-[14px] font-semibold text-[#101827] bg-[#FF8A00] hover:bg-[#E67600] px-3.5 py-1.5 rounded-lg shadow-xs transition-colors whitespace-nowrap"
             >
-              Partners
+              Partner Portal
             </Link>
             <Link
               href="/login"
               prefetch={false}
-              className="text-[14px] text-[#556172] hover:text-[#101827] whitespace-nowrap"
+              className="text-[14px] font-semibold text-[#101827] bg-[#FF8A00] hover:bg-[#E67600] px-3.5 py-1.5 rounded-lg shadow-xs transition-colors whitespace-nowrap"
             >
               Staff Login
             </Link>
@@ -613,161 +586,148 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             HOME VIEW (Exact Design Preview Structure)
             ══════════════════════════════════════════════ */}
         {activeView === "home" && (
-          <div>
+          <>
             {/* Hero */}
-            <div className="ppr-hero">
-              <div className="ppr-w ppr-hg">
-                <div>
-                  <span className="ppr-pill">
-                    <i />
-                    Our mission
-                  </span>
-                  <h1 className="ppr-display text-balance">{heroData.title}</h1>
-                  <p className="ppr-hero-p1">{heroData.description}</p>
-                  <p className="ppr-hero-p2">
-                    We give one family one pig. The family raises it and returns two, and
-                    those pigs go to two new families. Every gift keeps the cycle going.
-                  </p>
+            <section className="ppr-hero">
+              <div className="ppr-w">
+                <div className="ppr-hg">
+                  <div>
+                    <span className="ppr-pill">
+                      <i />
+                      Our mission
+                    </span>
+                    <h1 className="ppr-display text-balance">{heroData.title}</h1>
+                    <p className="ppr-hero-p1">{heroData.description}</p>
+                    <p className="ppr-hero-p2">
+                      We give one family one pig. The family raises it and returns two, and
+                      those pigs go to two new families. Every gift keeps the cycle going.
+                    </p>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => navigateToHash("donate")}
-                      className="ppr-btn ppr-btn-wh"
-                    >
-                      Donate Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigateToHash("partner")}
-                      className="ppr-btn ppr-btn-gd"
-                    >
-                      Partner With Us
-                    </button>
-                  </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => navigateToHash("donate")}
+                        className="ppr-btn ppr-btn-wh"
+                      >
+                        Donate Now
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToHash("partner")}
+                        className="ppr-btn ppr-btn-gd"
+                      >
+                        Partner With Us
+                      </button>
+                    </div>
 
-                  <div className="ppr-hl">
-                    <button
-                      type="button"
-                      onClick={() => navigateToHash("impact")}
-                    >
-                      Discover our impact &rarr;
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigateToHash("cooperatives")}
-                    >
-                      Explore cooperatives &rarr;
-                    </button>
-                    {heroData.primaryButtonLink !== "#impact" &&
-                      heroData.primaryButtonLink !== "#cooperatives" &&
-                      heroData.primaryButtonLink !== "#donate" && (
-                        <button
-                          type="button"
-                          onClick={() => handleActionHref(heroData.primaryButtonLink)}
-                        >
-                          {heroData.primaryButtonText} &rarr;
-                        </button>
-                      )}
-                  </div>
-                </div>
-
-                {/* Right Tilted Auto-Moving & Scrollable Real Photography Marquee */}
-                {marqueeLoopFrames.length > 0 && (
-                  <div
-                    ref={mqRef}
-                    className="ppr-mq"
-                    onMouseEnter={() => {
-                      mqHoverRef.current = true;
-                    }}
-                    onMouseLeave={() => {
-                      mqHoverRef.current = false;
-                    }}
-                    onTouchStart={() => {
-                      const el = mqRef.current;
-                      if (el) {
-                        const half =
-                          (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
-                        if (half > 0 && el.scrollTop <= 2) {
-                          el.scrollTop += half;
-                          mqPosRef.current = el.scrollTop;
-                        }
-                      }
-                      mqTouchRef.current = true;
-                      if (mqResumeTimerRef.current) {
-                        clearTimeout(mqResumeTimerRef.current);
-                      }
-                    }}
-                    onTouchEnd={() => {
-                      if (mqResumeTimerRef.current) {
-                        clearTimeout(mqResumeTimerRef.current);
-                      }
-                      mqResumeTimerRef.current = setTimeout(() => {
-                        mqTouchRef.current = false;
-                      }, 900);
-                    }}
-                    onTouchCancel={() => {
-                      mqTouchRef.current = false;
-                    }}
-                    onWheel={(e) => {
-                      const el = mqRef.current;
-                      if (el) {
-                        const half =
-                          (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
-                        if (half > 0 && e.deltaY < 0 && el.scrollTop <= 2) {
-                          el.scrollTop += half;
-                          mqPosRef.current = el.scrollTop;
-                        }
-                      }
-                      mqWheelPausedRef.current = true;
-                      if (mqResumeTimerRef.current) {
-                        clearTimeout(mqResumeTimerRef.current);
-                      }
-                      mqResumeTimerRef.current = setTimeout(() => {
-                        mqWheelPausedRef.current = false;
-                      }, 900);
-                    }}
-                    onScroll={() => {
-                      const el = mqRef.current;
-                      if (!el) return;
-                      if (
-                        mqHoverRef.current ||
-                        mqTouchRef.current ||
-                        mqWheelPausedRef.current
-                      ) {
-                        const half =
-                          (mqTrackRef.current?.offsetHeight ?? el.scrollHeight) / 2;
-                        if (half > 0 && el.scrollTop >= half) {
-                          el.scrollTop -= half;
-                        }
-                        mqPosRef.current = el.scrollTop;
-                      }
-                    }}
-                  >
-                    <div ref={mqTrackRef} className="ppr-mq-track">
-                      {[0, 1].map((dupIdx) =>
-                        marqueeLoopFrames.map((frame, idx) => (
-                          <div
-                            key={`${dupIdx}-${frame.id}-${idx}`}
-                            aria-hidden={dupIdx === 1 ? true : undefined}
-                            className={`ppr-pf ${idx % 2 === 0 ? "ppr-pf-1" : "ppr-pf-2"}`}
+                    <div className="ppr-hl">
+                      <button
+                        type="button"
+                        onClick={() => navigateToHash("impact")}
+                      >
+                        Discover our impact &rarr;
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToHash("cooperatives")}
+                      >
+                        Explore cooperatives &rarr;
+                      </button>
+                      {heroData.primaryButtonLink !== "#impact" &&
+                        heroData.primaryButtonLink !== "#cooperatives" &&
+                        heroData.primaryButtonLink !== "#donate" && (
+                          <button
+                            type="button"
+                            onClick={() => handleActionHref(heroData.primaryButtonLink)}
                           >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={frame.imageUrl}
-                              alt={frame.label}
-                              referrerPolicy="no-referrer"
-                              className="absolute inset-0 h-full w-full object-cover"
-                            />
-                            <span className="ppr-pf-cap">{frame.label}</span>
-                          </div>
-                        ))
+                            {heroData.primaryButtonText} &rarr;
+                          </button>
+                        )}
+                    </div>
+                  </div>
+
+                  {/* Right Selected Image — replaces smoothly from storage on scroll */}
+                  <div>
+                    <div
+                      className="ppr-selected-stage group"
+                      onWheel={(e) => {
+                        if (availableHeroImages.length <= 1) return;
+                        const now = Date.now();
+                        if (now - wheelThrottleRef.current < 220) return;
+                        wheelThrottleRef.current = now;
+                        if (e.deltaY > 0) {
+                          setManualPhotoOffset((prev) => prev + 1);
+                        } else if (e.deltaY < 0) {
+                          setManualPhotoOffset((prev) => prev - 1);
+                        }
+                      }}
+                    >
+                      {activeHeroPhoto ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          key={activeHeroPhoto.imageUrl}
+                          src={activeHeroPhoto.imageUrl}
+                          alt={activeHeroPhoto.title || heroData.imageAlt}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedHeroUrls((prev) => ({
+                              ...prev,
+                              [activeHeroPhoto.imageUrl]: true,
+                            }))
+                          }
+                          className="h-full w-full object-cover transition-opacity duration-300"
+                        />
+                      ) : (
+                        <ImageUnavailableCard
+                          variant="dark"
+                          className="h-full w-full border-0 rounded-none"
+                          label="Field storage photograph"
+                        />
+                      )}
+
+                      {activeHeroPhoto && (
+                        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1320]/90 via-[#0B1320]/45 to-transparent" />
+                      )}
+
+                      {activeHeroPhoto && (
+                        <span className="absolute inset-x-3.5 bottom-3.5 z-10 flex items-center justify-between gap-3">
+                          <span className="min-w-0 truncate rounded-lg bg-[#0B1320]/80 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs border border-white/10">
+                            {activeHeroPhoto.title}
+                            {activeHeroPhoto.location
+                              ? ` · ${activeHeroPhoto.location}`
+                              : ""}
+                          </span>
+
+                          {availableHeroImages.length > 1 && (
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              <button
+                                type="button"
+                                aria-label="Previous storage photograph"
+                                onClick={() => setManualPhotoOffset((prev) => prev - 1)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1320]/80 text-white border border-white/15 hover:border-[#F68211] transition-colors cursor-pointer"
+                              >
+                                <ChevronLeft className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="rounded-lg bg-[#0B1320]/80 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#FE940D] border border-white/10">
+                                {activeHeroPhotoIndex + 1} / {availableHeroImages.length}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label="Next storage photograph"
+                                onClick={() => setManualPhotoOffset((prev) => prev + 1)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1320]/80 text-white border border-white/15 hover:border-[#F68211] transition-colors cursor-pointer"
+                              >
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </button>
+                            </span>
+                          )}
+                        </span>
                       )}
                     </div>
                   </div>
-                )}
+                </div>
               </div>
-            </div>
+            </section>
 
             {/* Overlapping 4-Column Stat Strip */}
             <div className="ppr-w">
@@ -878,19 +838,19 @@ export function HomePageClient(initialProps: HomePageClientProps) {
 
                 {displayedStories.length === 0 ? (
                   <div className="ppr-card p-8 text-center text-sm text-[#556172]">
-                    Our stories are being updated. Please check back soon.
+                    Beneficiary stories will appear here as verified interviews are published.
                   </div>
                 ) : (
                   <div className="ppr-story">
                     {displayedStories.map((story) => (
                       <div key={story.id} className="ppr-card">
-                        <div className="ppr-ph relative overflow-hidden p-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
+                        <div className="ppr-ph relative overflow-hidden !p-0 !bg-[#F2F4F7]">
+                          <SafePublicImage
                             src={story.imageUrl}
                             alt={story.title}
-                            referrerPolicy="no-referrer"
+                            fallbackLabel={story.title}
                             className="h-full w-full object-cover"
+                            fallbackClassName="h-full w-full border-0 rounded-none"
                           />
                         </div>
                         <div className="ppr-b flex flex-col justify-center">
@@ -911,24 +871,24 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             {/* CTA Banner */}
             <section className="ppr-w pb-[72px]">
               <div className="ppr-cta">
-                <h2 className="ppr-display">Help the cycle continue</h2>
+                <h2 className="ppr-display">Expand the revolving fund</h2>
                 <p className="mx-auto my-3 max-w-[480px] text-slate-200">
-                  Partner with us to place more pigs with more families.
+                  Every pig placed strengthens household income and feeds neighbouring families across rural Rwanda.
                 </p>
                 <div className="mt-6">
                   <button
                     type="button"
-                    onClick={() => navigateToHash("partner")}
+                    onClick={() => navigateToHash("impact")}
                     className="ppr-btn ppr-btn-gd"
                   >
-                    Partner With Us
+                    See Where We Work
                   </button>
                 </div>
               </div>
             </section>
 
-            {/* Partners Behind the Project (Existing DB TeamMember rows) */}
-            {teamMembers.length > 0 && (
+            {/* Partners Behind the Project (Existing DB TeamMember rows, rendered once without replication) */}
+            {uniqueTeamMembers.length > 0 && (
               <section className="ppr-section ppr-soft border-t border-[#E2E8F0]">
                 <div className="ppr-w">
                   <div className="ppr-head">
@@ -946,46 +906,34 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                     </Link>
                   </div>
 
-                  <div className="partners-marquee-viewport">
-                    <div className="partners-marquee-track">
-                      {[0, 1].map((loopIndex) =>
-                        partnerMarqueeHalf.map(({ key, partner }) => (
-                          <Link
-                            key={`loop-${loopIndex}-${key}`}
-                            href={`/team/${partner.id}`}
-                            prefetch={false}
-                            aria-hidden={loopIndex === 1 ? true : undefined}
-                            tabIndex={loopIndex === 1 ? -1 : undefined}
-                            className="ppr-card w-[220px] sm:w-[245px] shrink-0 p-3.5 hover:border-[#F68211]/60"
-                          >
-                            <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F2F4F7]">
-                              {partner.photoUrl ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                  src={partner.photoUrl}
-                                  alt={partner.fullName}
-                                  referrerPolicy="no-referrer"
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : (
-                                <div className="flex h-full items-center justify-center bg-[#101827] text-lg font-bold text-[#FE940D]">
-                                  {partner.fullName.slice(0, 2).toUpperCase()}
-                                </div>
-                              )}
-                            </div>
-                            <h3 className="mt-3 truncate text-sm font-bold text-[#101827]">
-                              {partner.fullName}
-                            </h3>
-                            <p className="truncate text-xs text-[#556172]">{partner.role}</p>
-                          </Link>
-                        ))
-                      )}
-                    </div>
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    {uniqueTeamMembers.map((partner) => (
+                      <Link
+                        key={partner.id}
+                        href={`/team/${partner.id}`}
+                        prefetch={false}
+                        className="ppr-card p-3.5 hover:border-[#F68211]/60"
+                      >
+                        <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F2F4F7]">
+                          <SafePublicImage
+                            src={partner.photoUrl}
+                            alt={partner.fullName}
+                            fallbackLabel={partner.fullName}
+                            className="h-full w-full object-cover"
+                            fallbackClassName="h-full w-full border-0 rounded-none"
+                          />
+                        </div>
+                        <h3 className="mt-3 truncate text-sm font-bold text-[#101827]">
+                          {partner.fullName}
+                        </h3>
+                        <p className="truncate text-xs text-[#556172]">{partner.role}</p>
+                      </Link>
+                    ))}
                   </div>
                 </div>
               </section>
             )}
-          </div>
+          </>
         )}
 
         {/* ══════════════════════════════════════════════
@@ -1115,15 +1063,11 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                         className="ppr-card ppr-card-click flex flex-col justify-between"
                       >
                         <div>
-                          <div className="ppr-ph !h-[130px] flex items-center justify-between">
-                            <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#F68211] text-sm font-bold text-[#0B1320]">
-                              {ben.fullName.slice(0, 2).toUpperCase()}
-                            </span>
-                            {ben.district && (
-                              <span className="text-xs font-medium text-[#FE940D]">
-                                {ben.district}
-                              </span>
-                            )}
+                          <div className="ppr-ph !h-[130px] !p-0 overflow-hidden !bg-[#F2F4F7]">
+                            <ImageUnavailableCard
+                              className="h-full w-full border-0 rounded-none"
+                              label={ben.fullName}
+                            />
                           </div>
                           <div className="ppr-b">
                             <h3 className="ppr-display">{ben.fullName}</h3>
@@ -1177,19 +1121,11 @@ export function HomePageClient(initialProps: HomePageClientProps) {
               </button>
 
               <div className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                <div className="h-[300px] rounded-2xl bg-gradient-to-br from-[#0B1320] to-[#172338] p-7 flex flex-col justify-between text-white">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F68211] text-lg font-bold text-[#0B1320]">
-                    {selectedBeneficiary.fullName.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#FE940D]">
-                      Registered Revolving Fund Household
-                    </p>
-                    <p className="ppr-display text-2xl mt-1">
-                      {selectedBeneficiary.fullName}
-                    </p>
-                  </div>
-                </div>
+                <ImageUnavailableCard
+                  variant="dark"
+                  className="h-[300px] rounded-2xl"
+                  label={selectedBeneficiary.fullName}
+                />
 
                 <div>
                   {joinLocationParts(

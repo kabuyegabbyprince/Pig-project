@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Search, Users } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import type { PublicFamilySummary } from "./public-data";
+import { SafePublicImage } from "./ImageUnavailableCard";
 
 export default function BeneficiariesDirectory({
   families,
@@ -80,23 +81,13 @@ export default function BeneficiariesDirectory({
               className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-all hover:border-[#FF8A00]"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9]">
-                {family.photoUrl ? (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={family.photoUrl}
-                    alt={family.fullName}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#475569]">
-                    <Users className="h-8 w-8" />
-                    <span className="text-xs font-medium text-[#475569]">
-                      Supported Family
-                    </span>
-                  </div>
-                )}
+                <SafePublicImage
+                  src={family.photoUrl}
+                  alt={family.fullName}
+                  loading="lazy"
+                  fallbackLabel={family.fullName}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
               </div>
 
               <div className="flex flex-1 flex-col p-6">

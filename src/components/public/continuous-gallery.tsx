@@ -103,9 +103,8 @@ export default function ContinuousGallery({
     );
   }
 
-  // Duplicate list when >= 3 items for seamless CSS continuous marquee
-  const useMarqueeLoop = visiblePhotos.length >= 3;
-  const loopItems = useMarqueeLoop ? [...visiblePhotos, ...visiblePhotos] : visiblePhotos;
+  const useMarqueeLoop = false;
+  const loopItems = visiblePhotos;
 
   const stepManualScroll = (direction: "prev" | "next") => {
     setIsPaused(true);
@@ -195,9 +194,9 @@ export default function ContinuousGallery({
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1F5F9]">
                   {broken ? (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[#64748B]">
-                      <ImageIcon className="h-7 w-7" />
-                      <span className="text-xs">Photo unavailable</span>
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[#334155]">
+                      <ImageIcon className="h-7 w-7 text-[#64748B]" />
+                      <span className="text-xs font-semibold">Image is unavailable</span>
                     </div>
                   ) : (
                     <>
@@ -258,9 +257,9 @@ export default function ContinuousGallery({
 
             <div className="relative flex max-h-[72vh] min-h-[260px] items-center justify-center bg-[#18181B]">
               {failedImages[activeLightbox.id] ? (
-                <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-zinc-400">
+                <div className="flex h-64 w-full flex-col items-center justify-center gap-2 text-zinc-300">
                   <ImageIcon className="h-10 w-10" />
-                  <span className="text-xs">Field photograph unavailable</span>
+                  <span className="text-xs font-semibold">Image is unavailable</span>
                 </div>
               ) : (
                 /* eslint-disable-next-line @next/next/no-img-element */

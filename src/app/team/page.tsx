@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 
 export const dynamic = "force-dynamic";
 
@@ -69,24 +70,12 @@ export default async function TeamPage() {
                 className="group flex flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs transition-all hover:border-slate-300 hover:shadow-sm"
               >
                 <div className="aspect-[4/3] overflow-hidden bg-slate-50">
-                  {member.photoUrl ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={member.photoUrl}
-                      alt={member.fullName}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-orange-50 text-3xl font-bold text-[#101827]">
-                      {member.fullName
-                        .split(" ")
-                        .map((part: string) => part[0])
-                        .slice(0, 2)
-                        .join("")
-                        .toUpperCase() || "PT"}
-                    </div>
-                  )}
+                  <SafePublicImage
+                    src={member.photoUrl}
+                    alt={member.fullName}
+                    fallbackLabel={member.fullName}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                 </div>
 
                 <div className="flex flex-1 flex-col justify-between space-y-4 p-5 sm:p-6">

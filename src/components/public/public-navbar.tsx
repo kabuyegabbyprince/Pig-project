@@ -9,11 +9,11 @@ const PUBLIC_NAV_LINKS = [
   { href: "/#cooperatives", label: "Cooperatives" },
   { href: "/#beneficiaries", label: "Beneficiaries" },
   { href: "/#impact", label: "Impact" },
+  { href: "/donate", label: "Donate" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/team", label: "Partners" },
 ];
 
-export default function PublicNavbar({ activePath }: { activePath: string }) {
+export default function PublicNavbar({ activePath: _activePath }: { activePath?: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -38,28 +38,30 @@ export default function PublicNavbar({ activePath }: { activePath: string }) {
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
-          {PUBLIC_NAV_LINKS.map(({ href, label }) => {
-            const isActive = href === activePath;
-            return (
-              <Link
-                key={href}
-                href={href}
-                prefetch={false}
-                className={`whitespace-nowrap shrink-0 text-[15px] py-1 border-b-2 transition-colors ${
-                  isActive
-                    ? "border-[#F68211] font-semibold text-[#101827]"
-                    : "border-transparent text-[#556172] hover:text-[#101827]"
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
+        <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
+          {PUBLIC_NAV_LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              prefetch={false}
+              className="whitespace-nowrap shrink-0 text-[15px] text-[#556172] hover:text-[#101827] transition-colors py-1"
+            >
+              {label}
+            </Link>
+          ))}
+          {/* Partner Portal button with yellow box model */}
+          <Link
+            href="/partner"
+            prefetch={false}
+            className="whitespace-nowrap shrink-0 text-[14px] font-semibold text-[#101827] bg-[#FF8A00] hover:bg-[#E67600] px-3.5 py-1.5 rounded-lg shadow-xs transition-colors"
+          >
+            Partner Portal
+          </Link>
+          {/* Staff Login button with yellow box model */}
           <Link
             href="/login"
             prefetch={false}
-            className="whitespace-nowrap shrink-0 text-[14px] text-[#556172] hover:text-[#101827] transition-colors"
+            className="whitespace-nowrap shrink-0 text-[14px] font-semibold text-[#101827] bg-[#FF8A00] hover:bg-[#E67600] px-3.5 py-1.5 rounded-lg shadow-xs transition-colors"
           >
             Staff Login
           </Link>
@@ -77,38 +79,31 @@ export default function PublicNavbar({ activePath }: { activePath: string }) {
 
       {mobileOpen && (
         <div className="md:hidden border-t border-[#E2E8F0] bg-white px-5 py-3">
-          <nav className="flex flex-col gap-1">
-            {PUBLIC_NAV_LINKS.map(({ href, label }) => {
-              const isActive = href === activePath;
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  prefetch={false}
-                  onClick={() => setMobileOpen(false)}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-[#FFF4E6] text-[#B85600]"
-                      : "text-[#101827] hover:bg-[#F2F4F7]"
-                  }`}
-                >
-                  {label}
-                </Link>
-              );
-            })}
+          <nav className="flex flex-col gap-2">
+            {PUBLIC_NAV_LINKS.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                prefetch={false}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+              >
+                {label}
+              </Link>
+            ))}
             <Link
-              href="/store"
+              href="/partner"
               prefetch={false}
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-[#101827] hover:bg-[#F2F4F7]"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-[#101827] bg-[#FF8A00] text-center"
             >
-              Livestock Store
+              Partner Portal
             </Link>
             <Link
               href="/login"
               prefetch={false}
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-[#556172] hover:bg-[#F2F4F7]"
+              className="rounded-lg px-3 py-2 text-sm font-semibold text-[#101827] bg-[#FF8A00] text-center"
             >
               Staff Login
             </Link>
