@@ -5,10 +5,10 @@ import Link from "next/link";
 import { ArrowRight, Calculator, CheckCircle2, Mail, Phone } from "lucide-react";
 
 export default function PartnerImpactSimulator() {
-  const [amount, setAmount] = useState<number>(300);
+  const [amount, setAmount] = useState<number>(300000);
   const [intent, setIntent] = useState<"DONATE" | "INVEST">("DONATE");
 
-  const costPerPig = 150;
+  const costPerPig = 150000;
   const familiesFunded = Math.max(1, Math.floor(amount / costPerPig));
   const pigletsReturned = familiesFunded * 2;
   const totalFamiliesHelped = familiesFunded + pigletsReturned;
@@ -27,7 +27,7 @@ export default function PartnerImpactSimulator() {
             See Your Contribution in Action
           </h2>
           <p className="mt-1 text-sm text-[#475569]">
-            Adjust your amount below to instantly calculate the rural families equipped and revolving fund multiplier.
+            Adjust your amount in Rwandan Francs (RWF) below to instantly calculate the rural families equipped and revolving fund multiplier.
           </p>
         </div>
 
@@ -62,23 +62,25 @@ export default function PartnerImpactSimulator() {
         <div className="lg:col-span-6 space-y-6">
           <div>
             <div className="flex items-center justify-between text-sm font-bold text-[#101827] mb-2">
-              <span>Contribution Amount (USD)</span>
-              <span className="text-xl text-[#B85400] tabular-nums">${amount.toLocaleString()}</span>
+              <span>Contribution Amount (RWF)</span>
+              <span className="text-xl text-[#B85400] tabular-nums font-bold">
+                {amount.toLocaleString()} RWF
+              </span>
             </div>
             <input
               type="range"
-              min="50"
-              max="10000"
-              step="50"
+              min="50000"
+              max="10000000"
+              step="50000"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
               className="w-full accent-[#FF8A00] cursor-pointer"
             />
-            <div className="mt-2 flex justify-between text-[11px] text-[#64748B]">
-              <button type="button" onClick={() => setAmount(150)} className="hover:text-[#101827]">$150 (1 Pig)</button>
-              <button type="button" onClick={() => setAmount(600)} className="hover:text-[#101827]">$600 (4 Pigs)</button>
-              <button type="button" onClick={() => setAmount(1500)} className="hover:text-[#101827]">$1,500 (10 Pigs)</button>
-              <button type="button" onClick={() => setAmount(5000)} className="hover:text-[#101827]">$5,000 (Cell Scale)</button>
+            <div className="mt-2 flex flex-wrap justify-between gap-1 text-[11px] text-[#64748B]">
+              <button type="button" onClick={() => setAmount(150000)} className="hover:text-[#101827] cursor-pointer">150,000 RWF (1 Pig)</button>
+              <button type="button" onClick={() => setAmount(600000)} className="hover:text-[#101827] cursor-pointer">600,000 RWF (4 Pigs)</button>
+              <button type="button" onClick={() => setAmount(1500000)} className="hover:text-[#101827] cursor-pointer">1.5M RWF (10 Pigs)</button>
+              <button type="button" onClick={() => setAmount(5000000)} className="hover:text-[#101827] cursor-pointer">5M RWF (Cell Scale)</button>
             </div>
           </div>
 
@@ -101,7 +103,7 @@ export default function PartnerImpactSimulator() {
               {totalFamiliesHelped} Households Empowered
             </div>
             <p className="text-xs text-[#CBD5E1]">
-              Because every starter pig produces two returned piglets, your ${amount.toLocaleString()} investment multiplies through generations of rural Rwandan families.
+              Because every starter pig produces two returned piglets, your {amount.toLocaleString()} RWF investment multiplies through generations of rural Rwandan families.
             </p>
           </div>
         </div>

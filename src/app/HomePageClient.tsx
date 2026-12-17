@@ -128,10 +128,11 @@ export function HomePageClient(initialProps: HomePageClientProps) {
   }, [refreshLiveOverview]);
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [scrollStep, setScrollStep] = useState(0);
-  const [manualPhotoOffset, setManualPhotoOffset] = useState(0);
+  const [selectedHeroIndex, setSelectedHeroIndex] = useState(0);
   const [failedHeroUrls, setFailedHeroUrls] = useState<Record<string, boolean>>({});
-  const wheelThrottleRef = useRef<number>(0);
+  const heroTrackRef = useRef<HTMLDivElement | null>(null);
+  const isUserHoveringHeroRef = useRef<boolean>(false);
+  const isProgrammaticScrollingRef = useRef<boolean>(false);
 
   // Interactive client router state (hash-synced)
   const [activeView, setActiveView] = useState<PageView>("home");
@@ -303,37 +304,51 @@ export function HomePageClient(initialProps: HomePageClientProps) {
 
   const activeHeroPhotoIndex =
     availableHeroImages.length > 0
-      ? ((scrollStep + manualPhotoOffset) % availableHeroImages.length +
-          availableHeroImages.length) %
-        availableHeroImages.length
+      ? Math.min(availableHeroImages.length - 1, Math.max(0, selectedHeroIndex))
       : 0;
 
   const activeHeroPhoto = availableHeroImages[activeHeroPhotoIndex] ?? null;
 
+  const scrollToHeroIndex = useCallback(
+    (newIdx: number) => {
+      if (!heroTrackRef.current || availableHeroImages.length <= 0) return;
+      const total = availableHeroImages.length;
+      const clamped = ((newIdx % total) + total) % total;
+      isProgrammaticScrollingRef.current = true;
+      heroTrackRef.current.scrollTo({
+        left: clamped * heroTrackRef.current.clientWidth,
+        behavior: "smooth",
+      });
+      setSelectedHeroIndex(clamped);
+      setTimeout(() => {
+        isProgrammaticScrollingRef.current = false;
+      }, 450);
+    },
+    [availableHeroImages.length]
+  );
+
+  // Smoothly cycle through all images as user scrolls down the page
   useEffect(() => {
     if (activeView !== "home" || availableHeroImages.length <= 1) return;
 
     const handleScroll = () => {
-      const nextStep = Math.floor(Math.max(0, window.scrollY) / 65);
-      setScrollStep((prev) => (prev === nextStep ? prev : nextStep));
+      if (isUserHoveringHeroRef.current || isProgrammaticScrollingRef.current || !heroTrackRef.current) return;
+      const total = availableHeroImages.length;
+      const scrollY = window.scrollY;
+      const progress = Math.min(1, Math.max(0, scrollY / 420));
+      const targetIdx = Math.min(total - 1, Math.floor(progress * total));
+      if (targetIdx !== selectedHeroIndex) {
+        heroTrackRef.current.scrollTo({
+          left: targetIdx * heroTrackRef.current.clientWidth,
+          behavior: "smooth",
+        });
+        setSelectedHeroIndex(targetIdx);
+      }
     };
 
-    handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [activeView, availableHeroImages.length]);
-
-  useEffect(() => {
-    if (activeView !== "home" || availableHeroImages.length <= 1) return;
-    for (const offset of [1, 2]) {
-      const target =
-        availableHeroImages[(activeHeroPhotoIndex + offset) % availableHeroImages.length];
-      if (target?.imageUrl) {
-        const preloader = new window.Image();
-        preloader.src = target.imageUrl;
-      }
-    }
-  }, [activeHeroPhotoIndex, activeView, availableHeroImages]);
+  }, [activeView, availableHeroImages.length, selectedHeroIndex]);
 
   const districtOptions = useMemo(() => {
     return Array.from(new Set(cooperatives.map((c) => c.district).filter(Boolean))).sort();
@@ -646,56 +661,80 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                     </div>
                   </div>
 
-                  {/* Right Selected Image — replaces smoothly from storage on scroll */}
-                  <div>
+                  {/* Right Selected Image — scrolling through all images with layered illusion */}
+                  <div className="ppr-stage-deck relative">
                     <div
-                      className="ppr-selected-stage group"
+                      ref={heroTrackRef}
+                      className="ppr-selected-stage group no-scrollbar"
+                      onMouseEnter={() => {
+                        isUserHoveringHeroRef.current = true;
+                      }}
+                      onMouseLeave={() => {
+                        isUserHoveringHeroRef.current = false;
+                      }}
                       onWheel={(e) => {
-                        if (availableHeroImages.length <= 1) return;
-                        const now = Date.now();
-                        if (now - wheelThrottleRef.current < 220) return;
-                        wheelThrottleRef.current = now;
-                        if (e.deltaY > 0) {
-                          setManualPhotoOffset((prev) => prev + 1);
-                        } else if (e.deltaY < 0) {
-                          setManualPhotoOffset((prev) => prev - 1);
+                        if (availableHeroImages.length <= 1 || !heroTrackRef.current) return;
+                        // Directly scroll through all images via wheel or trackpad
+                        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                        if (Math.abs(delta) > 3) {
+                          heroTrackRef.current.scrollBy({
+                            left: delta * 1.5,
+                            behavior: "auto",
+                          });
+                        }
+                      }}
+                      onScroll={() => {
+                        if (!heroTrackRef.current || isProgrammaticScrollingRef.current) return;
+                        const w = heroTrackRef.current.clientWidth || 1;
+                        const idx = Math.min(
+                          availableHeroImages.length - 1,
+                          Math.max(0, Math.round(heroTrackRef.current.scrollLeft / w))
+                        );
+                        if (idx !== selectedHeroIndex) {
+                          setSelectedHeroIndex(idx);
                         }
                       }}
                     >
-                      {activeHeroPhoto ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          key={activeHeroPhoto.imageUrl}
-                          src={activeHeroPhoto.imageUrl}
-                          alt={activeHeroPhoto.title || heroData.imageAlt}
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setFailedHeroUrls((prev) => ({
-                              ...prev,
-                              [activeHeroPhoto.imageUrl]: true,
-                            }))
-                          }
-                          className="h-full w-full object-cover transition-opacity duration-300"
-                        />
+                      {availableHeroImages.length > 0 ? (
+                        availableHeroImages.map((photo) => (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            key={photo.id || photo.imageUrl}
+                            src={photo.imageUrl}
+                            alt={photo.title || heroData.imageAlt}
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setFailedHeroUrls((prev) => ({
+                                ...prev,
+                                [photo.imageUrl]: true,
+                              }))
+                            }
+                            className="h-full w-full min-w-full shrink-0 snap-center object-cover select-none transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+                          />
+                        ))
                       ) : (
                         <ImageUnavailableCard
                           variant="dark"
-                          className="h-full w-full border-0 rounded-none"
+                          className="h-full w-full min-w-full border-0 rounded-none shrink-0"
                           label="Field storage photograph"
                         />
                       )}
+                    </div>
 
-                      {activeHeroPhoto && (
-                        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0B1320]/90 via-[#0B1320]/45 to-transparent" />
-                      )}
+                    {/* Seamless layered edge blending and floating controls connected to background */}
+                    <div className="pointer-events-none absolute inset-0 z-10 rounded-[20px] overflow-hidden">
+                      <div className="absolute inset-0 shadow-[inset_0_0_40px_rgba(11,19,32,0.85)] ring-1 ring-inset ring-white/10 rounded-[20px]" />
+                      <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0B1320] via-[#0B1320]/60 to-transparent" />
+                      <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#0B1320]/45 to-transparent" />
+                      <div className="absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-[#0B1320]/35 to-transparent" />
+                      <div className="absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[#0B1320]/35 to-transparent" />
 
-                      {activeHeroPhoto && (
-                        <span className="absolute inset-x-3.5 bottom-3.5 z-10 flex items-center justify-between gap-3">
-                          <span className="min-w-0 truncate rounded-lg bg-[#0B1320]/80 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-xs border border-white/10">
-                            {activeHeroPhoto.title}
-                            {activeHeroPhoto.location
-                              ? ` · ${activeHeroPhoto.location}`
-                              : ""}
+                      {/* Floating bottom badge and carousel controls */}
+                      {availableHeroImages.length > 0 && (
+                        <div className="absolute inset-x-3.5 bottom-3.5 flex items-center justify-between gap-3 pointer-events-auto">
+                          <span className="min-w-0 truncate rounded-xl bg-[#0B1320]/85 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md border border-white/10 shadow-lg">
+                            {activeHeroPhoto?.title || "Field Storage Photograph"}
+                            {activeHeroPhoto?.location ? ` · ${activeHeroPhoto.location}` : ""}
                           </span>
 
                           {availableHeroImages.length > 1 && (
@@ -703,25 +742,25 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                               <button
                                 type="button"
                                 aria-label="Previous storage photograph"
-                                onClick={() => setManualPhotoOffset((prev) => prev - 1)}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1320]/80 text-white border border-white/15 hover:border-[#F68211] transition-colors cursor-pointer"
+                                onClick={() => scrollToHeroIndex(activeHeroPhotoIndex - 1)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1320]/85 text-white border border-white/15 hover:border-[#FF8A00] hover:text-[#FF8A00] transition-colors cursor-pointer shadow-md backdrop-blur-md"
                               >
                                 <ChevronLeft className="h-3.5 w-3.5" />
                               </button>
-                              <span className="rounded-lg bg-[#0B1320]/80 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#FE940D] border border-white/10">
+                              <span className="rounded-lg bg-[#0B1320]/85 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[#FF8A00] border border-white/10 backdrop-blur-md shadow-md">
                                 {activeHeroPhotoIndex + 1} / {availableHeroImages.length}
                               </span>
                               <button
                                 type="button"
                                 aria-label="Next storage photograph"
-                                onClick={() => setManualPhotoOffset((prev) => prev + 1)}
-                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1320]/80 text-white border border-white/15 hover:border-[#F68211] transition-colors cursor-pointer"
+                                onClick={() => scrollToHeroIndex(activeHeroPhotoIndex + 1)}
+                                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B1320]/85 text-white border border-white/15 hover:border-[#FF8A00] hover:text-[#FF8A00] transition-colors cursor-pointer shadow-md backdrop-blur-md"
                               >
                                 <ChevronRight className="h-3.5 w-3.5" />
                               </button>
                             </span>
                           )}
-                        </span>
+                        </div>
                       )}
                     </div>
                   </div>
