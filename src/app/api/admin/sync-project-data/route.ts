@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { Role } from "@prisma/client";
 import { getActiveUser } from "@/lib/active-user";
 import { prisma } from "@/lib/prisma";
-import { syncRwandaProjectDatasetToDb } from "@/lib/backend-project-sync";
+import { runFullWorkbookImport } from "@/lib/workbook-importer";
 
 export const dynamic = "force-dynamic";
 
@@ -14,25 +14,15 @@ export async function POST() {
   }
 
   try {
-    const result = await syncRwandaProjectDatasetToDb(prisma, {
+    const result = await runFullWorkbookImport(prisma, {
       actorUserId: actor.id,
     });
 
-    await prisma.auditLog
-      .create({
-        data: {
-          userId: actor.id,
-          role: actor.role,
-          action: "SYNCED",
-          entity: "PROJECT_DATASET",
-          entityId: "rusororo-cohort-1",
-          newValue: result,
-        },
-      })
-      .catch(() => null);
-
     revalidatePath("/");
+    revalidatePath("/dashboard/admin");
     revalidatePath("/dashboard/admin/beneficiaries");
+    revalidatePath("/dashboard/admin/locations");
+    revalidatePath("/dashboard/admin/reports");
     revalidatePath("/dashboard/field/beneficiaries");
     revalidatePath("/dashboard/field/cooperative");
 

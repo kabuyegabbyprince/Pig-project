@@ -19,6 +19,7 @@ function maskNationalId(nid: string | null | undefined): string {
 export default async function BeneficiaryDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const activeUser = await getActiveUser([
     Role.SUPER_ADMIN,
+    Role.PROJECT_MANAGER,
     ...FIELD_OPERATIONS_ROLES,
   ]);
   if (!activeUser) {
@@ -103,20 +104,21 @@ export default async function BeneficiaryDetailPage({ params }: { params: Promis
                 </div>
                 <div className="flex items-center text-sm text-[#5d6e64]">
                   <Phone className="h-4 w-4 mr-3 text-[#9db0a4]" />
-                  {beneficiary.phone || 'No phone provided'}
+                  <span className="font-mono">{beneficiary.phone || 'Not provided in source'}</span>
                 </div>
-                {beneficiary.householdSize && (
-                  <div className="flex items-center text-sm text-[#5d6e64]">
-                    <Users className="h-4 w-4 mr-3 text-[#9db0a4]" />
-                    Household: {beneficiary.householdSize} members
+                <div className="flex items-center text-sm text-[#5d6e64]">
+                  <Users className="h-4 w-4 mr-3 text-[#9db0a4]" />
+                  <div>
+                    <span>Gender: {beneficiary.gender || 'Not stated'}</span>
+                    {beneficiary.householdSize ? ` · Household: ${beneficiary.householdSize}` : ''}
                   </div>
-                )}
+                </div>
                 <div className="flex items-center text-sm text-[#5d6e64]">
                   <MapPin className="h-4 w-4 mr-3 text-[#9db0a4]" />
                   <div>
-                    <div>{beneficiary.districtStr || 'Rwanda'}</div>
+                    <div>{[beneficiary.districtStr, beneficiary.sectorStr].filter(Boolean).join(', ') || 'Location from source'}</div>
                     <div className="text-xs text-[#9db0a4]">
-                      {[beneficiary.sectorStr, beneficiary.cellStr, beneficiary.villageStr].filter(Boolean).join(", ")}
+                      {[beneficiary.cellStr ? `Cell: ${beneficiary.cellStr}` : null, beneficiary.villageStr ? `Village: ${beneficiary.villageStr}` : null].filter(Boolean).join(', ') || 'Cell/Village blank'}
                     </div>
                   </div>
                 </div>
@@ -154,12 +156,20 @@ export default async function BeneficiaryDetailPage({ params }: { params: Promis
             </div>
           </div>
           
-          {beneficiary.notes && (
+          {(beneficiary.notes || beneficiary.savingsGroup) && (
             <div className="bg-white rounded-xl shadow-sm border border-[#d9e1d8] p-6">
               <h4 className="text-sm font-bold text-[#1c2b23] mb-3 flex items-center">
-                <FileText className="h-4 w-4 mr-2 text-[#9db0a4]" /> Internal Notes
+                <FileText className="h-4 w-4 mr-2 text-[#9db0a4]" /> Source Traceability &amp; Notes
               </h4>
-              <p className="text-sm text-[#5d6e64]">{beneficiary.notes}</p>
+              {beneficiary.savingsGroup && (
+                <p className="text-xs text-[#1c2b23] mb-2">
+                  <span className="text-[#5d6e64]">Cooperative / Group:</span>{' '}
+                  <span className="font-semibold">{beneficiary.savingsGroup}</span>
+                </p>
+              )}
+              {beneficiary.notes && (
+                <p className="text-xs font-mono text-[#5d6e64] whitespace-pre-line">{beneficiary.notes}</p>
+              )}
             </div>
           )}
         </div>

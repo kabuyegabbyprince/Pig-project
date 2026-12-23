@@ -80,7 +80,7 @@ export default async function BeneficiaryDetailPage({
     .filter((p) => {
       const hay = `${p.title} ${p.description || ""} ${p.location || ""}`.toLowerCase();
       return (
-        hay.includes(family.fullName.toLowerCase()) ||
+        hay.includes(family.referenceCode.toLowerCase()) ||
         (family.districtName ? hay.includes(family.districtName.toLowerCase()) : false) ||
         (family.sectorName ? hay.includes(family.sectorName.toLowerCase()) : false)
       );
@@ -88,51 +88,51 @@ export default async function BeneficiaryDetailPage({
     .slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#101827] antialiased">
+    <div className="isoko-site isoko-dashboard-content min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased">
       <PublicNavbar activePath="/beneficiaries" />
 
-      <main className="py-12 sm:py-16">
+      <main className="isoko-page-enter py-12 sm:py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Breadcrumb & Header */}
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#475569]">
-              <Link href="/" className="hover:text-[#101827]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#9BAAC0]">
+              <Link href="/" className="hover:text-white transition-colors">
                 Home
               </Link>
               <span>/</span>
-              <Link href="/beneficiaries" className="hover:text-[#101827]">
+              <Link href="/beneficiaries" className="hover:text-white transition-colors">
                 Beneficiaries
               </Link>
               <span>/</span>
-              <span className="text-[#101827]">{family.fullName}</span>
+              <span className="text-white">Household {family.referenceCode}</span>
             </div>
 
             <div className="mt-6 grid gap-8 lg:grid-cols-12 items-start">
               <div className="lg:col-span-7 space-y-5">
-                <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#B85400]">
+                <div className="text-xs font-semibold uppercase tracking-[0.16em] text-[#F68211]">
                   {family.statusLabel} &middot; Ref {family.referenceCode}
                 </div>
 
-                <h1 className="text-3xl font-bold tracking-tight text-[#101827] sm:text-4xl">
-                  {family.fullName}
+                <h1 className="font-isoko-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                  Household {family.referenceCode}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#475569]">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#9BAAC0]">
                   <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-[#B85400]" />
+                    <MapPin className="h-4 w-4 text-[#F68211]" />
                     <span>{family.locationLabel}</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-4 w-4 text-[#B85400]" />
+                    <Calendar className="h-4 w-4 text-[#FFB347]" />
                     <span>Joined {joinedLabel}</span>
                   </span>
                   {family.cooperativeName && (
                     <span className="inline-flex items-center gap-1.5">
-                      <Building2 className="h-4 w-4 text-[#B85400]" />
+                      <Building2 className="h-4 w-4 text-[#F68211]" />
                       {family.cooperativeId ? (
                         <Link
                           href={`/cooperatives/${family.cooperativeId}`}
-                          className="font-semibold text-[#B85400] hover:underline"
+                          className="font-semibold text-[#FFB347] hover:underline"
                         >
                           {family.cooperativeName}
                         </Link>
@@ -143,11 +143,11 @@ export default async function BeneficiaryDetailPage({
                   )}
                 </div>
 
-                <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-5">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#B85400]">
+                <div className="rounded-xl border border-[#253752] bg-[#101A2B] p-5">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#FFB347]">
                     Family Story &amp; Participation
                   </h2>
-                  <p className="mt-2 text-base leading-relaxed text-[#101827]">
+                  <p className="mt-2 text-base leading-relaxed text-[#DCE4F0]">
                     {family.storyExcerpt}
                   </p>
                 </div>
@@ -155,7 +155,7 @@ export default async function BeneficiaryDetailPage({
                 <div className="flex flex-wrap gap-3">
                   <Link
                     href="/beneficiaries"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#101827] hover:border-[#FF8A00]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#253752] bg-[#101A2B] px-4 py-2 text-xs font-semibold text-white hover:border-[#F68211] transition-colors"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>All Families</span>
@@ -163,21 +163,21 @@ export default async function BeneficiaryDetailPage({
                   {family.districtSlug && (
                     <Link
                       href={`/locations/${family.districtSlug}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#101827] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1F2937]"
+                      className="isoko-hover-glow inline-flex items-center gap-1.5 rounded-lg bg-[#F68211] px-4 py-2 text-xs font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-colors"
                     >
-                      <MapPin className="h-3.5 w-3.5 text-[#FF8A00]" />
+                      <MapPin className="h-3.5 w-3.5 text-[#0B121E]" />
                       <span>Explore {family.districtName}</span>
                     </Link>
                   )}
                 </div>
               </div>
 
-              <div className="lg:col-span-5 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]">
+              <div className="lg:col-span-5 overflow-hidden rounded-xl border border-[#253752] bg-[#101A2B]">
                 <div className="aspect-[4/3] w-full">
                   <SafePublicImage
                     src={family.photoUrl}
-                    alt={family.fullName}
-                    fallbackLabel={family.fullName}
+                    alt={`Household ${family.referenceCode}`}
+                    fallbackLabel={`Household ${family.referenceCode}`}
                     className="h-full w-full object-cover"
                   />
                 </div>

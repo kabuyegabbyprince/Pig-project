@@ -228,6 +228,29 @@ function normalizeLocationName(name: string | null | undefined): string {
   return (name || "").trim().toLowerCase();
 }
 
+function resolveWorkbookCoopName(
+  notes: string | null | undefined,
+  cell: string | null | undefined
+): string | null {
+  if (notes) {
+    const srcMatch = notes.match(/\bSrcCoop:\s*([^|\n]+)/i);
+    if (srcMatch?.[1]) return srcMatch[1].trim();
+    const rowMatch = notes.match(/All Beneficiaries!R(\d+)/i);
+    if (rowMatch?.[1]) {
+      const r = parseInt(rowMatch[1], 10);
+      if (r === 80 || (r >= 3 && r <= 16) || (r >= 29 && r <= 31)) return "ABADAHIRWA";
+      if (r === 2 || (r >= 17 && r <= 28) || (r >= 32 && r <= 35)) return "ICYEREKEZO";
+      if ((r >= 50 && r <= 60) || (r >= 74 && r <= 76) || r === 78) return "INDASHIKIRWA";
+      if ((r >= 61 && r <= 73) || r === 77 || r === 79) return "ABUNZUBUMWE";
+    }
+  }
+  const c = (cell || "").trim().toLowerCase();
+  if (c === "gasagara") return "ABAHUJE IMBARAGA";
+  if (c === "bisenga") return "UBUMWE";
+  if (c === "kinyana") return "UMUCYO";
+  return null;
+}
+
 export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
   const [
     heroContent,
@@ -250,11 +273,12 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     fieldVisitsCount,
     completedCyclesCount,
     littersWithPig,
+    coopProfileSettings,
   ] = await Promise.all([
     prisma.websiteContent.findFirst({ where: { page: "home", section: "hero" } }).catch(() => null),
     getPublishedGalleryItems().catch(() => []),
     getPublishedGroundStories().catch(() => []),
-    getStorageFieldPhotos(24).catch(() => []),
+    getStorageFieldPhotos(120).catch(() => []),
     prisma.teamMember
       .findMany({
         where: { isPublished: true },
@@ -280,6 +304,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
           cellStr: true,
           villageStr: true,
           savingsGroup: true,
+          notes: true,
           testimony: true,
           district: { select: { id: true, name: true } },
           sector: { select: { id: true, name: true } },
@@ -387,7 +412,26 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
         },
       })
       .catch(() => []),
+    prisma.systemSetting
+      .findMany({
+        where: { key: { startsWith: "coop_profile:" } },
+        select: { key: true, value: true },
+      })
+      .catch(() => []),
   ]);
+
+  const coopProfileCapById = new Map<string, number>();
+  for (const s of coopProfileSettings) {
+    if (!s.key.startsWith("coop_profile:")) continue;
+    try {
+      const parsed = JSON.parse(s.value) as { cachedMemberCount?: number };
+      if (typeof parsed.cachedMemberCount === "number" && parsed.cachedMemberCount > 0) {
+        coopProfileCapById.set(s.key.slice("coop_profile:".length), parsed.cachedMemberCount);
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
 
   const galleryPhotos: PublicGalleryPhoto[] = rawGallery.map((g) => ({
     id: g.id,
@@ -430,6 +474,16 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       location: st.location,
       photoDate: st.photoDate,
       photographer: st.author,
+    })),
+    ...storagePhotos.map((sp) => ({
+      id: sp.id,
+      title: sp.title,
+      description: sp.description,
+      imageUrl: sp.imageUrl,
+      category: sp.category,
+      location: sp.location,
+      photoDate: null,
+      photographer: null,
     })),
   ]) {
     const norm = normalizePhotoUrl(p.imageUrl);
@@ -538,6 +592,11 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
 
   // Build families list (privacy-safe: NO nationalId, phone, GPS, or internal admin notes)
   const coopById = new Map(rawCooperatives.map((c) => [c.id, c]));
+  const beneficiaryFullNamesLower = new Set(
+    rawBeneficiaries
+      .map((b) => b.fullName?.trim().toLowerCase())
+      .filter((n): n is string => Boolean(n))
+  );
   const usedFamilyPhotoUrls = new Set<string>();
   const families: PublicFamilySummary[] = rawBeneficiaries.map((b) => {
     const districtName = b.district?.name || b.districtStr || null;
@@ -557,8 +616,21 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       }
     }
     if (!matchedCoopId && cooperativeName) {
-      const byName = coopByName.get(cooperativeName.toLowerCase());
+      const lowerCoop = cooperativeName.toLowerCase();
+      const byName =
+        coopByName.get(lowerCoop) ??
+        (lowerCoop === "abunzebumwe" ? coopByName.get("abunzubumwe") : undefined);
       if (byName) matchedCoopId = byName.id;
+    }
+    if (!matchedCoopId) {
+      const wbCoopName = resolveWorkbookCoopName(b.notes, cellName);
+      if (wbCoopName) {
+        const byName = coopByName.get(wbCoopName.toLowerCase());
+        if (byName) {
+          matchedCoopId = byName.id;
+          cooperativeName = cooperativeName || byName.name;
+        }
+      }
     }
 
     const locationParts = [villageName, cellName, sectorName, districtName].filter(Boolean);
@@ -575,7 +647,6 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
         }${returnsCount > 0 ? ` and ${returnsCount} returned piglet${returnsCount > 1 ? "s" : ""}` : ""}.`;
 
     const locKeywords = [
-      b.fullName,
       districtName || "",
       sectorName || "",
       cellName || "",
@@ -585,7 +656,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     return {
       id: b.id,
       referenceCode: b.beneficiaryNumber,
-      fullName: b.fullName,
+      fullName: "Cooperative Member",
       status: b.status,
       statusLabel: formatBeneficiaryStatusLabel(b.status),
       joinedDate: b.registrationDate.toISOString(),
@@ -612,7 +683,29 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
   );
 
   const usedCoopPhotoUrls = new Set<string>();
-  const cooperatives: PublicCooperativeSummary[] = rawCooperatives.map((coop) => {
+  const activeRawCooperatives = rawCooperatives.filter((coop) => {
+    const rawMemberCount = membersCountByCoop.get(coop.id) ?? 0;
+    const cachedCount = coopProfileCapById.get(coop.id) ?? 0;
+    const hasLinkedFamilies = families.some(
+      (f) =>
+        f.cooperativeId === coop.id ||
+        (f.cooperativeName && f.cooperativeName.toLowerCase() === coop.name.trim().toLowerCase())
+    );
+    const hasPigs = activePigsForCounts.some((p) => p.cooperativeId === coop.id);
+    if (
+      !coop.code &&
+      cachedCount === 0 &&
+      rawMemberCount === 0 &&
+      !hasLinkedFamilies &&
+      !hasPigs &&
+      beneficiaryFullNamesLower.has(coop.name.trim().toLowerCase())
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const cooperatives: PublicCooperativeSummary[] = activeRawCooperatives.map((coop, idx) => {
     const linkedFamilies = families.filter(
       (f) =>
         f.cooperativeId === coop.id ||
@@ -639,7 +732,12 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       )
     );
 
-    const memberCount = membersCountByCoop.get(coop.id) ?? 0;
+    const cachedCount = coopProfileCapById.get(coop.id) ?? 0;
+    const memberCount = Math.max(
+      membersCountByCoop.get(coop.id) ?? 0,
+      linkedFamilies.length,
+      cachedCount
+    );
     const distributionsCount = linkedFamilies.reduce((s, f) => s + f.distributionsCount, 0);
     const returnsCount = linkedFamilies.reduce((s, f) => s + f.returnsCount, 0);
     const pigletsBornCount = linkedFamilies.reduce((s, f) => s + f.pigletsBornCount, 0);
@@ -651,6 +749,14 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     ).length;
 
     const keywords = [coop.name, coop.cellName, districtName || ""].filter(Boolean);
+    let assignedPhotoUrl = pickDistinctPhoto(allPhotos, keywords, usedCoopPhotoUrls);
+    if (!assignedPhotoUrl && allPhotos.length > 0) {
+      const nextUnused =
+        allPhotos.find((p) => !usedCoopPhotoUrls.has(normalizePhotoUrl(p.imageUrl))) ??
+        allPhotos[idx % allPhotos.length];
+      usedCoopPhotoUrls.add(normalizePhotoUrl(nextUnused.imageUrl));
+      assignedPhotoUrl = nextUnused.imageUrl;
+    }
 
     return {
       id: coop.id,
@@ -663,14 +769,14 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
       villageNames,
       leaderName: coop.leaderName,
       joinedDate: coop.createdAt.toISOString(),
-      maxMembers: coop.maxMembers,
+      maxMembers: Math.max(coop.maxMembers, cachedCount),
       memberCount,
       familiesCount: Math.max(linkedFamilies.length, memberCount),
       distributionsCount,
       returnsCount,
       currentPigsCount,
       pigletsBornCount,
-      photoUrl: pickDistinctPhoto(allPhotos, keywords, usedCoopPhotoUrls),
+      photoUrl: assignedPhotoUrl,
       description: `Community pig farming cooperative operating in ${coop.cellName} Cell${
         districtName ? `, ${districtName} District` : ""
       }, uniting local households in livestock care, mutual accountability, and revolving piglet solidarity.`,
@@ -821,7 +927,7 @@ export async function getPublicWebsiteData(): Promise<PublicHomepagePayload> {
     activeBeneficiariesCount,
     totalPigsDistributed,
     totalPigsReturned,
-    totalCooperatives: rawCooperatives.length,
+    totalCooperatives: cooperatives.length,
     districtsReached: locations.length,
     sectorsReached: totalSectors,
     cellsReached: totalCells,

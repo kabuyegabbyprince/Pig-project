@@ -41,35 +41,35 @@ export default async function LocationDetailPage({
     .slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#101827] antialiased">
+    <div className="isoko-site isoko-dashboard-content min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased">
       <PublicNavbar activePath="/locations" />
 
-      <main className="py-12 sm:py-16">
+      <main className="isoko-page-enter py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Header & Breadcrumb */}
-          <div className="border-b border-[#E2E8F0] pb-8">
-            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#475569]">
-              <Link href="/" className="hover:text-[#101827]">
+          <div className="border-b border-[#253752] pb-8">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#9BAAC0]">
+              <Link href="/" className="hover:text-white transition-colors">
                 Home
               </Link>
               <span>/</span>
-              <Link href="/locations" className="hover:text-[#101827]">
+              <Link href="/locations" className="hover:text-white transition-colors">
                 Locations
               </Link>
               <span>/</span>
-              <span className="text-[#101827]">{location.name}</span>
+              <span className="text-white">{location.name}</span>
             </div>
 
             <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#B85400]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#F68211]">
                   <MapPin className="h-3.5 w-3.5" />
                   <span>District Operations Profile</span>
                 </div>
-                <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#101827] sm:text-4xl">
+                <h1 className="font-isoko-display mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
                   {location.name} District
                 </h1>
-                <p className="mt-2 text-sm sm:text-base text-[#475569]">
+                <p className="mt-2 text-sm sm:text-base text-[#9BAAC0]">
                   Coverage across {location.sectorCount} sectors, {location.cellCount} cells,
                   and {location.villageCount} villages in Rwanda.
                 </p>
@@ -77,7 +77,7 @@ export default async function LocationDetailPage({
 
               <Link
                 href="/locations"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#101827] hover:border-[#FF8A00] self-start"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#253752] bg-[#101A2B] px-4 py-2 text-xs font-semibold text-white hover:border-[#F68211] self-start transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>All Locations</span>
@@ -86,27 +86,27 @@ export default async function LocationDetailPage({
 
             {/* District Stats */}
             <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-4">
-                <div className="text-xs font-medium text-[#475569]">Families Supported</div>
-                <div className="mt-1 text-2xl font-bold tabular-nums text-[#101827]">
+              <div className="isoko-hover-lift rounded-xl border border-[#253752] bg-[#081426] p-4">
+                <div className="text-xs font-medium text-[#9BAAC0]">Families Supported</div>
+                <div className="mt-1 text-2xl font-bold tabular-nums text-white">
                   {location.beneficiariesCount.toLocaleString()}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-4">
-                <div className="text-xs font-medium text-[#475569]">Local Cooperatives</div>
-                <div className="mt-1 text-2xl font-bold tabular-nums text-[#101827]">
+              <div className="isoko-hover-lift rounded-xl border border-[#253752] bg-[#081426] p-4">
+                <div className="text-xs font-medium text-[#9BAAC0]">Local Cooperatives</div>
+                <div className="mt-1 text-2xl font-bold tabular-nums text-white">
                   {location.cooperativesCount.toLocaleString()}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-4">
-                <div className="text-xs font-medium text-[#475569]">Pigs Distributed</div>
-                <div className="mt-1 text-2xl font-bold tabular-nums text-[#101827]">
+              <div className="isoko-hover-lift rounded-xl border border-[#253752] bg-[#081426] p-4">
+                <div className="text-xs font-medium text-[#9BAAC0]">Pigs Distributed</div>
+                <div className="mt-1 text-2xl font-bold tabular-nums text-[#FFB347]">
                   {location.distributionsCount.toLocaleString()}
                 </div>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-4">
-                <div className="text-xs font-medium text-[#475569]">Pigs Returned</div>
-                <div className="mt-1 text-2xl font-bold tabular-nums text-[#101827]">
+              <div className="isoko-hover-lift rounded-xl border border-[#253752] bg-[#081426] p-4">
+                <div className="text-xs font-medium text-[#9BAAC0]">Pigs Returned</div>
+                <div className="mt-1 text-2xl font-bold tabular-nums text-[#F68211]">
                   {location.returnsCount.toLocaleString()}
                 </div>
               </div>
@@ -229,27 +229,37 @@ export default async function LocationDetailPage({
 
               {localFamilies.length === 0 ? (
                 <p className="mt-4 text-sm text-[#475569]">
-                  No public beneficiary profiles are currently linked to {location.name}.
+                  No public beneficiary statistics are currently linked to {location.name}.
                 </p>
               ) : (
-                <div className="mt-4 divide-y divide-[#E2E8F0]">
-                  {localFamilies.slice(0, 12).map((fam) => (
-                    <Link
-                      key={fam.id}
-                      href={`/beneficiaries/${fam.id}`}
-                      className="flex items-center justify-between gap-3 py-3.5 hover:bg-[#F8FAFC] rounded-lg px-2 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#101827] truncate">
-                          {fam.fullName}
-                        </div>
-                        <div className="text-xs text-[#475569] truncate">
-                          {fam.locationLabel} &middot; {fam.statusLabel}
-                        </div>
+                <div className="mt-4 space-y-4">
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                      <div className="text-xl font-bold text-[#101827] tabular-nums">
+                        {localFamilies.length}
                       </div>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-[#B85400]" />
-                    </Link>
-                  ))}
+                      <div className="text-[11px] text-[#475569]">Enrolled</div>
+                    </div>
+                    <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                      <div className="text-xl font-bold text-[#B85400] tabular-nums">
+                        {localFamilies.reduce((s, f) => s + f.distributionsCount, 0)}
+                      </div>
+                      <div className="text-[11px] text-[#475569]">Pigs Placed</div>
+                    </div>
+                    <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                      <div className="text-xl font-bold text-[#101827] tabular-nums">
+                        {localFamilies.reduce((s, f) => s + f.returnsCount, 0)}
+                      </div>
+                      <div className="text-[11px] text-[#475569]">Returned</div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#475569]">
+                    Personal beneficiary names are kept private; view the{" "}
+                    <Link href="/beneficiaries" className="font-semibold text-[#B85400] hover:underline">
+                      Beneficiaries Statistics
+                    </Link>{" "}
+                    page for full visual breakdowns.
+                  </p>
                 </div>
               )}
             </section>

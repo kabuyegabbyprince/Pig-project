@@ -587,24 +587,37 @@ export default function RwandaLocationsExplorer({
                     </div>
                     {districtFamilies.length === 0 ? (
                       <p className="text-xs text-[#475569]">
-                        No public family stories linked to {activeDistrict.name} yet.
+                        No supported family statistics linked to {activeDistrict.name} yet.
                       </p>
                     ) : (
-                      <ul className="space-y-1.5">
-                        {districtFamilies.slice(0, 4).map((fam) => (
-                          <li key={fam.id}>
-                            <Link
-                              href={`/beneficiaries/${fam.id}`}
-                              className="flex items-center justify-between text-xs font-medium text-[#101827] hover:text-[#B85400] hover:underline"
-                            >
-                              <span className="truncate">{fam.fullName}</span>
-                              <span className="text-[#475569] shrink-0 ml-2">
-                                {fam.statusLabel}
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="rounded-md border border-[#E2E8F0] bg-white p-2">
+                            <div className="text-sm font-bold text-[#101827] tabular-nums">
+                              {districtFamilies.length}
+                            </div>
+                            <div className="text-[10px] text-[#475569]">Families</div>
+                          </div>
+                          <div className="rounded-md border border-[#E2E8F0] bg-white p-2">
+                            <div className="text-sm font-bold text-[#B85400] tabular-nums">
+                              {districtFamilies.reduce((s, f) => s + f.distributionsCount, 0)}
+                            </div>
+                            <div className="text-[10px] text-[#475569]">Pigs</div>
+                          </div>
+                          <div className="rounded-md border border-[#E2E8F0] bg-white p-2">
+                            <div className="text-sm font-bold text-[#101827] tabular-nums">
+                              {districtFamilies.reduce((s, f) => s + f.returnsCount, 0)}
+                            </div>
+                            <div className="text-[10px] text-[#475569]">Returned</div>
+                          </div>
+                        </div>
+                        <Link
+                          href="/beneficiaries"
+                          className="inline-flex items-center text-xs font-semibold text-[#B85400] hover:underline"
+                        >
+                          View visual statistics &rarr;
+                        </Link>
+                      </div>
                     )}
                   </div>
                 </div>

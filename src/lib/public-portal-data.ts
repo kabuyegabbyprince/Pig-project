@@ -53,12 +53,36 @@ type StoredCoopProfile = {
   cell?: string;
   meeting1?: string;
   meeting2?: string;
+  cachedMemberCount?: number;
   executiveCommittee?: Array<{
     position?: string;
     fullName?: string;
     remark?: string | null;
   }>;
 };
+
+function resolveWorkbookCoopName(
+  notes: string | null | undefined,
+  cell: string | null | undefined
+): string | null {
+  if (notes) {
+    const srcMatch = notes.match(/\bSrcCoop:\s*([^|\n]+)/i);
+    if (srcMatch?.[1]) return srcMatch[1].trim();
+    const rowMatch = notes.match(/All Beneficiaries!R(\d+)/i);
+    if (rowMatch?.[1]) {
+      const r = parseInt(rowMatch[1], 10);
+      if (r === 80 || (r >= 3 && r <= 16) || (r >= 29 && r <= 31)) return "ABADAHIRWA";
+      if (r === 2 || (r >= 17 && r <= 28) || (r >= 32 && r <= 35)) return "ICYEREKEZO";
+      if ((r >= 50 && r <= 60) || (r >= 74 && r <= 76) || r === 78) return "INDASHIKIRWA";
+      if ((r >= 61 && r <= 73) || r === 77 || r === 79) return "ABUNZUBUMWE";
+    }
+  }
+  const c = (cell || "").trim().toLowerCase();
+  if (c === "gasagara") return "ABAHUJE IMBARAGA";
+  if (c === "bisenga") return "UBUMWE";
+  if (c === "kinyana") return "UMUCYO";
+  return null;
+}
 
 function parseBeneficiaryNotes(notes: string | null | undefined): {
   sn: number | null;
@@ -323,9 +347,9 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
         take: 24,
       })
       .catch(() => []),
-    getPublishedGalleryItems(16).catch(() => []),
-    getPublishedGroundStories(6).catch(() => []),
-    getStorageFieldPhotos(24).catch(() => []),
+    getPublishedGalleryItems(120).catch(() => []),
+    getPublishedGroundStories(12).catch(() => []),
+    getStorageFieldPhotos(120).catch(() => []),
     prisma.websiteContent
       .findFirst({ where: { page: "home", section: "hero" } })
       .catch(() => null),
@@ -507,9 +531,14 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
   // Build public-safe beneficiaries list
   const beneficiaryNameById = new Map<string, string>();
   const benToCoopId = new Map<string, string>();
+  const beneficiaryFullNamesLower = new Set(
+    beneficiariesRaw
+      .map((b) => b.fullName?.trim().toLowerCase())
+      .filter((n): n is string => Boolean(n))
+  );
 
   const beneficiaries: PublicBeneficiarySummary[] = beneficiariesRaw.map((b) => {
-    beneficiaryNameById.set(b.id, b.fullName);
+    beneficiaryNameById.set(b.id, "Cooperative Member");
 
     let matchedCoopId: string | null = null;
     let linkedUserId: string | null = null;
@@ -518,8 +547,21 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
       matchedCoopId = userCoopIdByUserId.get(linkedUserId) ?? null;
     }
     if (!matchedCoopId && b.savingsGroup) {
-      const coopMatch = coopByNameLower.get(b.savingsGroup.trim().toLowerCase());
+      const lowerGroup = b.savingsGroup.trim().toLowerCase();
+      const coopMatch =
+        coopByNameLower.get(lowerGroup) ??
+        (lowerGroup === "abunzebumwe" ? coopByNameLower.get("abunzubumwe") : undefined);
       if (coopMatch) matchedCoopId = coopMatch.id;
+    }
+    if (!matchedCoopId) {
+      const wbCoopName = resolveWorkbookCoopName(
+        (b as { notes?: string | null }).notes,
+        b.cellStr || (b.cellId ? cellNameById.get(b.cellId) : null)
+      );
+      if (wbCoopName) {
+        const coopMatch = coopByNameLower.get(wbCoopName.toLowerCase());
+        if (coopMatch) matchedCoopId = coopMatch.id;
+      }
     }
     if (matchedCoopId) {
       benToCoopId.set(b.id, matchedCoopId);
@@ -572,7 +614,7 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
 
     return {
       id: b.id,
-      fullName: b.fullName,
+      fullName: "Cooperative Member",
       cooperativeId: matchedCoopId,
       cooperativeName: matchedCoop?.name || firstNonEmpty(b.savingsGroup) || null,
       district,
@@ -606,7 +648,29 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
   // Build Cooperatives summaries purely from DB records without duplicating unrelated photos
   const usedCoopPhotoUrls = new Set<string>();
 
-  const cooperatives: PublicCooperativeSummary[] = cooperativesRaw.map((coop) => {
+  const activeCooperatives = cooperativesRaw.filter((coop) => {
+    const coopProfile = coopProfileById.get(coop.id);
+    const members = usersRaw.filter(
+      (u) => u.cooperativeId === coop.id && u.isActive
+    );
+    const linkedBens = beneficiaries.filter((b) => b.cooperativeId === coop.id);
+    const hasPigs = pigsRaw.some((p) => p.cooperativeId === coop.id);
+    const hasReports = memberReportsRaw.some((rep) => rep.cooperativeId === coop.id);
+    if (
+      !coop.code &&
+      !coopProfile &&
+      members.length === 0 &&
+      linkedBens.length === 0 &&
+      !hasPigs &&
+      !hasReports &&
+      beneficiaryFullNamesLower.has(coop.name.trim().toLowerCase())
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const cooperatives: PublicCooperativeSummary[] = activeCooperatives.map((coop) => {
     const coopProfile = coopProfileById.get(coop.id);
     const members = usersRaw.filter(
       (u) => u.cooperativeId === coop.id && u.isActive
@@ -756,18 +820,27 @@ export async function getPublicPortalData(): Promise<PublicPortalPayload> {
     );
     const pigsReturned = coopBatchReturnQty + coopLegacyReturnQty;
 
-    const memberCount = Math.max(members.length, linkedBens.length);
-    const familiesSupported = linkedBens.length > 0 ? linkedBens.length : members.length;
+    const cachedCount =
+      typeof coopProfile?.cachedMemberCount === "number" &&
+      coopProfile.cachedMemberCount > 0
+        ? coopProfile.cachedMemberCount
+        : 0;
+    const memberCount = Math.max(members.length, linkedBens.length, cachedCount);
+    const familiesSupported = Math.max(linkedBens.length, members.length, cachedCount);
 
-    // Prefer a unique gallery photo explicitly tagged with this cooperative name or cell
-    const matchedPhoto = fetchedGalleryItems.find((g) => {
-      if (usedCoopPhotoUrls.has(g.imageUrl)) return false;
-      const hay = `${g.title} ${g.location ?? ""} ${g.description ?? ""}`.toLowerCase();
-      return (
-        hay.includes(coop.name.toLowerCase()) ||
-        (cell && hay.includes(cell.toLowerCase()))
-      );
-    });
+    // Assign a distinct field photo to every cooperative (keyword match first, then next unused photo)
+    const allCoopPhotoPool = [...fetchedGalleryItems, ...fetchedStoragePhotos];
+    const matchedPhoto =
+      allCoopPhotoPool.find((g) => {
+        if (usedCoopPhotoUrls.has(g.imageUrl)) return false;
+        const hay = `${g.title} ${g.location ?? ""} ${g.description ?? ""}`.toLowerCase();
+        return (
+          hay.includes(coop.name.toLowerCase()) ||
+          (cell && hay.includes(cell.toLowerCase()))
+        );
+      }) ??
+      allCoopPhotoPool.find((g) => !usedCoopPhotoUrls.has(g.imageUrl)) ??
+      allCoopPhotoPool[activeCooperatives.indexOf(coop) % Math.max(1, allCoopPhotoPool.length)];
     if (matchedPhoto) {
       usedCoopPhotoUrls.add(matchedPhoto.imageUrl);
     }

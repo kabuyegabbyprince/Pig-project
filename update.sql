@@ -246,6 +246,142 @@ CREATE TABLE IF NOT EXISTS public.impact_simulations (
 
 CREATE INDEX IF NOT EXISTS impact_simulations_created_at_idx ON public.impact_simulations (created_at DESC);
 
+-- 2.6 ALTER available "Beneficiary" and "cooperatives" tables for Workbook Traceability
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'Beneficiary') THEN
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "project_area" TEXT;
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "iherena" VARCHAR(50);
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "executive_team" TEXT;
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "raw_cooperative_name" TEXT;
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "source_worksheet" TEXT;
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "source_row" INTEGER;
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "source_sn" INTEGER;
+        ALTER TABLE public."Beneficiary" ADD COLUMN IF NOT EXISTS "import_batch_id" TEXT;
+
+        CREATE INDEX IF NOT EXISTS "Beneficiary_project_area_idx" ON public."Beneficiary" ("project_area");
+        CREATE INDEX IF NOT EXISTS "Beneficiary_source_row_idx" ON public."Beneficiary" ("source_worksheet", "source_row");
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'cooperatives') THEN
+        ALTER TABLE public.cooperatives ADD COLUMN IF NOT EXISTS project_area TEXT;
+        ALTER TABLE public.cooperatives ADD COLUMN IF NOT EXISTS cached_member_count INTEGER;
+        ALTER TABLE public.cooperatives ADD COLUMN IF NOT EXISTS members_formula TEXT;
+        ALTER TABLE public.cooperatives ADD COLUMN IF NOT EXISTS source_worksheet TEXT;
+        ALTER TABLE public.cooperatives ADD COLUMN IF NOT EXISTS source_row INTEGER;
+        ALTER TABLE public.cooperatives ADD COLUMN IF NOT EXISTS import_batch_id TEXT;
+
+        -- Expand max_members check constraint to support workbook cooperative sizes (e.g. 17 & 18)
+        ALTER TABLE public.cooperatives DROP CONSTRAINT IF EXISTS cooperatives_max_members_check;
+        ALTER TABLE public.cooperatives ADD CONSTRAINT cooperatives_max_members_check CHECK (max_members BETWEEN 1 AND 100);
+
+        CREATE INDEX IF NOT EXISTS cooperatives_project_area_idx ON public.cooperatives (project_area);
+    END IF;
+END $$;
+
+-- -----------------------------------------------------------------------------
+-- 3.5 CREATE UNAVAILABLE WORKBOOK IMPORT & RECONCILIATION TABLES
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.import_batches (
+    id TEXT PRIMARY KEY,
+    workbook_filename TEXT NOT NULL,
+    declared_banner_title TEXT,
+    status VARCHAR(30) NOT NULL DEFAULT 'COMPLETED',
+    total_beneficiary_rows INTEGER NOT NULL DEFAULT 0,
+    total_cooperatives INTEGER NOT NULL DEFAULT 0,
+    total_project_areas INTEGER NOT NULL DEFAULT 0,
+    total_executives INTEGER NOT NULL DEFAULT 0,
+    total_meetings INTEGER NOT NULL DEFAULT 0,
+    counts_json JSONB,
+    reconciliation_json JSONB,
+    executed_by_id TEXT,
+    executed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.project_areas (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    source_file TEXT,
+    worksheet_name TEXT NOT NULL DEFAULT 'General Total',
+    excel_row INTEGER NOT NULL,
+    formula_total TEXT,
+    formula_male TEXT,
+    formula_female TEXT,
+    formula_gender_not_stated TEXT,
+    formula_valid_ids TEXT,
+    formula_missing_ids TEXT,
+    cached_total INTEGER NOT NULL DEFAULT 0,
+    cached_male INTEGER NOT NULL DEFAULT 0,
+    cached_female INTEGER NOT NULL DEFAULT 0,
+    cached_gender_not_stated INTEGER NOT NULL DEFAULT 0,
+    cached_valid_ids INTEGER NOT NULL DEFAULT 0,
+    cached_missing_ids INTEGER NOT NULL DEFAULT 0,
+    import_batch_id TEXT REFERENCES public.import_batches(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS project_areas_name_idx ON public.project_areas (name);
+
+CREATE TABLE IF NOT EXISTS public.cooperative_executives (
+    id TEXT PRIMARY KEY,
+    cooperative_id TEXT REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+    cooperative_name TEXT NOT NULL,
+    project_area TEXT,
+    worksheet_name TEXT NOT NULL DEFAULT 'Cooperatives',
+    excel_row INTEGER NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    position TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    phone VARCHAR(50),
+    remark TEXT,
+    import_batch_id TEXT REFERENCES public.import_batches(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (worksheet_name, excel_row)
+);
+
+CREATE INDEX IF NOT EXISTS cooperative_executives_coop_id_idx ON public.cooperative_executives (cooperative_id);
+CREATE INDEX IF NOT EXISTS cooperative_executives_full_name_idx ON public.cooperative_executives (full_name);
+
+CREATE TABLE IF NOT EXISTS public.cooperative_meetings (
+    id TEXT PRIMARY KEY,
+    cooperative_id TEXT REFERENCES public.cooperatives(id) ON DELETE CASCADE,
+    cooperative_name TEXT NOT NULL,
+    project_area TEXT,
+    worksheet_name TEXT NOT NULL DEFAULT 'Cooperatives',
+    excel_row INTEGER NOT NULL,
+    meeting_order INTEGER NOT NULL,
+    label VARCHAR(50) NOT NULL,
+    schedule_text TEXT NOT NULL,
+    import_batch_id TEXT REFERENCES public.import_batches(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (worksheet_name, excel_row)
+);
+
+CREATE INDEX IF NOT EXISTS cooperative_meetings_coop_id_idx ON public.cooperative_meetings (cooperative_id);
+
+CREATE TABLE IF NOT EXISTS public.import_row_sources (
+    id TEXT PRIMARY KEY,
+    import_batch_id TEXT NOT NULL REFERENCES public.import_batches(id) ON DELETE CASCADE,
+    worksheet_name TEXT NOT NULL,
+    excel_row INTEGER NOT NULL,
+    entity_type VARCHAR(50) NOT NULL,
+    entity_id TEXT,
+    raw_formula_or_value JSONB NOT NULL,
+    raw_cached_value JSONB NOT NULL,
+    matched_existing BOOLEAN NOT NULL DEFAULT FALSE,
+    status VARCHAR(30) NOT NULL DEFAULT 'IMPORTED',
+    notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (import_batch_id, worksheet_name, excel_row)
+);
+
+CREATE INDEX IF NOT EXISTS import_row_sources_entity_idx ON public.import_row_sources (entity_type, entity_id);
+
 -- -----------------------------------------------------------------------------
 -- 4. RELOAD SCHEMA CACHE
 -- -----------------------------------------------------------------------------

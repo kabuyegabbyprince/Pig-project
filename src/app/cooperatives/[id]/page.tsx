@@ -306,28 +306,28 @@ export default async function CooperativeDetailPage({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#101827] antialiased">
+    <div className="isoko-site isoko-dashboard-content min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased">
       <PublicNavbar activePath="/cooperatives" />
 
-      <main className="py-10 sm:py-14">
+      <main className="isoko-page-enter py-10 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Breadcrumb */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#475569]">
-              <Link href="/" className="hover:text-[#101827]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#9BAAC0]">
+              <Link href="/" className="hover:text-white transition-colors">
                 Home
               </Link>
               <span>/</span>
-              <Link href="/cooperatives" className="hover:text-[#101827]">
+              <Link href="/cooperatives" className="hover:text-white transition-colors">
                 Cooperatives
               </Link>
               <span>/</span>
-              <span className="text-[#101827]">{coop.name}</span>
+              <span className="text-white">{coop.name}</span>
             </div>
 
             <Link
               href="/cooperatives"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B85400] hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFB347] hover:text-[#F68211] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to All Cooperatives</span>
@@ -556,7 +556,7 @@ export default async function CooperativeDetailPage({
                       className="flex items-center justify-between gap-2 text-xs"
                     >
                       <span className="truncate font-medium text-[#101827]">
-                        {d.beneficiary.fullName}
+                        Starter Pig {d.pig?.tagNumber ? `(${d.pig.tagNumber})` : "Allocation"}
                       </span>
                       <span className="shrink-0 text-[#475569] tabular-nums">
                         {formatShortDate(d.distributionDate)}
@@ -624,7 +624,7 @@ export default async function CooperativeDetailPage({
                       className="flex items-center justify-between gap-2 text-xs"
                     >
                       <span className="truncate font-medium text-[#101827]">
-                        {ret.beneficiary.fullName} ({ret.quantity})
+                        Cooperative Member &middot; {ret.quantity} piglet{ret.quantity === 1 ? "" : "s"}
                       </span>
                       <span className="inline-flex items-center gap-1 shrink-0 text-[#475569] tabular-nums">
                         {ret.veterinaryVerified && (

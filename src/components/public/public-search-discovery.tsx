@@ -110,8 +110,8 @@ export default function PublicSearchDiscovery({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by cooperative name, district, sector, village, or beneficiary name..."
-            aria-label="Search cooperatives, locations, and beneficiaries"
+            placeholder="Search by cooperative name, district, sector, or village..."
+            aria-label="Search cooperatives and locations"
             className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-2.5 pl-10 pr-10 text-sm text-[#101827] placeholder:text-[#64748B] focus:border-[#FF8A00] focus:bg-white focus:outline-none"
           />
           {query && (
@@ -281,37 +281,28 @@ export default function PublicSearchDiscovery({
             </Link>
           ))}
 
-          {visibleFamilies.map((fam) => (
+          {visibleFamilies.length > 0 && (
             <Link
-              key={`fam-${fam.id}`}
-              href={`/beneficiaries/${fam.id}`}
+              href="/beneficiaries"
               className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 transition-colors hover:border-[#FF8A00] hover:bg-white"
             >
-              <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-[#F1F5F9]">
-                <SafePublicImage
-                  src={fam.photoUrl}
-                  alt={fam.fullName}
-                  loading="lazy"
-                  compactFallback
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
+              <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-lg bg-[#101827] text-lg font-bold text-[#FF8A00] tabular-nums">
+                {matchedFamilies.length}
               </div>
-
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold text-[#475569]">
-                  Beneficiary &middot; {fam.villageName || fam.districtName || "Rwanda"}
+                <div className="text-[11px] font-semibold text-[#B85400]">
+                  Beneficiary Statistics
                 </div>
                 <div className="mt-0.5 truncate text-sm font-bold text-[#101827] group-hover:text-[#B85400]">
-                  {fam.fullName}
+                  {matchedFamilies.length} Supported Households
                 </div>
-                <div className="mt-0.5 truncate text-xs text-[#475569] tabular-nums">
-                  {fam.distributionsCount} received &middot; {fam.returnsCount} returned
+                <div className="mt-0.5 truncate text-xs text-[#475569]">
+                  View visual charts &amp; numbers
                 </div>
               </div>
-
               <ArrowRight className="h-4 w-4 shrink-0 text-[#475569] group-hover:text-[#FF8A00]" />
             </Link>
-          ))}
+          )}
         </div>
       )}
     </div>

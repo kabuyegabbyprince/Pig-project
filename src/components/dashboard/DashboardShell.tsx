@@ -245,23 +245,23 @@ function SidebarNavList({
                   isMobile ? "py-2.5" : "py-2"
                 } text-xs font-medium transition ${
                   isChildActive
-                    ? "bg-white/10 text-white font-semibold border-l-2 border-[#FF8A00]"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                    ? "bg-[#F68211]/15 text-white font-semibold border-l-2 border-[#F68211]"
+                    : "text-[#9BAAC0] hover:bg-white/5 hover:text-white"
                 }`}
               >
                 <div className="flex items-center">
-                  <item.icon className={`mr-2.5 h-4 w-4 ${isChildActive ? "text-[#FF8A00]" : "text-[#FF8A00]/80"}`} />
+                  <item.icon className={`mr-2.5 h-4 w-4 ${isChildActive ? "text-[#F68211]" : "text-[#FFB347]/85"}`} />
                   <span>{item.name}</span>
                 </div>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${
+                  className={`h-3.5 w-3.5 text-[#9BAAC0] transition-transform duration-200 ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
 
               {isOpen && (
-                <div className="ml-3.5 space-y-1 border-l border-white/15 pl-3 pt-1">
+                <div className="ml-3.5 space-y-1 border-l border-[#253752] pl-3 pt-1">
                   {item.children.map((sub) => {
                     const isSubActive = sub.href === activeHref;
                     return (
@@ -271,8 +271,8 @@ function SidebarNavList({
                         onClick={onNavigate}
                         className={`flex items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
                           isSubActive
-                            ? "bg-[#FF8A00]/20 text-[#FF8A00] font-semibold"
-                            : "text-slate-300 hover:bg-white/5 hover:text-white"
+                            ? "bg-[#F68211]/20 text-[#FFB347] font-semibold"
+                            : "text-[#9BAAC0] hover:bg-white/5 hover:text-white"
                         }`}
                       >
                         {sub.name}
@@ -295,11 +295,11 @@ function SidebarNavList({
               isMobile ? "py-2.5" : "py-2"
             } text-xs font-medium transition ${
               isActive
-                ? "bg-white/10 text-white font-semibold shadow-xs border-l-2 border-[#FF8A00]"
-                : "text-slate-300 hover:bg-white/5 hover:text-white"
+                ? "bg-[#F68211]/15 text-white font-semibold shadow-xs border-l-2 border-[#F68211]"
+                : "text-[#9BAAC0] hover:bg-white/5 hover:text-white"
             }`}
           >
-            <item.icon className={`mr-2.5 h-4 w-4 ${isActive ? "text-[#FF8A00]" : "text-slate-400 group-hover:text-[#FF8A00]"}`} />
+            <item.icon className={`mr-2.5 h-4 w-4 ${isActive ? "text-[#F68211]" : "text-[#6B7D96] group-hover:text-[#FFB347]"}`} />
             {item.name}
           </Link>
         );
@@ -318,9 +318,9 @@ function SidebarNavFallback({ navigation, isMobile = false }: { navigation: NavI
             href={item.href}
             className={`group flex items-center rounded-lg px-3 ${
               isMobile ? "py-2.5" : "py-2"
-            } text-xs font-medium text-slate-300`}
+            } text-xs font-medium text-[#9BAAC0]`}
           >
-            <item.icon className="mr-2.5 h-4 w-4 text-slate-400" />
+            <item.icon className="mr-2.5 h-4 w-4 text-[#6B7D96]" />
             {item.name}
           </Link>
         ) : (
@@ -328,9 +328,9 @@ function SidebarNavFallback({ navigation, isMobile = false }: { navigation: NavI
             key={item.name}
             className={`flex items-center rounded-lg px-3 ${
               isMobile ? "py-2.5" : "py-2"
-            } text-xs font-medium text-slate-300`}
+            } text-xs font-medium text-[#9BAAC0]`}
           >
-            <item.icon className="mr-2.5 h-4 w-4 text-[#FF8A00]/80" />
+            <item.icon className="mr-2.5 h-4 w-4 text-[#FFB347]/85" />
             {item.name}
           </div>
         )
@@ -373,20 +373,20 @@ export function DashboardShell({
   const userInitial = session?.user?.name ? session.user.name.charAt(0).toUpperCase() : "U";
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F5F5F5] text-[#101827] antialiased">
+    <div className="isoko-site min-h-screen w-full overflow-x-clip bg-[#0B121E] text-[#F5F7FB] antialiased">
       <div className="flex min-h-screen w-full lg:h-screen lg:overflow-hidden">
-        {/* Fixed Deep Navy sidebar (laptops & large desktops >=1024px) */}
-        <aside className="dashboard-sidebar hidden w-64 shrink-0 border-r border-[#101827]/10 bg-[#101827] text-white lg:flex lg:flex-col shadow-sm">
-          <div className="flex h-16 items-center border-b border-white/10 px-5 shrink-0">
+        {/* Fixed Obsidian sidebar (laptops & large desktops >=1024px) */}
+        <aside className="dashboard-sidebar hidden w-64 shrink-0 border-r border-[#253752] bg-[#101A2B] text-white lg:flex lg:flex-col shadow-sm">
+          <div className="flex h-16 items-center border-b border-[#253752] px-5 shrink-0 bg-[#081426]/40">
             <Link href="/" prefetch={false} className="flex items-center gap-2.5 group">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 shadow-xs shrink-0">
+              <div className="keep-light flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 shadow-xs shrink-0">
                 <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-full w-full object-contain" />
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FF8A00] leading-none">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FFB347] leading-none">
                   {role === "PROJECT_MANAGER" ? "Gebyian Network" : "Pig Project"}
                 </p>
-                <h1 className="mt-0.5 text-sm font-bold tracking-tight text-white group-hover:text-[#FF8A00] transition-colors">
+                <h1 className="font-isoko-display mt-0.5 text-sm font-bold tracking-tight text-white group-hover:text-[#F68211] transition-colors">
                   {role === "PROJECT_MANAGER" ? "Marketplace Control" : "Rwanda Operations"}
                 </h1>
               </div>
@@ -399,17 +399,17 @@ export function DashboardShell({
             </Suspense>
           </nav>
 
-          <div className="border-t border-white/10 bg-[#0d141f] px-4 py-3.5 shrink-0">
+          <div className="border-t border-[#253752] bg-[#0B121E] px-4 py-3.5 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <Link href="/dashboard/settings" className="flex items-center gap-2.5 min-w-0 group hover:opacity-90 transition">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FF8A00] text-[#101827] font-extrabold text-xs border border-white/10">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F68211] text-[#0B121E] font-extrabold text-xs border border-white/15">
                   {userInitial}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-white group-hover:underline">
                     {session?.user?.name}
                   </p>
-                  <p className="truncate text-[10px] text-[#FF8A00]">
+                  <p className="truncate text-[10px] text-[#FFB347]">
                     {getRoleLabel(session?.user?.role)}
                   </p>
                 </div>
@@ -417,7 +417,7 @@ export function DashboardShell({
               <div className="flex items-center gap-1 shrink-0">
                 <Link
                   href="/dashboard/settings"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9BAAC0] hover:bg-white/10 hover:text-white transition-colors"
                   title="Personal Settings"
                   aria-label="Personal Settings"
                 >
@@ -425,7 +425,7 @@ export function DashboardShell({
                 </Link>
                 <button
                   onClick={() => void performSignOut("/login")}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#9BAAC0] hover:bg-[#F68211]/20 hover:text-[#F68211] transition-colors cursor-pointer"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -436,19 +436,19 @@ export function DashboardShell({
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col bg-[#F5F5F5] lg:h-screen lg:overflow-y-auto">
+        <div className="flex min-w-0 flex-1 flex-col bg-[#0B121E] lg:h-screen lg:overflow-y-auto">
           {/* Mobile & Tablet Header (<1024px) */}
-          <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
+          <header className="sticky top-0 z-40 border-b border-[#253752] bg-[#101A2B]/95 backdrop-blur-md lg:hidden">
             <div className="flex items-center justify-between gap-3 px-4 py-2.5">
               <Link href="/" prefetch={false} className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white border border-slate-200 p-1">
+                <div className="keep-light flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white border border-[#253752] p-1">
                   <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-full w-full object-contain" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#FF8A00]">
+                  <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#FFB347]">
                     {role === "PROJECT_MANAGER" ? "Gebyian Network" : "Pig Project Rwanda"}
                   </p>
-                  <h1 className="truncate text-sm font-bold text-[#101827]">
+                  <h1 className="font-isoko-display truncate text-sm font-bold text-white">
                     {role === "PROJECT_MANAGER" ? "Marketplace Control" : "Operations Workspace"}
                   </h1>
                 </div>
@@ -456,7 +456,7 @@ export function DashboardShell({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => void performSignOut("/login")}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#101827] hover:bg-slate-50 transition-colors"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#253752] bg-[#162338] text-white hover:border-[#F68211] transition-colors cursor-pointer"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -464,7 +464,7 @@ export function DashboardShell({
                 </button>
                 <button
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#101827] hover:bg-slate-50 transition-colors"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#253752] bg-[#162338] text-white hover:border-[#F68211] transition-colors cursor-pointer"
                   aria-label="Toggle navigation"
                 >
                   {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -474,7 +474,7 @@ export function DashboardShell({
           </header>
 
           {mobileMenuOpen && (
-            <div className="sticky top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-white/10 bg-[#101827] p-4 lg:hidden text-white">
+            <div className="sticky top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-[#253752] bg-[#101A2B] p-4 lg:hidden text-white">
               <nav className="space-y-1">
                 <Suspense fallback={<SidebarNavFallback navigation={navigation} isMobile />}>
                   <SidebarNavList
@@ -487,7 +487,7 @@ export function DashboardShell({
             </div>
           )}
 
-          <main className="dashboard-main min-w-0 flex-1 p-3.5 sm:p-6 lg:p-8">
+          <main className="dashboard-main isoko-dashboard-content isoko-page-enter min-w-0 flex-1 p-3.5 sm:p-6 lg:p-8">
             <div className="dashboard-container mx-auto w-full max-w-7xl min-w-0">{children}</div>
           </main>
         </div>

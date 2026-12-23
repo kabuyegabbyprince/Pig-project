@@ -3,6 +3,8 @@ import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ClientBootstrap } from "@/components/ClientBootstrap";
 
+export const dynamic = "force-dynamic";
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -33,16 +35,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-        />
-      </head>
-      <body className="min-h-screen overflow-x-clip font-sans antialiased bg-gray-50 text-gray-900">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className="min-h-screen overflow-x-clip font-sans antialiased bg-[#0B121E] text-[#F5F7FB]">
         <AuthProvider>
           <ClientBootstrap />
           {children}

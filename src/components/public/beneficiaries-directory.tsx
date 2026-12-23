@@ -27,7 +27,8 @@ export default function BeneficiariesDirectory({
         return false;
       }
       if (!q) return true;
-      const haystack = `${fam.fullName} ${fam.locationLabel} ${
+      const displayLabel = `Household ${fam.referenceCode}`;
+      const haystack = `${displayLabel} ${fam.locationLabel} ${
         fam.cooperativeName || ""
       } ${fam.statusLabel}`.toLowerCase();
       return haystack.includes(q);
@@ -36,27 +37,27 @@ export default function BeneficiariesDirectory({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-xl border border-[#253752] bg-[#101A2B] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9BAAC0]" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search family name, location, or cooperative..."
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2 pl-9 pr-3 text-sm text-[#101827] placeholder:text-[#64748B] focus:border-[#FF8A00] focus:outline-none"
+            placeholder="Search household code, location, or cooperative..."
+            className="w-full rounded-lg border border-[#253752] bg-[#0B121E] py-2 pl-9 pr-3 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="district-filter" className="text-xs font-semibold text-[#475569]">
+          <label htmlFor="district-filter" className="text-xs font-semibold text-[#9BAAC0]">
             District:
           </label>
           <select
             id="district-filter"
             value={districtFilter}
             onChange={(e) => setDistrictFilter(e.target.value)}
-            className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#101827] focus:border-[#FF8A00] focus:outline-none"
+            className="rounded-lg border border-[#253752] bg-[#0B121E] px-3 py-2 text-xs font-semibold text-[#F5F7FB] focus:border-[#F68211] focus:outline-none cursor-pointer"
           >
             <option value="All">All Districts ({families.length})</option>
             {districts.map((d) => (
@@ -69,53 +70,57 @@ export default function BeneficiariesDirectory({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-10 text-center text-sm text-[#475569]">
-          No supported family profiles match your search criteria.
+        <div className="rounded-xl border border-[#253752] bg-[#101A2B] p-10 text-center text-sm text-[#9BAAC0]">
+          No supported household records match your search criteria.
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((family) => (
-            <Link
-              key={family.id}
-              href={`/beneficiaries/${family.id}`}
-              className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition-all hover:border-[#FF8A00]"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9]">
-                <SafePublicImage
-                  src={family.photoUrl}
-                  alt={family.fullName}
-                  loading="lazy"
-                  fallbackLabel={family.fullName}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
+          {filtered.map((family) => {
+            const displayLabel = `Household ${family.referenceCode}`;
+            return (
+              <Link
+                key={family.id}
+                href={`/beneficiaries/${family.id}`}
+                className="isoko-hover-lift group flex flex-col overflow-hidden rounded-xl border border-[#253752] bg-[#101A2B]"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#162338]">
+                  <SafePublicImage
+                    src={family.photoUrl}
+                    alt={displayLabel}
+                    loading="lazy"
+                    fallbackLabel={displayLabel}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101A2B]/80 via-transparent to-transparent" />
+                </div>
 
-              <div className="flex flex-1 flex-col p-6">
-                <div className="text-xs font-medium text-[#B85400]">
-                  {family.statusLabel}
-                  {family.districtName ? ` · ${family.districtName}` : ""}
+                <div className="flex flex-1 flex-col p-6">
+                  <div className="text-xs font-medium text-[#FFB347]">
+                    {family.statusLabel}
+                    {family.districtName ? ` · ${family.districtName}` : ""}
+                  </div>
+                  <h2 className="font-isoko-display mt-1.5 text-lg font-bold tracking-tight text-[#F5F7FB] group-hover:text-[#F68211] transition-colors">
+                    {displayLabel}
+                  </h2>
+                  <div className="mt-1 text-xs text-[#9BAAC0] truncate">
+                    {family.locationLabel}
+                  </div>
+                  <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[#9BAAC0]">
+                    {family.storyExcerpt}
+                  </p>
+                  <div className="mt-4 border-t border-[#253752] pt-3 flex items-center justify-between text-xs font-medium text-[#F68211]">
+                    <span className="tabular-nums text-[#9BAAC0]">
+                      {family.distributionsCount} received &middot; {family.returnsCount} returned
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold group-hover:text-[#FFB347] transition-colors">
+                      <span>View Summary</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                    </span>
+                  </div>
                 </div>
-                <h2 className="mt-1.5 text-lg font-bold tracking-tight text-[#101827] group-hover:text-[#B85400]">
-                  {family.fullName}
-                </h2>
-                <div className="mt-1 text-xs text-[#475569] truncate">
-                  {family.locationLabel}
-                </div>
-                <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[#475569]">
-                  {family.storyExcerpt}
-                </p>
-                <div className="mt-4 border-t border-[#E2E8F0] pt-3 flex items-center justify-between text-xs font-medium text-[#B85400]">
-                  <span className="tabular-nums text-[#475569]">
-                    {family.distributionsCount} received &middot; {family.returnsCount} returned
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-semibold">
-                    <span>View Story</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

@@ -7,8 +7,9 @@ import { normalizeRoleValue } from "@/lib/roles";
 import { PigHealthStatus, PigStatus, Prisma, RevolvingStatus } from "@prisma/client";
 import { 
   FileText, Download, Users, PiggyBank, ArrowRightCircle, RefreshCw, 
-  Stethoscope, Wallet, HeartPulse, CheckCircle2, Clock
+  Stethoscope, Wallet, HeartPulse, CheckCircle2, Clock, AlertTriangle
 } from "lucide-react";
+import { getWorkbookDashboardAnalytics } from "@/lib/workbook-queries";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function AdminReportsPage({
     expenseAggr,
     ecomIncomeAggr,
     ecomRefundAggr,
+    workbookAnalytics,
   ] = await Promise.all([
     prisma.pig.count({
       where: {
@@ -145,6 +147,7 @@ export default async function AdminReportsPage({
         deletedAt: null,
       },
     }),
+    getWorkbookDashboardAnalytics(),
   ]);
 
   const inspectedPigIds = new Set<string>([
@@ -241,6 +244,20 @@ export default async function AdminReportsPage({
             className="inline-flex items-center gap-1.5 border border-slate-200 bg-white text-[#101827] px-4 py-2 rounded-xl text-sm font-semibold shadow-sm hover:bg-orange-50 transition"
           >
             <Download className="w-4 h-4 text-[#FF8A00]" /> Export Financials
+          </a>
+          <a
+            href="/api/admin/reports/workbook-export?type=beneficiaries"
+            download
+            className="inline-flex items-center gap-1.5 border border-slate-200 bg-white text-[#101827] px-4 py-2 rounded-xl text-sm font-semibold shadow-sm hover:bg-orange-50 transition"
+          >
+            <Download className="w-4 h-4 text-[#2c5a43]" /> Export Beneficiaries CSV
+          </a>
+          <a
+            href="/api/admin/reports/workbook-export?type=reconciliation"
+            download
+            className="inline-flex items-center gap-1.5 border border-amber-200 bg-amber-50/80 text-amber-900 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm hover:bg-amber-100 transition"
+          >
+            <Download className="w-4 h-4 text-amber-700" /> Export Reconciliation CSV
           </a>
         </div>
       </div>
@@ -422,6 +439,140 @@ export default async function AdminReportsPage({
                   Field CSV
                 </a>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Pillar 6: Project Area, Cooperative Membership & Manual Reconciliation Report */}
+        <div
+          id="reconciliation"
+          className="rounded-[24px] border border-[#dfe7df] bg-white p-6 shadow-sm space-y-6"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#dfe7df] pb-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-[#1b2d24]">
+                  Cohort Dataset, Project Areas &amp; Reconciliation Audit
+                </h2>
+                <p className="text-xs text-[#5d6e64]">
+                  Database-computed totals vs source workbook formulas across {workbookAnalytics.projectAreas.length} areas and {workbookAnalytics.cooperatives.length} cooperatives.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-semibold text-amber-900">
+              {workbookAnalytics.mismatches.length} Reconciliation Items Flagged
+            </span>
+          </div>
+
+          {/* Project Areas DB vs Cached Comparison Table */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5d6d64] mb-2">
+              1. Project Areas Summary (Database Computed vs General Total Cached)
+            </h3>
+            <div className="overflow-x-auto rounded-xl border border-[#dfe7df]">
+              <table className="min-w-full divide-y divide-[#dfe7df] text-xs text-left">
+                <thead className="bg-[#f2f5f0] text-[#1b2d24] uppercase">
+                  <tr>
+                    <th className="px-4 py-2.5">Project Area</th>
+                    <th className="px-4 py-2.5">Source File</th>
+                    <th className="px-4 py-2.5 text-right">DB Total</th>
+                    <th className="px-4 py-2.5 text-right">Cached</th>
+                    <th className="px-4 py-2.5 text-right">Male</th>
+                    <th className="px-4 py-2.5 text-right">Female</th>
+                    <th className="px-4 py-2.5 text-right">Blank</th>
+                    <th className="px-4 py-2.5 text-right">Valid IDs</th>
+                    <th className="px-4 py-2.5 text-right">Missing IDs</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#dfe7df] bg-white">
+                  {workbookAnalytics.projectAreas.map((a) => (
+                    <tr key={a.name}>
+                      <td className="px-4 py-2.5 font-semibold text-[#1b2d24]">{a.name}</td>
+                      <td className="px-4 py-2.5 text-[#5d6e64] font-mono text-[11px]">{a.sourceFile || "App-only"}</td>
+                      <td className="px-4 py-2.5 text-right font-bold">{a.totalBeneficiaries}</td>
+                      <td className="px-4 py-2.5 text-right text-[#5d6e64]">{a.cachedTotal ?? "—"}</td>
+                      <td className="px-4 py-2.5 text-right">{a.male}</td>
+                      <td className="px-4 py-2.5 text-right">{a.female}</td>
+                      <td className="px-4 py-2.5 text-right text-amber-700">{a.genderNotStated}</td>
+                      <td className="px-4 py-2.5 text-right text-emerald-700 font-semibold">{a.validNationalIds}</td>
+                      <td className="px-4 py-2.5 text-right text-rose-700">{a.missingNationalIds}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Cooperatives Formula vs Raw vs DB Table */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5d6d64] mb-2">
+              2. Cooperatives Comparison (Formula Target vs Raw Column vs DB Links)
+            </h3>
+            <div className="overflow-x-auto rounded-xl border border-[#dfe7df]">
+              <table className="min-w-full divide-y divide-[#dfe7df] text-xs text-left">
+                <thead className="bg-[#f2f5f0] text-[#1b2d24] uppercase">
+                  <tr>
+                    <th className="px-4 py-2.5">Cooperative</th>
+                    <th className="px-4 py-2.5">Project Area / Cell</th>
+                    <th className="px-4 py-2.5 text-right">Cached / Formula</th>
+                    <th className="px-4 py-2.5 text-right">Raw Col Match</th>
+                    <th className="px-4 py-2.5 text-right">DB Direct Link</th>
+                    <th className="px-4 py-2.5 text-right">Executives</th>
+                    <th className="px-4 py-2.5 text-right">Meetings</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#dfe7df] bg-white">
+                  {workbookAnalytics.cooperatives.map((c) => (
+                    <tr key={c.id}>
+                      <td className="px-4 py-2.5 font-semibold text-[#1b2d24]">{c.name}</td>
+                      <td className="px-4 py-2.5 text-[#5d6e64]">{c.cellName}</td>
+                      <td className="px-4 py-2.5 text-right font-mono">{c.cachedMemberCount ?? "—"}</td>
+                      <td className="px-4 py-2.5 text-right font-mono">{c.rawStatedCoopCount}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-emerald-700">{c.dbLinkedMemberCount}</td>
+                      <td className="px-4 py-2.5 text-right">{c.executives.length}</td>
+                      <td className="px-4 py-2.5 text-right">{c.meetings.length}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Manual Review Flag List */}
+          <div>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#5d6d64] mb-2">
+              3. Preserved Source Inconsistencies &amp; Manual Review Log ({workbookAnalytics.mismatches.length})
+            </h3>
+            <div className="max-h-96 overflow-y-auto divide-y divide-[#dfe7df] rounded-xl border border-[#dfe7df] bg-[#fcfdfc]">
+              {workbookAnalytics.mismatches.map((m, idx) => (
+                <div key={`${m.category}-${idx}`} className="p-3.5 text-xs space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                        m.severity === "HIGH"
+                          ? "bg-rose-100 text-rose-800"
+                          : m.severity === "MEDIUM"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {m.severity}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#5d6e64]">{m.category}</span>
+                    <span className="font-semibold text-[#1b2d24]">{m.subject}</span>
+                    {m.excelRows.length > 0 && (
+                      <span className="font-mono text-[10px] text-[#5d6e64]">
+                        Rows: {m.excelRows.slice(0, 10).join(", ")}
+                        {m.excelRows.length > 10 ? ` (+${m.excelRows.length - 10} more)` : ""}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[#5d6e64] leading-relaxed">{m.description}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>

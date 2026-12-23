@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { SIGN_IN_ROLE_OPTIONS, normalizeRoleValue } from "@/lib/roles";
+import HeroBackgroundSlideshow from "@/components/public/HeroBackgroundSlideshow";
 
 function LoginForm() {
   const router = useRouter();
@@ -125,59 +126,62 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F5F5] px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-6">
+    <div className="isoko-site relative min-h-screen flex flex-col items-center justify-center bg-[#0B121E] text-[#F5F7FB] px-4 py-12 overflow-hidden">
+      <div className="fixed inset-0 pointer-events-none">
+        <HeroBackgroundSlideshow variant="ambient" />
+      </div>
+      <div className="relative z-10 w-full max-w-md isoko-page-enter">
+        <div className="text-center mb-7">
           <Link
             href="/"
             prefetch={false}
-            className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 hover:text-[#101827] transition-colors mb-6"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#9BAAC0] hover:text-[#F68211] transition-colors mb-6"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to public website</span>
           </Link>
           <div className="flex justify-center">
-            <div className="inline-flex items-center justify-center rounded-2xl bg-white px-4 py-2.5 shadow-xs border border-slate-200/80">
+            <div className="inline-flex items-center justify-center rounded-2xl bg-white px-4 py-2.5 shadow-lg border border-[#253752] transition-transform duration-300 hover:scale-105">
               <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-14 w-auto object-contain" />
             </div>
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#101827]">
-            Operations Workspace
+          <h1 className="font-isoko-display mt-5 text-3xl font-bold tracking-tight text-[#F5F7FB]">
+            Operations <span className="isoko-text-gradient">Workspace</span>
           </h1>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-[#9BAAC0]">
             Sign in with your authorized credentials
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
+        <div className="rounded-2xl border border-[#253752] bg-[#101A2B]/95 backdrop-blur-md p-6 sm:p-8 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)]">
           {loading && (
-            <div className="mb-5 flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-medium text-slate-700">
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#FF8A00]" />
+            <div className="mb-5 flex items-center gap-2.5 rounded-lg border border-[#253752] bg-[#162338] p-3 text-xs font-medium text-[#F5F7FB]">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#F68211]" />
               <span>Verifying credentials and loading workspace...</span>
             </div>
           )}
 
           {successMessage && !loading && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs font-medium text-[#101827]">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FF8A00] mt-0.5" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#FFB347]/40 bg-[#FFB347]/12 p-3 text-xs font-medium text-[#f3c474]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FFB347] mt-0.5" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {error && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-              <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#F68211]/45 bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5]">
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#F68211] mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0] mb-1.5">
                 Email or Telephone
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#6B7D96]">
                   <Mail className="h-4 w-4" />
                 </div>
                 <input
@@ -186,7 +190,7 @@ function LoginForm() {
                   disabled={loading}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50/50 text-[#101827] placeholder:text-slate-400 focus:bg-white focus:border-[#FF8A00] focus:ring-2 focus:ring-[#FF8A00]/20 outline-none transition-all disabled:opacity-60"
+                  className="block w-full pl-9 pr-3 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] placeholder:text-[#6B7D96] focus:bg-[#0B121E] focus:border-[#F68211] focus:ring-2 focus:ring-[#F68211]/25 outline-none transition-all disabled:opacity-60"
                   placeholder="name@example.com or +250 788 000 000"
                 />
               </div>
@@ -194,22 +198,22 @@ function LoginForm() {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0]">
                   Staff Role
                 </label>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-[#6B7D96]">
                   Select your assigned role
                 </span>
               </div>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#6B7D96]">
                   <Briefcase className="h-4 w-4" />
                 </div>
                 <select
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value)}
                   disabled={loading}
-                  className="block w-full pl-9 pr-8 py-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50/50 text-[#101827] focus:bg-white focus:border-[#FF8A00] focus:ring-2 focus:ring-[#FF8A00]/20 outline-none transition-all disabled:opacity-60 cursor-pointer"
+                  className="block w-full pl-9 pr-8 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] focus:bg-[#0B121E] focus:border-[#F68211] focus:ring-2 focus:ring-[#F68211]/25 outline-none transition-all disabled:opacity-60 cursor-pointer"
                 >
                   <option value="">-- Select Staff Role --</option>
                   {SIGN_IN_ROLE_OPTIONS.map((r) => (
@@ -222,11 +226,11 @@ function LoginForm() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0] mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#6B7D96]">
                   <Lock className="h-4 w-4" />
                 </div>
                 <input
@@ -235,14 +239,14 @@ function LoginForm() {
                   disabled={loading}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-9 pr-10 py-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50/50 text-[#101827] placeholder:text-slate-400 focus:bg-white focus:border-[#FF8A00] focus:ring-2 focus:ring-[#FF8A00]/20 outline-none transition-all disabled:opacity-60"
+                  className="block w-full pl-9 pr-10 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] placeholder:text-[#6B7D96] focus:bg-[#0B121E] focus:border-[#F68211] focus:ring-2 focus:ring-[#F68211]/25 outline-none transition-all disabled:opacity-60"
                   placeholder="••••••••"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#6B7D96] hover:text-[#F5F7FB] transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -252,15 +256,21 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex justify-center items-center py-2.5 px-4 rounded-lg text-sm font-semibold text-white bg-[#101827] hover:bg-[#1f2937] shadow-xs disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer mt-2"
+              className="isoko-hover-glow w-full flex justify-center items-center py-2.5 px-4 rounded-lg text-sm font-bold text-[#0B121E] bg-[#F68211] hover:bg-[#DC6E06] shadow-lg shadow-[#F68211]/25 disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer mt-2"
             >
-              {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2 text-[#FF8A00]" /> : null}
+              {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2 text-[#0B121E]" /> : null}
               {loading ? "Signing in..." : "Sign In to Workspace"}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-slate-100 pt-4 text-center">
-            <p className="text-[11px] text-slate-400">
+          <div className="mt-6 border-t border-[#253752] pt-4 text-center space-y-2">
+            <p className="text-xs text-[#9BAAC0]">
+              New partner or donor?{" "}
+              <Link href="/signup" className="font-semibold text-[#FFB347] hover:underline">
+                Create an account
+              </Link>
+            </p>
+            <p className="text-[11px] text-[#6B7D96]">
               Value Protocols Rwanda &bull; Revolving Livestock Platform
             </p>
           </div>
@@ -274,8 +284,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F5F5F5] text-sm text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin mr-2 text-[#FF8A00]" />
+        <div className="min-h-screen flex items-center justify-center bg-[#0B121E] text-sm text-[#9BAAC0]">
+          <Loader2 className="h-5 w-5 animate-spin mr-2 text-[#F68211]" />
           Loading sign in...
         </div>
       }

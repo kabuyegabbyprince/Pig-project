@@ -114,15 +114,15 @@ export function TrackOrderClient({
   const isCancelled = order?.status === "CANCELLED";
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] text-[#101827] px-4 py-10">
-      <div className="mx-auto max-w-3xl space-y-6">
+    <div className="isoko-site isoko-dashboard-content min-h-screen bg-[#0B121E] text-[#F5F7FB] px-4 py-10">
+      <div className="isoko-page-enter mx-auto max-w-3xl space-y-6">
         {/* Navigation Bar */}
         <div className="flex items-center justify-between">
           <Link
             href="/"
             prefetch={false}
             aria-label="Pig Project Rwanda home"
-            className="inline-flex items-center rounded-xl bg-white px-3 py-1.5 border border-slate-200 shadow-xs"
+            className="keep-light inline-flex items-center rounded-xl bg-white px-3 py-1.5 border border-[#253752] shadow-xs"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
@@ -130,22 +130,22 @@ export function TrackOrderClient({
           <Link
             href="/store"
             prefetch={false}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#101827] hover:bg-orange-50 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#101A2B] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#F68211] transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#FF8A00]" />
+            <ArrowLeft className="h-3.5 w-3.5 text-[#FFB347]" />
             <span>Back to Marketplace</span>
           </Link>
         </div>
 
         {/* Main Card */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+        <div className="rounded-2xl border border-[#253752] bg-[#101A2B] p-6 sm:p-8 shadow-xs space-y-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#FF8A00]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F68211]">
               Gebyian Network Order Tracking
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-[#101827]">Track Your Order</h1>
-            <p className="mt-1 text-xs text-slate-600">
-              Enter your Order Number (e.g. <span className="font-mono font-semibold">ORD-2026-1234AB</span>) to view
+            <h1 className="font-isoko-display mt-1 text-2xl font-bold text-white">Track Your Order</h1>
+            <p className="mt-1 text-xs text-[#9BAAC0]">
+              Enter your Order Number (e.g. <span className="font-mono font-semibold text-white">ORD-2026-1234AB</span>) to view
               live payment verification, veterinary review, and delivery status managed by Project Manager (Gebyian).
             </p>
           </div>
@@ -157,23 +157,23 @@ export function TrackOrderClient({
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder="Order # (ORD-2026-...)"
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-mono uppercase focus:border-[#FF8A00] focus:outline-none"
+              className="rounded-xl border border-[#253752] bg-[#162338] px-3.5 py-2.5 text-xs font-mono uppercase text-white placeholder-[#6B7D96] focus:border-[#F68211] focus:outline-none"
             />
             <input
               value={contact}
               onChange={(e) => setContact(e.target.value)}
               placeholder="Phone or Email (optional)"
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs focus:border-[#FF8A00] focus:outline-none"
+              className="rounded-xl border border-[#253752] bg-[#162338] px-3.5 py-2.5 text-xs text-white placeholder-[#6B7D96] focus:border-[#F68211] focus:outline-none"
             />
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#101827] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1f2937] transition disabled:opacity-50 cursor-pointer"
+              className="isoko-hover-glow inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#F68211] px-4 py-2.5 text-xs font-bold text-[#0B121E] hover:bg-[#DC6E06] transition disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF8A00]" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0B121E]" />
               ) : (
-                <Search className="h-3.5 w-3.5 text-[#FF8A00]" />
+                <Search className="h-3.5 w-3.5 text-[#0B121E]" />
               )}
               <span>Check Status</span>
             </button>

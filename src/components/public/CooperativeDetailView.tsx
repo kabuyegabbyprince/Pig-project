@@ -23,7 +23,7 @@ interface CooperativeDetailViewProps {
   cooperative: PublicCooperativeSummary;
   beneficiaries: PublicBeneficiarySummary[];
   onBack: () => void;
-  onSelectBeneficiary: (beneficiaryId: string) => void;
+  onSelectBeneficiary?: (beneficiaryId: string) => void;
 }
 
 function formatShortDate(iso: string) {
@@ -49,7 +49,6 @@ export function CooperativeDetailView({
   cooperative,
   beneficiaries,
   onBack,
-  onSelectBeneficiary,
 }: CooperativeDetailViewProps) {
   const [activeTab, setActiveTab] = useState<CoopTab>("Overview");
 
@@ -218,82 +217,83 @@ export function CooperativeDetailView({
             </div>
           )}
 
-          {activeTab === "Beneficiaries" && (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[#F2F4F7] text-xs font-semibold uppercase tracking-wider text-[#556172]">
-                    <tr>
-                      <th className="px-5 py-3.5">Beneficiary</th>
-                      <th className="px-5 py-3.5">Location</th>
-                      <th className="px-5 py-3.5">Received</th>
-                      <th className="px-5 py-3.5">Returned</th>
-                      <th className="px-5 py-3.5">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {coopBeneficiaries.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-5 py-8 text-center text-[#556172]">
-                          No beneficiary records are recorded for this cooperative yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      coopBeneficiaries.map((ben) => {
-                        const loc = joinLocationParts(ben.village, ben.cell, ben.district);
-                        return (
-                          <tr key={ben.id} className="hover:bg-[#FAFAF8] transition-colors">
-                            <td className="px-5 py-3.5">
-                              <button
-                                type="button"
-                                onClick={() => onSelectBeneficiary(ben.id)}
-                                className="inline-flex items-center gap-3 text-left font-semibold text-[#101827] hover:text-[#B85600] cursor-pointer"
-                              >
-                                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#101827] text-xs font-bold text-[#FE940D]">
-                                  {ben.fullName.slice(0, 2).toUpperCase()}
-                                </span>
-                                <span>
-                                  <span className="block">{ben.fullName}</span>
-                                  {(ben.executiveRole || ben.iherenaCode) && (
-                                    <span className="block text-[11px] font-normal text-[#556172]">
-                                      {joinLocationParts(
-                                        ben.executiveRole,
-                                        ben.iherenaCode ? `IHERENA ${ben.iherenaCode}` : null
-                                      )}
-                                    </span>
-                                  )}
-                                </span>
-                              </button>
-                            </td>
-                            <td className="px-5 py-3.5 text-[#556172]">
-                              {loc || "—"}
-                            </td>
-                            <td className="px-5 py-3.5 tabular-nums font-medium">
-                              {ben.receivedCount}
-                            </td>
-                            <td className="px-5 py-3.5 tabular-nums font-medium">
-                              {ben.returnedCount}
-                            </td>
-                            <td className="px-5 py-3.5">
-                              <span
-                                className={`text-xs font-semibold ${
-                                  ben.statusLabel === "Completed"
-                                    ? "text-[#B85600]"
-                                    : "text-[#101827]"
-                                }`}
-                              >
-                                {ben.statusLabel}
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
+          {activeTab === "Beneficiaries" && (() => {
+            const total = coopBeneficiaries.length;
+            const completed = coopBeneficiaries.filter((b) => b.statusLabel === "Completed").length;
+            const inProgress = coopBeneficiaries.filter((b) => b.statusLabel === "In Progress").length;
+            const raising = coopBeneficiaries.filter((b) => b.statusLabel === "Raising").length;
+            const registered = coopBeneficiaries.filter((b) => b.statusLabel === "Registered").length;
+            const stages = [
+              { label: "Completed Pass-On", count: completed, color: "#F68211" },
+              { label: "In Progress / Breeding", count: inProgress, color: "#FFB347" },
+              { label: "Raising Starter Pig", count: raising, color: "#38BDF8" },
+              { label: "Registered & Ready", count: registered, color: "#64748B" },
+            ];
+            return (
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                    <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                      {Math.max(total, cooperative.familiesSupported)}
+                    </p>
+                    <p className="text-xs text-[#556172] mt-1">Total Beneficiaries</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                    <p className="ppr-display text-3xl text-[#B85600] tabular-nums">
+                      {completed + inProgress}
+                    </p>
+                    <p className="text-xs text-[#556172] mt-1">Breeding / Returning</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                    <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                      {cooperative.pigsReceived}
+                    </p>
+                    <p className="text-xs text-[#556172] mt-1">Starter Pigs Placed</p>
+                  </div>
+                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                    <p className="ppr-display text-3xl text-[#B85600] tabular-nums">
+                      {cooperative.pigsReturned}
+                    </p>
+                    <p className="text-xs text-[#556172] mt-1">Piglets Returned</p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-bold text-[#101827]">
+                        Beneficiary Stage Breakdown
+                      </h3>
+                      <p className="text-xs text-[#556172]">
+                        Aggregate cooperative numbers only—individual names are kept private.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    {stages.map((st) => {
+                      const pct = total > 0 ? Math.round((st.count / total) * 100) : 0;
+                      return (
+                        <div key={st.label} className="space-y-1.5">
+                          <div className="flex justify-between text-xs font-semibold">
+                            <span className="text-[#101827]">{st.label}</span>
+                            <span className="text-[#556172] tabular-nums">
+                              {st.count} ({pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2.5 w-full rounded-full bg-[#E2E8F0] overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{ width: `${pct}%`, backgroundColor: st.color }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {activeTab === "Pig Distribution" && (
             <div className="space-y-5">
@@ -337,13 +337,7 @@ export function CooperativeDetailView({
                               {formatShortDate(dist.date)}
                             </td>
                             <td className="px-5 py-3.5 font-medium text-[#101827]">
-                              <button
-                                type="button"
-                                onClick={() => onSelectBeneficiary(dist.beneficiaryId)}
-                                className="hover:text-[#B85600] cursor-pointer"
-                              >
-                                {dist.beneficiaryName}
-                              </button>
+                              {dist.beneficiaryName}
                             </td>
                             <td className="px-5 py-3.5 font-mono text-xs text-[#556172]">
                               {dist.pigTag}

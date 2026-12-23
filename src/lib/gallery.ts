@@ -8,6 +8,7 @@ import { getSupabaseServerConfig } from "@/lib/supabase-env";
 
 const GALLERY_BUCKET = "gallery";
 export const STORY_FROM_GROUND_CATEGORY = "STORY_FROM_GROUND";
+const EXCLUDED_CONTENT_HASHES = new Set(["4e8da5109aef7df8e77c7b2d8cc27787"]);
 
 function getSupabaseStorageConfig() {
   return getSupabaseServerConfig();
@@ -35,13 +36,13 @@ export function resolveGalleryImageUrl(imageUrl: string | null | undefined): str
   }
 
   if (trimmed.startsWith("/uploads/gallery/")) {
-    const localPath = join(process.cwd(), "public", trimmed);
-    return existsSync(localPath) ? trimmed : null;
+    const localPath = join(/*turbopackIgnore: true*/ process.cwd(), "public", trimmed);
+    return existsSync(/*turbopackIgnore: true*/ localPath) ? trimmed : null;
   }
 
   if (trimmed.startsWith("/")) {
-    const localPath = join(process.cwd(), "public", trimmed);
-    return existsSync(localPath) ? trimmed : null;
+    const localPath = join(/*turbopackIgnore: true*/ process.cwd(), "public", trimmed);
+    return existsSync(/*turbopackIgnore: true*/ localPath) ? trimmed : null;
   }
 
   const config = getSupabaseStorageConfig();
@@ -107,8 +108,8 @@ export async function deleteFromGalleryBucket(imageUrl: string | null | undefine
   if (!imageUrl) return;
 
   if (imageUrl.startsWith("/uploads/gallery/")) {
-    const filePath = join(process.cwd(), "public", imageUrl);
-    if (existsSync(filePath)) {
+    const filePath = join(/*turbopackIgnore: true*/ process.cwd(), "public", imageUrl);
+    if (existsSync(/*turbopackIgnore: true*/ filePath)) {
       await unlink(filePath);
     }
     return;
@@ -222,18 +223,51 @@ function cleanEtag(raw: string | undefined | null): string | null {
   return cleaned || null;
 }
 
-function humanizeLocalImageLabel(fileName: string): string {
-  const stem = fileName.replace(/\.[^.]+$/, "");
-  if (/^DONE/i.test(stem)) {
-    return "Field livestock & cooperative activity";
+function isFieldPhotographFile(dirPrefix: string, fileName: string): boolean {
+  if (!/\.(jpg|jpeg|png|webp)$/i.test(fileName)) return false;
+  // Exclude chat UI screenshots (image_<hash>.png) and brand logos
+  if (dirPrefix === "/assets/aistudio") {
+    if (/^image_[0-9a-f]+\.png$/i.test(fileName)) return false;
+    if (/^pplog/i.test(fileName)) return false;
   }
-  return stem
-    .replace(/[_-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim() || "Field documentation";
+  if (/^(icon|apple-icon|apple-touch-icon|pplog|pig-project-rwanda-logo)/i.test(fileName)) {
+    return false;
+  }
+  return true;
 }
 
-export async function getStorageFieldPhotos(limit = 24): Promise<StorageFieldPhoto[]> {
+function getLocalImageMetadata(fileName: string): {
+  title: string;
+  category: string;
+  location: string;
+} {
+  const stem = fileName.replace(/\.[^.]+$/, "");
+  if (/^LYNARTSTUDIO/i.test(stem)) {
+    return {
+      title: "Cooperative Community & Field Gathering",
+      category: "Community",
+      location: "Rusororo Sector · Gasabo District",
+    };
+  }
+  if (/^DONE/i.test(stem) || /^pig-hero-real/i.test(stem)) {
+    return {
+      title: "Starter Pigs & Cooperative Livestock Care",
+      category: "Livestock",
+      location: "Gasabo District",
+    };
+  }
+  return {
+    title:
+      stem
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim() || "Field documentation",
+    category: "Field Photography",
+    location: "Gasabo District",
+  };
+}
+
+export async function getStorageFieldPhotos(limit = 120): Promise<StorageFieldPhoto[]> {
   const { createHash } = await import("node:crypto");
   const { readdir, readFile } = await import("node:fs/promises");
 
@@ -274,7 +308,6 @@ export async function getStorageFieldPhotos(limit = 24): Promise<StorageFieldPho
 
       if (res.ok) {
         const objects = (await res.json()) as SupabaseStorageObject[];
-        // Map any already-included DB object path's eTag so duplicates in bucket are skipped
         const etagByObjectName = new Map<string, string>();
         for (const obj of objects) {
           if (!obj.name) continue;
@@ -295,7 +328,7 @@ export async function getStorageFieldPhotos(limit = 24): Promise<StorageFieldPho
           if (obj.metadata?.mimetype && !obj.metadata.mimetype.startsWith("image/")) continue;
 
           const etag = cleanEtag(obj.metadata?.eTag);
-          if (etag && seenContentHashes.has(etag)) continue;
+          if (etag && (EXCLUDED_CONTENT_HASHES.has(etag) || seenContentHashes.has(etag))) continue;
 
           const publicUrl = getBucketPublicUrl(config.url, name);
           const urlKey = normalizeImageUrlKey(publicUrl);
@@ -318,30 +351,32 @@ export async function getStorageFieldPhotos(limit = 24): Promise<StorageFieldPho
         }
       }
     } catch {
-      // Continue cleanly to local /public/images fallback if storage listing fails
+      // Continue cleanly to local fallback if storage listing fails
     }
   }
 
-  // 3. Scan /public/images and /public/pig-hero-real.jpg, deduplicated by MD5 content hash
+  // 3. Scan /public/assets/aistudio, /public/images, and /public/pig-hero-real.jpg, deduplicated by MD5 content hash
   const localDirs: Array<{ dir: string; prefix: string; specificFiles?: string[] }> = [
+    { dir: join(process.cwd(), "public", "assets", "aistudio"), prefix: "/assets/aistudio" },
     { dir: join(process.cwd(), "public", "images"), prefix: "/images" },
     { dir: join(process.cwd(), "public"), prefix: "", specificFiles: ["pig-hero-real.jpg"] },
   ];
 
   for (const entry of localDirs) {
-    if (!existsSync(entry.dir)) continue;
+    if (!existsSync(/*turbopackIgnore: true*/ entry.dir)) continue;
     try {
-      const files = entry.specificFiles ?? (await readdir(entry.dir)).sort();
+      const files =
+        entry.specificFiles ?? (await readdir(/*turbopackIgnore: true*/ entry.dir)).sort();
       for (const fileName of files) {
-        if (!/\.(jpg|jpeg|png|webp)$/i.test(fileName)) continue;
-        const fullPath = join(entry.dir, fileName);
-        if (!existsSync(fullPath)) continue;
+        if (!isFieldPhotographFile(entry.prefix, fileName)) continue;
+        const fullPath = join(/*turbopackIgnore: true*/ entry.dir, fileName);
+        if (!existsSync(/*turbopackIgnore: true*/ fullPath)) continue;
 
-        const fileBuffer = await readFile(fullPath).catch(() => null);
+        const fileBuffer = await readFile(/*turbopackIgnore: true*/ fullPath).catch(() => null);
         if (!fileBuffer || fileBuffer.length === 0) continue;
 
         const md5 = createHash("md5").update(fileBuffer).digest("hex").toLowerCase();
-        if (seenContentHashes.has(md5)) continue;
+        if (EXCLUDED_CONTENT_HASHES.has(md5) || seenContentHashes.has(md5)) continue;
 
         const publicPath = `${entry.prefix}/${fileName}`;
         const urlKey = normalizeImageUrlKey(publicPath);
@@ -353,13 +388,14 @@ export async function getStorageFieldPhotos(limit = 24): Promise<StorageFieldPho
         seenUrlKeys.add(urlKey);
         seenContentHashes.add(md5);
 
+        const meta = getLocalImageMetadata(fileName);
         results.push({
           id: `local-${md5.slice(0, 12)}`,
-          title: humanizeLocalImageLabel(fileName),
+          title: meta.title,
           description: null,
           imageUrl: publicPath,
-          category: "Field Photography",
-          location: "Gasabo District",
+          category: meta.category,
+          location: meta.location,
         });
       }
     } catch {

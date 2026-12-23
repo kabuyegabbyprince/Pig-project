@@ -85,54 +85,54 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
 
   if (submitted) {
     return (
-      <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-6 sm:p-8 space-y-5">
+      <div className="rounded-xl border border-[#253752] bg-[#081426]/60 p-6 sm:p-8 space-y-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#101827] text-[#FF8A00]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F68211] text-[#0B121E]">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-[#101827]">
+            <h3 className="font-isoko-display text-xl font-bold text-[#F5F7FB]">
               Inquiry Prepared Successfully
             </h3>
-            <p className="mt-1 text-sm text-[#475569]">
+            <p className="mt-1 text-sm text-[#9BAAC0]">
               Send your prepared {mode === "donate" ? "donation pledge" : mode === "partner" ? "partnership proposal" : "message"} directly to our team via Email or WhatsApp so our coordinators respond within 24 hours.
             </p>
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 text-xs text-[#101827] whitespace-pre-wrap leading-relaxed">
+        <div className="rounded-lg border border-[#253752] bg-[#0B121E] p-4 text-xs text-[#F5F7FB] whitespace-pre-wrap leading-relaxed">
           {formattedBody}
         </div>
 
         <div className="flex flex-wrap gap-3">
           <a
             href={mailtoHref}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#101827] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1F2937] transition-colors"
+            className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] px-4 py-2.5 text-xs font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-all"
           >
-            <Mail className="h-4 w-4 text-[#FF8A00]" />
+            <Mail className="h-4 w-4" />
             <span>Send via Email</span>
           </a>
           <a
             href={whatsappHref}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-[#101827] hover:border-[#FF8A00] transition-colors"
+            className="inline-flex items-center gap-2 rounded-lg border border-[#253752] bg-[#101A2B] px-4 py-2.5 text-xs font-semibold text-[#F5F7FB] hover:border-[#F68211] transition-colors"
           >
-            <MessageCircle className="h-4 w-4 text-[#B85400]" />
+            <MessageCircle className="h-4 w-4 text-[#FFB347]" />
             <span>Send via WhatsApp</span>
           </a>
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#253752] bg-[#101A2B] px-3.5 py-2.5 text-xs font-medium text-[#9BAAC0] hover:text-[#F5F7FB] hover:border-[#253752] cursor-pointer"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-[#B85400]" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-[#FFB347]" /> : <Copy className="h-3.5 w-3.5" />}
             <span>{copied ? "Copied" : "Copy Text"}</span>
           </button>
           <button
             type="button"
             onClick={() => setSubmitted(false)}
-            className="text-xs font-medium text-[#475569] hover:text-[#101827] underline ml-auto cursor-pointer"
+            className="text-xs font-medium text-[#9BAAC0] hover:text-[#F68211] underline ml-auto cursor-pointer"
           >
             Edit Details
           </button>
@@ -145,7 +145,7 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#101827]">
+          <label className="mb-1.5 block text-xs font-semibold text-[#F5F7FB]">
             Full Name *
           </label>
           <input
@@ -154,11 +154,11 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Jean Paul Habimana"
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#101827] placeholder:text-[#64748B] focus:border-[#FF8A00] focus:outline-none"
+            className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#101827]">
+          <label className="mb-1.5 block text-xs font-semibold text-[#F5F7FB]">
             Email Address *
           </label>
           <input
@@ -167,14 +167,14 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@organization.org"
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#101827] placeholder:text-[#64748B] focus:border-[#FF8A00] focus:outline-none"
+            className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
           />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#101827]">
+          <label className="mb-1.5 block text-xs font-semibold text-[#F5F7FB]">
             {mode === "partner" ? "Organization / Institution" : "Organization (Optional)"}
           </label>
           <input
@@ -186,11 +186,11 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
                 ? "NGO, Foundation, Company, or Church"
                 : "Optional company or group"
             }
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#101827] placeholder:text-[#64748B] focus:border-[#FF8A00] focus:outline-none"
+            className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#101827]">
+          <label className="mb-1.5 block text-xs font-semibold text-[#F5F7FB]">
             {mode === "donate"
               ? "Support Area"
               : mode === "partner"
@@ -200,7 +200,7 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
           <select
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#101827] focus:border-[#FF8A00] focus:outline-none"
+            className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all cursor-pointer"
           >
             {topicOptions.map((opt) => (
               <option key={opt} value={opt}>
@@ -212,7 +212,7 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-semibold text-[#101827]">
+        <label className="mb-1.5 block text-xs font-semibold text-[#F5F7FB]">
           {mode === "donate"
             ? "How would you like to contribute or connect? *"
             : mode === "partner"
@@ -231,13 +231,13 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
               ? "Describe how your organization would like to support Pig Project Rwanda..."
               : "How can our team assist you?"
           }
-          className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#101827] placeholder:text-[#64748B] focus:border-[#FF8A00] focus:outline-none"
+          className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
         />
       </div>
 
       <button
         type="submit"
-        className="inline-flex items-center gap-2 rounded-lg bg-[#101827] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#1F2937] transition-colors cursor-pointer"
+        className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 cursor-pointer"
       >
         <span>
           {mode === "donate"
@@ -246,7 +246,7 @@ export default function PublicInquiryForm({ mode }: { mode: InquiryMode }) {
             ? "Prepare Partnership Inquiry"
             : "Prepare Message"}
         </span>
-        <ArrowRight className="h-4 w-4 text-[#FF8A00]" />
+        <ArrowRight className="h-4 w-4" />
       </button>
     </form>
   );

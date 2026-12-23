@@ -324,28 +324,28 @@ export function StorefrontClient({
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F5F5F5] text-[#101827]">
+    <div className="isoko-site isoko-dashboard-content min-h-screen w-full overflow-x-clip bg-[#0B121E] text-[#F5F7FB]">
       {/* Header */}
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-[#253752] bg-[#101A2B]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="flex items-center shrink-0">
+            <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="keep-light flex items-center shrink-0 rounded-lg bg-white px-2 py-1">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-9 w-auto object-contain" />
+              <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
             </Link>
             <Link
               href="/"
               prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#101827] hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#162338] px-3 py-2 text-xs font-semibold text-white hover:border-[#F68211] transition-colors"
             >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#FF8A00]" />
+              <ArrowLeft className="h-3.5 w-3.5 text-[#FFB347]" />
               <span>Back to Home</span>
             </Link>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#FF8A00]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F68211]">
                 Pig Project Rwanda &bull; Gebyian Website
               </p>
-              <h1 className="text-lg sm:text-xl font-bold text-[#101827]">
+              <h1 className="font-isoko-display text-lg sm:text-xl font-bold text-white">
                 Gebyian Network Marketplace
               </h1>
             </div>
@@ -354,15 +354,15 @@ export function StorefrontClient({
           <div className="flex items-center gap-2.5">
             <Link
               href="/store/track"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#101827] hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#162338] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#FFB347] transition-colors"
             >
-              <Search className="h-3.5 w-3.5 text-[#FF8A00]" />
+              <Search className="h-3.5 w-3.5 text-[#FFB347]" />
               <span>Track My Order</span>
             </Link>
             <Link
               href="/login"
               prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#101827] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1f2937]"
+              className="isoko-hover-glow inline-flex items-center gap-1.5 rounded-xl bg-[#F68211] px-3.5 py-2 text-xs font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-colors"
             >
               <span>Staff Login</span>
             </Link>
@@ -370,7 +370,7 @@ export function StorefrontClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="isoko-page-enter mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {tableMissing ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
             The E-Commerce database tables have not been provisioned in Supabase yet. Execute{" "}

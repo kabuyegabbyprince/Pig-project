@@ -32,47 +32,47 @@ export default async function StoryDetailPage({
   const otherStories = data.stories.filter((s) => s.id !== story.id).slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#101827] antialiased">
+    <div className="isoko-site min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased">
       <PublicNavbar activePath="/stories" />
 
       <main className="py-12 sm:py-16">
-        <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8">
+        <article className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 space-y-8 isoko-page-enter">
           <div>
             <Link
               href="/stories"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#101827]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9BAAC0] hover:text-[#F68211] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>All Stories &amp; Testimonials</span>
             </Link>
 
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#101827] sm:text-4xl">
+            <h1 className="font-isoko-display mt-4 text-3xl font-bold tracking-tight text-[#F5F7FB] sm:text-5xl">
               {story.title}
             </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#475569]">
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#9BAAC0]">
               {story.location && (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#B85400]" />
+                  <MapPin className="h-3.5 w-3.5 text-[#F68211]" />
                   <span>{story.location}</span>
                 </span>
               )}
               {formattedDate && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#B85400]" />
+                  <Calendar className="h-3.5 w-3.5 text-[#FFB347]" />
                   <span>{formattedDate}</span>
                 </span>
               )}
               {story.author && (
                 <span className="inline-flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-[#B85400]" />
+                  <User className="h-3.5 w-3.5 text-[#F68211]" />
                   <span>Documented by {story.author}</span>
                 </span>
               )}
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]">
+          <div className="overflow-hidden rounded-xl border border-[#253752] bg-[#101A2B]">
             <SafePublicImage
               src={story.imageUrl}
               alt={story.title}
@@ -82,26 +82,26 @@ export default async function StoryDetailPage({
             />
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] p-6 sm:p-8">
-            <p className="text-base leading-relaxed text-[#101827] whitespace-pre-line">
+          <div className="rounded-xl border border-[#253752] bg-[#101A2B] p-6 sm:p-8">
+            <p className="text-base leading-relaxed text-[#F5F7FB] whitespace-pre-line">
               {story.body}
             </p>
           </div>
 
           {otherStories.length > 0 && (
-            <section className="border-t border-[#E2E8F0] pt-10">
-              <h2 className="text-lg font-bold text-[#101827] mb-4">More Stories</h2>
+            <section className="border-t border-[#253752] pt-10">
+              <h2 className="font-isoko-display text-2xl font-bold text-[#F5F7FB] mb-4">More Stories</h2>
               <div className="grid gap-4 sm:grid-cols-3">
                 {otherStories.map((other) => (
                   <Link
                     key={other.id}
                     href={`/stories/${other.id}`}
-                    className="rounded-xl border border-[#E2E8F0] bg-white p-4 hover:border-[#FF8A00] transition-colors"
+                    className="isoko-hover-lift rounded-xl border border-[#253752] bg-[#101A2B] p-4"
                   >
-                    <div className="text-xs text-[#B85400] font-medium">
+                    <div className="text-xs text-[#FFB347] font-medium">
                       {other.location || "Field Report"}
                     </div>
-                    <div className="mt-1 text-sm font-bold text-[#101827] line-clamp-2">
+                    <div className="mt-1 text-sm font-bold text-[#F5F7FB] line-clamp-2">
                       {other.title}
                     </div>
                   </Link>
