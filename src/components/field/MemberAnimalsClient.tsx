@@ -196,9 +196,9 @@ export function MemberAnimalsClient({
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-[#FF8A00] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Database Migration Required (update.sql)</p>
+            <p className="font-bold">Animal Records Temporarily Unavailable</p>
             <p className="text-xs mt-1">
-              Run <span className="font-mono font-semibold">update.sql</span> in your Supabase SQL Editor to enable cooperative animal ownership columns.
+              This section is currently being prepared. Please contact your administrator if this persists.
             </p>
           </div>
         </div>

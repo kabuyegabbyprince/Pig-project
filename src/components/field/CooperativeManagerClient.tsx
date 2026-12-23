@@ -411,12 +411,9 @@ export function CooperativeManagerClient({
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-950 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-[#FF8A00] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Database Migration Required (update.sql)</p>
+            <p className="font-bold">Cooperatives Data Temporarily Unavailable</p>
             <p className="mt-1 text-xs leading-relaxed">
-              The new <span className="font-mono font-semibold">cooperatives</span> and{" "}
-              <span className="font-mono font-semibold">cooperative_member_reports</span>{" "}
-              tables have not been created in Supabase yet. Run{" "}
-              <span className="font-mono font-semibold">update.sql</span> in your Supabase SQL Editor and refresh this page.
+              This section is currently being prepared. Please contact your administrator and refresh the page later.
             </p>
           </div>
         </div>

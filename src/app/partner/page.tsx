@@ -56,13 +56,19 @@ export default function PartnerPortalPage() {
                 <p className="text-sm text-[#9BAAC0] leading-relaxed">
                   Sign up to register as an official partner or investor. Once submitted, our Super Admin reviews and approves partnership profiles to maintain rigorous community governance.
                 </p>
-                <div className="pt-2">
+                <div className="pt-2 flex flex-wrap gap-3">
                   <Link
                     href="/signup?intent=INVEST"
                     className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25"
                   >
                     <span>Sign Up as Partner / Investor</span>
                     <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/signup?mode=signin"
+                    className="inline-flex items-center gap-2 rounded-lg border border-[#253752] bg-[#0B121E] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F5F7FB] hover:border-[#F68211] transition-colors"
+                  >
+                    <span>Partner Sign In</span>
                   </Link>
                 </div>
               </div>

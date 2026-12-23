@@ -25,6 +25,8 @@ export default async function DashboardRedirect() {
       redirect("/dashboard/vet");
     case "FINANCE_OFFICER":
       redirect("/dashboard/finance");
+    case "PARTNER":
+      redirect("/partner/dashboard");
     default:
       redirect("/login");
   }

@@ -226,10 +226,10 @@ export default async function FieldDashboard({
             <KeyRound className="h-5 w-5 text-[#FF8A00] shrink-0 mt-0.5" />
             <div>
               <p className="text-sm font-bold text-[#101827]">
-                Static Initial Password Active — Please Update Your Password
+                Temporary Password Active — Please Set Your Own Password
               </p>
               <p className="mt-0.5 text-xs text-slate-700">
-                Your account was provisioned with a static initial password by your Cell Manager. Update it to your own private password in Personal Settings.
+                Your account currently uses a temporary starting password. Update it to your own private password in Personal Settings.
               </p>
             </div>
           </div>
@@ -247,10 +247,9 @@ export default async function FieldDashboard({
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950 flex items-start gap-3">
           <AlertTriangle className="h-4 w-4 text-[#FF8A00] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Database Column Update Pending (update.sql)</p>
+            <p className="font-bold">National ID Updates Temporarily Unavailable</p>
             <p className="mt-0.5 leading-relaxed">
-              The <span className="font-mono font-semibold">users.national_id</span> column is not yet provisioned in Supabase. Execute{" "}
-              <span className="font-mono font-semibold">update.sql</span> in your Supabase SQL Editor so National IDs save directly on user accounts.
+              Account ID saving is currently being updated. Please contact your administrator if you need assistance.
             </p>
           </div>
         </div>

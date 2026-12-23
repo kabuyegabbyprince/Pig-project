@@ -509,7 +509,7 @@ export function UsersManagementClient({
                     Edit User Profile &amp; Location Details
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Comprehensive citizen and staff governance matching update.sql schema.
+                    Manage member contact details, role assignment, and location information.
                   </p>
                 </div>
               </div>

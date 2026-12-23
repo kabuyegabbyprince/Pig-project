@@ -10,6 +10,7 @@ import {
   saveUserPreferences,
   resetUserPreferences,
 } from "@/app/actions/settings";
+import { applyThemeMode } from "@/components/ThemeToggle";
 
 interface SettingsPreferencesProps {
   initialPreferences?: UserPreferences;
@@ -40,15 +41,25 @@ export function SettingsPreferences({ initialPreferences }: SettingsPreferencesP
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotifications(initialPreferences.notifications);
 
-      document.documentElement.setAttribute("data-theme", initialPreferences.theme);
+      applyThemeMode(initialPreferences.theme, true);
       document.documentElement.setAttribute("data-text-size", initialPreferences.textSize);
       try {
-        localStorage.setItem("pp_pref_theme", initialPreferences.theme);
         localStorage.setItem("pp_pref_text_size", initialPreferences.textSize);
         localStorage.setItem("pp_pref_notifs", String(initialPreferences.notifications));
       } catch {}
     }
   }, [initialPreferences]);
+
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      const next = (e as CustomEvent<"light" | "dark">).detail;
+      if (next === "light" || next === "dark") {
+        setTheme(next);
+      }
+    };
+    window.addEventListener("pp-theme-change", onThemeChange);
+    return () => window.removeEventListener("pp-theme-change", onThemeChange);
+  }, []);
 
   const hasUnsavedChanges =
     theme !== savedPrefs.theme ||
@@ -69,7 +80,7 @@ export function SettingsPreferences({ initialPreferences }: SettingsPreferencesP
 
   const handleThemeChange = (newTheme: "light" | "dark") => {
     setTheme(newTheme);
-    document.documentElement.setAttribute("data-theme", newTheme);
+    applyThemeMode(newTheme, true);
   };
 
   const handleTextSizeChange = (newSize: "small" | "default" | "large") => {
@@ -112,7 +123,7 @@ export function SettingsPreferences({ initialPreferences }: SettingsPreferencesP
     setTheme(savedPrefs.theme);
     setTextSize(savedPrefs.textSize);
     setNotifications(savedPrefs.notifications);
-    document.documentElement.setAttribute("data-theme", savedPrefs.theme);
+    applyThemeMode(savedPrefs.theme, true);
     document.documentElement.setAttribute("data-text-size", savedPrefs.textSize);
     setErrorMessage(null);
   };
@@ -136,10 +147,9 @@ export function SettingsPreferences({ initialPreferences }: SettingsPreferencesP
           setTextSize(def.textSize);
           setNotifications(def.notifications);
 
-          document.documentElement.setAttribute("data-theme", def.theme);
+          applyThemeMode(def.theme, true);
           document.documentElement.setAttribute("data-text-size", def.textSize);
           try {
-            localStorage.setItem("pp_pref_theme", def.theme);
             localStorage.setItem("pp_pref_text_size", def.textSize);
             localStorage.setItem("pp_pref_notifs", String(def.notifications));
           } catch {}

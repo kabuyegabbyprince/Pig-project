@@ -22,18 +22,20 @@ export default async function AdminDistributionsAndReturnsPage() {
     prisma.pigDistribution.findMany({
       orderBy: { distributionDate: "desc" },
       include: {
-        pig: true,
+        pig: {
+          select: {
+            tagNumber: true,
+            breed: true,
+          },
+        },
         beneficiary: {
           select: {
             id: true,
             fullName: true,
             beneficiaryNumber: true,
-            phone: true,
             districtStr: true,
-            sectorStr: true,
           },
         },
-        distributedBy: { select: { name: true } },
       },
     }),
     prisma.pigReturn.groupBy({
@@ -76,7 +78,24 @@ export default async function AdminDistributionsAndReturnsPage() {
     else if (returned === 1) status = "Partially Returned";
 
     return {
-      dist,
+      dist: {
+        id: dist.id,
+        distributionDate:
+          dist.distributionDate instanceof Date
+            ? dist.distributionDate.toISOString()
+            : String(dist.distributionDate),
+        beneficiaryId: dist.beneficiaryId,
+        pig: {
+          tagNumber: dist.pig.tagNumber,
+          breed: dist.pig.breed ?? null,
+        },
+        beneficiary: {
+          id: dist.beneficiary.id,
+          fullName: dist.beneficiary.fullName,
+          beneficiaryNumber: dist.beneficiary.beneficiaryNumber,
+          districtStr: dist.beneficiary.districtStr ?? null,
+        },
+      },
       required,
       returned,
       outstanding,

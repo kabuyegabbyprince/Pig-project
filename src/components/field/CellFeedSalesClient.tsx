@@ -100,10 +100,9 @@ export function CellFeedSalesClient({
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-[#FF8A00] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Database Migration Required</p>
+            <p className="font-bold">Feed Sales Temporarily Unavailable</p>
             <p className="text-xs mt-1">
-              Execute <span className="font-mono font-semibold">update.sql</span> in Supabase SQL Editor to
-              enable <span className="font-mono">cell_feed_sales</span> and animal food stock sync.
+              This section is currently being prepared. Please contact your administrator if this persists.
             </p>
           </div>
         </div>

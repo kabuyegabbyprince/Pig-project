@@ -373,9 +373,7 @@ export function StorefrontClient({
       <main className="isoko-page-enter mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {tableMissing ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-            The E-Commerce database tables have not been provisioned in Supabase yet. Execute{" "}
-            <span className="font-mono font-semibold">update.sql</span> in Supabase SQL Editor or check{" "}
-            <span className="font-semibold">/dashboard/admin/ecommerce</span>.
+            The livestock store is temporarily unavailable while inventory is being updated. Please check back soon.
           </div>
         ) : (
           <div className="grid gap-8 lg:grid-cols-3 items-start">

@@ -112,7 +112,7 @@ export function VeterinaryRecordsTableClient({
       if (!res.success) {
         setError(`Failed to update status for ${tag}.`);
       } else {
-        setSuccess(`Pig ${tag} marked as Healthy / Recovered and removed from Bad Status list.`);
+        setSuccess(`Pig ${tag} marked as Healthy / Recovered and removed from the care list.`);
         router.refresh();
       }
     });
@@ -137,7 +137,7 @@ export function VeterinaryRecordsTableClient({
         <div>
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Veterinary Dashboard</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Clinical examinations, tested pigs reports, and Bad Status (Sick / On Medication) management.
+            Clinical examinations, tested pigs reports, and care management for sick animals.
           </p>
         </div>
         <Link 
@@ -194,7 +194,7 @@ export function VeterinaryRecordsTableClient({
 
         <div className="rounded-xl border border-slate-200 bg-white p-4.5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Bad Status (Sick / Meds)</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Needs Care</span>
             <HeartPulse className="h-4 w-4 text-rose-600" />
           </div>
           <p className="mt-2 text-2xl font-bold text-rose-700">{totalSickSum}</p>
@@ -227,7 +227,7 @@ export function VeterinaryRecordsTableClient({
           }`}
         >
           <HeartPulse className="h-4 w-4" />
-          Bad Status / Sick on Medication ({badStatusPigs.length})
+          Needs Care / Under Treatment ({badStatusPigs.length})
         </button>
       </div>
 
@@ -357,14 +357,14 @@ export function VeterinaryRecordsTableClient({
             <div className="flex items-center gap-2.5">
               <HeartPulse className="h-5 w-5 text-rose-600" />
               <div>
-                <h3 className="text-base font-bold text-[#101827]">Bad Status Registry (Sick / On Medication)</h3>
+                <h3 className="text-base font-bold text-[#101827]">Animals Needing Care</h3>
                 <p className="text-xs text-slate-500">
-                  Pigs currently receiving treatment or in bad health. Once recovered, update status to remove from this list.
+                  Pigs currently receiving treatment or needing medical attention. Update status to Healthy once recovered.
                 </p>
               </div>
             </div>
             <span className="rounded-full bg-rose-100 text-rose-800 px-3 py-1 text-xs font-bold">
-              {badStatusPigs.length} Active Bad Status
+              {badStatusPigs.length} Active Cases
             </span>
           </div>
 
@@ -385,7 +385,7 @@ export function VeterinaryRecordsTableClient({
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
                       <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500 mb-2" />
-                      <p className="font-bold text-[#101827]">No pigs currently in Bad Status!</p>
+                      <p className="font-bold text-[#101827]">No animals currently need urgent care!</p>
                       <p className="text-xs text-slate-400 mt-0.5">All examined livestock are healthy or recovered.</p>
                     </td>
                   </tr>

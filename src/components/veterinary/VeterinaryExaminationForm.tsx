@@ -174,9 +174,9 @@ export function VeterinaryExaminationForm({
                 className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#101827] focus:border-[#FF8A00] focus:outline-none"
               >
                 <option value={PigHealthStatus.HEALTHY}>Healthy (Cleared)</option>
-                <option value={PigHealthStatus.SICK}>Sick (Bad Status)</option>
-                <option value={PigHealthStatus.UNDER_TREATMENT}>Under Treatment (Bad Status)</option>
-                <option value={PigHealthStatus.CRITICAL}>Critical (Bad Status)</option>
+                <option value={PigHealthStatus.SICK}>Sick (Needs Care)</option>
+                <option value={PigHealthStatus.UNDER_TREATMENT}>Under Treatment</option>
+                <option value={PigHealthStatus.CRITICAL}>Critical (Urgent Care)</option>
                 <option value={PigHealthStatus.RECOVERED}>Recovered</option>
               </select>
             </div>
@@ -200,7 +200,7 @@ export function VeterinaryExaminationForm({
             {/* Medication (if sick / under treatment) */}
             <div className="sm:col-span-2">
               <label htmlFor="medication" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                Medication Prescribed {isSickOrTreatment ? "(Required for Bad Status)" : "(Optional)"}
+                Medication Prescribed {isSickOrTreatment ? "(Required)" : "(Optional)"}
               </label>
               <input
                 type="text"
@@ -213,7 +213,7 @@ export function VeterinaryExaminationForm({
               />
               {isSickOrTreatment && (
                 <p className="mt-1 text-[11px] font-medium text-amber-700">
-                  This pig will be added to the Bad Status list until its status is updated to Healthy/Recovered.
+                  This pig will be listed under Animals Needing Care until its status is updated to Healthy or Recovered.
                 </p>
               )}
             </div>

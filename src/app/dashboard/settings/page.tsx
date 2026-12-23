@@ -369,7 +369,7 @@ export default async function PersonalSettingsPage({
               <h2 className="text-lg font-semibold text-[#1b2d24]">System Operational Settings</h2>
               <p className="text-xs text-[#5d6d64]">
                 {user.role === "SUPER_ADMIN"
-                  ? "Configure global operational variables, revolving targets, and operational policies stored in PostgreSQL."
+                  ? "Configure global operational variables, revolving targets, and organization policies."
                   : "View active system-wide operational policies, quarantine periods, and revolving targets."}
               </p>
             </div>

@@ -50,25 +50,34 @@ export const ROLE_OPTIONS: readonly RoleOption[] = [
     description: "Verify cell feed sales, income, expenses, and fund balance",
     badgeColor: "bg-amber-700",
   },
+  {
+    value: Role.PARTNER,
+    label: "Partner / Investor",
+    description: "External partner, investor, or donor tracking impact and ROI projections",
+    badgeColor: "bg-indigo-600",
+  },
 ] as const;
 
 export const ALL_ROLE_VALUES: readonly Role[] = ROLE_OPTIONS.map((r) => r.value);
 
 /**
- * Roles selectable on the Sign-In form (all active non-admin database roles).
- * Super Administrators sign in directly without needing a role dropdown selection.
+ * Roles selectable on the Staff Sign-In form (/login).
+ * Super Administrators sign in directly, and Partners / Investors use the
+ * dedicated Partner Sign-In form on /signup?mode=signin.
  */
 export const SIGN_IN_ROLE_OPTIONS: readonly RoleOption[] = ROLE_OPTIONS.filter(
-  (r) => r.value !== Role.SUPER_ADMIN
+  (r) => r.value !== Role.SUPER_ADMIN && r.value !== Role.PARTNER
 );
 
 /**
  * Staff roles assignable on Admin Staff Registration (/dashboard/admin/users/new).
- * Matches the Sign-In form roles (plus Super Administrator), excluding
- * Cooperative Leader and Cooperative Member which are managed by Cell Managers.
+ * Excludes Cooperative Leader/Member and external Partner / Investor accounts.
  */
 export const ADMIN_STAFF_ROLE_OPTIONS: readonly RoleOption[] = ROLE_OPTIONS.filter(
-  (r) => r.value !== Role.COOPERATIVE_LEADER && r.value !== Role.COOPERATIVE_MEMBER
+  (r) =>
+    r.value !== Role.COOPERATIVE_LEADER &&
+    r.value !== Role.COOPERATIVE_MEMBER &&
+    r.value !== Role.PARTNER
 );
 
 /**

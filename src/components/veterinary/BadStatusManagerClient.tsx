@@ -66,7 +66,7 @@ export function BadStatusManagerClient({
           setError(`Failed to update status for ${tag}.`);
         } else {
           setSuccess(
-            `Pig ${tag} marked as OK (Healthy) and removed from the Bad Status list.`
+            `Pig ${tag} marked as Healthy and removed from the care list.`
           );
           router.refresh();
         }
@@ -90,7 +90,7 @@ export function BadStatusManagerClient({
           </Link>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101827]">
-              Bad Status (Sick / On Medication)
+              Animals Needing Care
             </h1>
             <p className="text-xs text-slate-500">
               Pigs currently sick or receiving medication. Once recovered, mark a pig as OK (Healthy) and it automatically leaves this list.
@@ -135,7 +135,7 @@ export function BadStatusManagerClient({
             <HeartPulse className="h-5 w-5 text-rose-600" />
             <div>
               <span className="text-sm font-bold text-[#101827]">
-                Active Bad Status Livestock ({badStatusPigs.length})
+                Animals Currently Under Care ({badStatusPigs.length})
               </span>
               <p className="text-xs text-slate-500">
                 Blocked from Finance handover &amp; Cell Manager distribution until cleared.

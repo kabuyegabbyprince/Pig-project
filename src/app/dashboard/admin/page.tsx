@@ -207,7 +207,7 @@ export default async function AdminDashboardOverview() {
     {
       title: "Gebyian Network Orders",
       value: ecommerceOverview.tableMissing
-        ? "Phase 2 Setup"
+        ? "Not yet active"
         : `${ecommerceOverview.orders.length} (${formatRwf(ecommerceOverview.totalRevenue)})`,
       icon: ShoppingBag,
       tone: "bg-orange-50 text-[#FF8A00]",
@@ -312,8 +312,8 @@ export default async function AdminDashboardOverview() {
             Unified Operations &amp; E-Commerce Command
           </h1>
           <p className="mt-1 text-xs text-slate-500">
-            Signed in as <span className="font-semibold text-slate-700">{actor.name}</span> ({actor.role}) &bull;{" "}
-            Connected to shared Supabase PostgreSQL database.
+            Signed in as <span className="font-semibold text-slate-700">{actor.name}</span> ({formatRole(actor.role)}) &bull;{" "}
+            Live operations and marketplace overview.
           </p>
         </div>
 
@@ -383,86 +383,104 @@ export default async function AdminDashboardOverview() {
         </div>
       </section>
 
-      {/* Database-Computed Beneficiaries, Project Areas, Gender, ID & Cooperative Breakdown */}
+      {/* Program Coverage Overview: Project Areas & Cooperatives */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-base font-bold text-[#101827]">
-              Database Cohort Analytics: Project Areas, Gender &amp; Cooperatives
+              Program Overview: Project Areas &amp; Cooperatives
             </h2>
             <p className="text-xs text-slate-500">
-              Computed dynamically from {workbookAnalytics.totalDbBeneficiaries} active DB beneficiary rows ({workbookAnalytics.workbookLinkedCount} workbook-linked) across {workbookAnalytics.projectAreas.length} project areas.
+              {workbookAnalytics.totalDbBeneficiaries} enrolled families across {workbookAnalytics.projectAreas.length} project areas and {workbookAnalytics.cooperatives.length} active cooperatives.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
-            <Link href="/dashboard/admin/beneficiaries" className="text-[#FF8A00] hover:underline">
+            <Link href="/dashboard/admin/beneficiaries" className="text-[#B85400] hover:underline">
               Beneficiary Directory →
             </Link>
-            <Link href="/dashboard/admin/locations" className="text-[#2c5a43] hover:underline">
+            <Link href="/dashboard/admin/locations" className="text-slate-700 hover:underline">
               Cooperatives &amp; Areas →
             </Link>
-            <Link href="/dashboard/admin/reports#reconciliation" className="text-slate-700 hover:underline">
-              Reconciliation ({workbookAnalytics.mismatches.length} flags) →
-            </Link>
           </div>
         </div>
 
-        {/* Demographics, ID Completeness & Missing Fields Metrics */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">Gender Breakdown</div>
-            <div className="mt-1.5 text-sm font-bold text-slate-900">
-              Female: {workbookAnalytics.femaleCount} · Male: {workbookAnalytics.maleCount}
+        {/* High-Level Program Snapshot */}
+        {(() => {
+          const coopMemberCounts = workbookAnalytics.cooperatives.map(
+            (c) => c.dbLinkedMemberCount || c.cachedMemberCount || c.rawStatedCoopCount || 0
+          );
+          const totalInCoops = coopMemberCounts.reduce((s, n) => s + n, 0);
+          const avgCoopSize =
+            workbookAnalytics.cooperatives.length > 0
+              ? Math.round((totalInCoops / workbookAnalytics.cooperatives.length) * 10) / 10
+              : 0;
+          const recordedGenderTotal = workbookAnalytics.femaleCount + workbookAnalytics.maleCount;
+          const femalePct =
+            recordedGenderTotal > 0
+              ? Math.round((workbookAnalytics.femaleCount / recordedGenderTotal) * 100)
+              : 0;
+          return (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Enrolled Families
+                </div>
+                <div className="mt-1.5 text-xl font-bold text-slate-900">
+                  {workbookAnalytics.totalDbBeneficiaries}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  Across {workbookAnalytics.projectAreas.length} project areas
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Active Cooperatives
+                </div>
+                <div className="mt-1.5 text-xl font-bold text-slate-900">
+                  {workbookAnalytics.cooperatives.length}
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {totalInCoops} linked members total
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Gender Distribution
+                </div>
+                <div className="mt-1.5 text-sm font-bold text-slate-900">
+                  {workbookAnalytics.femaleCount} Women &middot; {workbookAnalytics.maleCount} Men
+                </div>
+                <div className="text-[11px] text-slate-500 mt-0.5">
+                  {recordedGenderTotal > 0 ? `${femalePct}% women of recorded members` : "No gender records yet"}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  Average Cooperative Size
+                </div>
+                <div className="mt-1.5 text-xl font-bold text-slate-900">
+                  {avgCoopSize} <span className="text-xs font-medium text-slate-500">/ 15 target</span>
+                </div>
+                <div className="text-[11px] text-emerald-700 mt-0.5">
+                  {pigsDistributed} pigs distributed &middot; {pigsReturned} returned
+                </div>
+              </div>
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              Unstated / Blank: {workbookAnalytics.genderNotStatedCount}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">16-Digit National IDs</div>
-            <div className="mt-1.5 text-sm font-bold text-emerald-700">
-              {workbookAnalytics.valid16DigitIdCount} Valid IDs
-            </div>
-            <div className="text-[11px] text-amber-700 mt-0.5">
-              {workbookAnalytics.missingOrInvalidIdCount} Missing / Non-16
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">Missing Location / Contact</div>
-            <div className="mt-1.5 text-sm font-bold text-slate-900">
-              Village blank: {workbookAnalytics.missingVillageCount} · Cell: {workbookAnalytics.missingCellCount}
-            </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              Phone blank: {workbookAnalytics.missingPhoneCount}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div className="text-[11px] font-semibold uppercase text-slate-500">Raw Cooperative Names</div>
-            <div className="mt-1.5 text-sm font-bold text-slate-900">
-              {workbookAnalytics.cooperatives.length} Active Cooperatives
-            </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              Blank in source column: {workbookAnalytics.blankRawCoopCount}
-            </div>
-          </div>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
-            <div className="text-[11px] font-semibold uppercase text-amber-800">Manual Review Flags</div>
-            <div className="mt-1.5 text-sm font-bold text-amber-900">
-              {workbookAnalytics.mismatches.length} Source Audit Notes
-            </div>
-            <div className="text-[11px] text-amber-700 mt-0.5">
-              Spelling, Row 2, Row 80 &amp; Exec diffs
-            </div>
-          </div>
-        </div>
+          );
+        })()}
 
-        {/* Project Area Bar Breakdown */}
+        {/* Meaningful Breakdown Cards: Area Coverage & Cooperative Summary */}
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              By Project Area (DB Computed)
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Coverage by Project Area
+              </div>
+              <span className="text-[11px] font-medium text-slate-400">
+                Share of families
+              </span>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {workbookAnalytics.projectAreas.map((area) => {
                 const pct = Math.min(
                   100,
@@ -470,23 +488,31 @@ export default async function AdminDashboardOverview() {
                     (area.totalBeneficiaries / Math.max(1, workbookAnalytics.totalDbBeneficiaries)) * 100
                   )
                 );
+                const coopLabel =
+                  area.cooperatives.length > 0
+                    ? `${area.cooperatives.length} ${area.cooperatives.length === 1 ? "coop" : "coops"}`
+                    : "Direct households";
+                const genderParts = [
+                  area.female > 0 ? `${area.female} women` : null,
+                  area.male > 0 ? `${area.male} men` : null,
+                ].filter(Boolean);
                 return (
-                  <div key={area.name} className="space-y-1 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-900">
-                        {area.name}{" "}
-                        <span className="font-normal text-slate-500">
-                          (M:{area.male}, F:{area.female}
-                          {area.genderNotStated > 0 ? `, Blank:${area.genderNotStated}` : ""})
+                  <div key={area.name} className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-900">{area.name}</span>
+                        <span className="ml-2 font-normal text-slate-500">
+                          {coopLabel}
+                          {genderParts.length > 0 ? ` · ${genderParts.join(", ")}` : ""}
                         </span>
-                      </span>
-                      <span className="font-mono font-bold text-[#101827]">
-                        {area.totalBeneficiaries} · ID {area.validNationalIds}/{area.totalBeneficiaries}
+                      </div>
+                      <span className="shrink-0 font-semibold text-slate-900 tabular-nums">
+                        {area.totalBeneficiaries} families <span className="text-slate-400 font-normal">({pct}%)</span>
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#2c5a43]"
+                        className="h-full rounded-full bg-[#F68211] transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -497,36 +523,62 @@ export default async function AdminDashboardOverview() {
           </div>
 
           <div className="rounded-xl border border-slate-200 p-4 space-y-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              By Cooperative (Formula vs Raw vs DB Link)
+            <div className="flex items-center justify-between">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Cooperatives Summary
+              </div>
+              <span className="text-[11px] font-medium text-slate-400">
+                Members &amp; capacity
+              </span>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-1.5 pr-2">Cooperative</th>
-                    <th className="py-1.5 px-2">Area</th>
-                    <th className="py-1.5 px-2 text-right">Formula</th>
-                    <th className="py-1.5 px-2 text-right">Raw Col</th>
-                    <th className="py-1.5 pl-2 text-right">DB Link</th>
+                    <th className="py-1.5 pr-2 font-semibold">Cooperative</th>
+                    <th className="py-1.5 px-2 font-semibold">Area</th>
+                    <th className="py-1.5 px-2 text-right font-semibold">Members</th>
+                    <th className="py-1.5 pl-2 text-right font-semibold">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {workbookAnalytics.cooperatives.map((c) => (
-                    <tr key={c.id}>
-                      <td className="py-1.5 pr-2 font-semibold text-slate-900">{c.name}</td>
-                      <td className="py-1.5 px-2 text-slate-600">{c.cellName}</td>
-                      <td className="py-1.5 px-2 text-right font-mono text-[#B85400]">
-                        {c.cachedMemberCount ?? "—"}
-                      </td>
-                      <td className="py-1.5 px-2 text-right font-mono text-slate-700">
-                        {c.rawStatedCoopCount}
-                      </td>
-                      <td className="py-1.5 pl-2 text-right font-mono text-emerald-700">
-                        {c.dbLinkedMemberCount}
-                      </td>
-                    </tr>
-                  ))}
+                  {workbookAnalytics.cooperatives.map((c) => {
+                    const memberCount =
+                      c.dbLinkedMemberCount || c.cachedMemberCount || c.rawStatedCoopCount || 0;
+                    const fillPct = Math.min(100, Math.round((memberCount / 15) * 100));
+                    const statusLabel =
+                      memberCount >= 15 ? "Full" : memberCount >= 10 ? "Active" : "Growing";
+                    const statusTone =
+                      memberCount >= 15
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : memberCount >= 10
+                          ? "bg-orange-50 text-[#B85400] border-orange-200"
+                          : "bg-slate-100 text-slate-600 border-slate-200";
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50/70">
+                        <td className="py-2 pr-2 font-semibold text-slate-900">{c.name}</td>
+                        <td className="py-2 px-2 text-slate-600">{c.cellName}</td>
+                        <td className="py-2 px-2 text-right">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <span className="font-semibold text-slate-900 tabular-nums">
+                              {memberCount}
+                            </span>
+                            <div className="hidden sm:block h-1.5 w-14 rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#F68211]"
+                                style={{ width: `${fillPct}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2 pl-2 text-right">
+                          <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${statusTone}`}>
+                            {statusLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -627,8 +679,8 @@ export default async function AdminDashboardOverview() {
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Recent Audit Activity</h2>
-            <p className="text-xs text-slate-500">Latest immutable actions logged across authentication and operations.</p>
+            <h2 className="text-base font-bold text-slate-900">Recent Activity</h2>
+            <p className="text-xs text-slate-500">Latest actions recorded across staff accounts and daily operations.</p>
           </div>
           <Link
             href="/dashboard/history"

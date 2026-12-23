@@ -1,27 +1,130 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Heart, ShieldCheck, TrendingUp } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Heart,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  TrendingUp,
+} from "lucide-react";
+import { credentialsSignIn } from "@/lib/client-auth";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
 import HeroBackgroundSlideshow from "@/components/public/HeroBackgroundSlideshow";
 
-export default function SignupPage() {
+function PartnerAccessContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const initialMode = searchParams.get("mode") === "signin" ? "signin" : "signup";
+  const initialIntent = searchParams.get("intent") === "INVEST" ? "INVEST" : "DONATE";
+  const amountParam = Number(searchParams.get("amount"));
+  const initialAmount =
+    Number.isFinite(amountParam) && amountParam >= 50000
+      ? String(Math.round(amountParam))
+      : initialIntent === "INVEST"
+      ? "1500000"
+      : "300000";
+
+  const [mode, setMode] = useState<"signin" | "signup">(initialMode);
+
+  // Sign-In state
+  const [signInContact, setSignInContact] = useState("");
+  const [signInPassword, setSignInPassword] = useState("");
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
+  const [signInLoading, setSignInLoading] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const [signInSuccess, setSignInSuccess] = useState<string | null>(null);
+
+  // Sign-Up state
   const [name, setName] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
   const [contact, setContact] = useState("");
   const [password, setPassword] = useState("");
-  const [intent, setIntent] = useState<"DONATE" | "INVEST">("DONATE"); // Donate selected by default
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
+  const [intent, setIntent] = useState<"DONATE" | "INVEST">(initialIntent);
+  const [signUpLoading, setSignUpLoading] = useState(false);
+  const [signUpError, setSignUpError] = useState<string | null>(null);
+  const [signUpSuccess, setSignUpSuccess] = useState<{
+    message: string;
+    pendingApproval: boolean;
+    loginIdentifier: string;
+  } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const switchMode = (nextMode: "signin" | "signup") => {
+    setMode(nextMode);
+    setSignInError(null);
+    setSignUpError(null);
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
+    if (signInLoading) return;
+    setSignInError(null);
+    setSignInSuccess(null);
+    setSignInLoading(true);
+
+    const trimmed = signInContact.trim();
+    const cleanIdentifier = trimmed.includes("@") ? trimmed.toLowerCase() : trimmed;
+
+    try {
+      const res = await credentialsSignIn({
+        email: cleanIdentifier,
+        password: signInPassword,
+        selectedRole: "PARTNER",
+      });
+
+      if (res?.error) {
+        if (res.error === "PENDING_APPROVAL") {
+          setSignInError(
+            "Your Partner / Investor account is still pending Super Admin review and approval. Once activated, you can sign in right here to view your impact and ROI dashboard."
+          );
+        } else if (res.error.startsWith("ROLE_MISMATCH")) {
+          setSignInError(
+            "This sign-in form is exclusively for Partners, Investors, and Donors. If you are a staff member, please use the Staff Login link below."
+          );
+        } else if (res.error === "CredentialsSignin") {
+          setSignInError(
+            "Invalid email/telephone or password. Please verify your credentials and try again."
+          );
+        } else {
+          setSignInError("Unable to sign in right now. Please try again.");
+        }
+        setSignInLoading(false);
+        return;
+      }
+
+      if (res?.ok) {
+        setSignInSuccess("Signed in! Opening your Partner & Investor Portal...");
+        router.push("/partner/dashboard");
+        router.refresh();
+      } else {
+        setSignInError("Unable to sign in right now. Please try again.");
+        setSignInLoading(false);
+      }
+    } catch {
+      setSignInError("Unable to connect to the sign-in service. Please try again.");
+      setSignInLoading(false);
+    }
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (signUpLoading) return;
+    setSignUpError(null);
+    setSignUpLoading(true);
+
+    const parsedAmount = Number(initialAmount.replace(/,/g, "").trim());
 
     try {
       const res = await fetch("/api/auth/signup", {
@@ -29,29 +132,36 @@ export default function SignupPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
+          organizationName: organizationName.trim() || undefined,
           contact,
           password,
           signupIntent: intent,
+          commitmentAmountRwf: Number.isFinite(parsedAmount) ? parsedAmount : undefined,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Signup failed");
+        throw new Error(data.error || "Registration failed");
       }
 
-      if (intent === "INVEST") {
-        setSuccessMsg(
-          "Partner / Investor account registered successfully! Your account is pending Super Admin review and approval. You will be able to log in once approved."
-        );
-      } else {
-        setSuccessMsg("Account created successfully! Redirecting to login...");
-        setTimeout(() => router.push("/login"), 2000);
-      }
+      const pendingApproval = Boolean(data.pendingApproval);
+      const loginIdentifier = String(data.loginIdentifier || contact.trim());
+
+      setSignUpSuccess({
+        pendingApproval,
+        loginIdentifier,
+        message: pendingApproval
+          ? "Partner / Investor application submitted! Our Super Admin will review and activate your account shortly. Once approved, sign in on the Partner Sign In tab to track your ROI and impact."
+          : "Your Donor / Supporter account is active! Sign in now on the Partner Sign In tab to track community impact and project transparency.",
+      });
+      setSignInContact(loginIdentifier);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred.");
+      setSignUpError(
+        err instanceof Error ? err.message : "An unexpected error occurred."
+      );
     } finally {
-      setLoading(false);
+      setSignUpLoading(false);
     }
   };
 
@@ -59,9 +169,10 @@ export default function SignupPage() {
     <div className="isoko-site min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased flex flex-col">
       <PublicNavbar activePath="/partner" />
 
-      <main className="relative flex-1 flex items-center justify-center py-14 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <main className="relative flex-1 flex items-center justify-center py-12 sm:py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
         <HeroBackgroundSlideshow variant="ambient" />
-        <div className="relative z-10 w-full max-w-md space-y-8 bg-[#101A2B]/95 backdrop-blur-md p-8 rounded-2xl border border-[#253752] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)] isoko-page-enter">
+
+        <div className="relative z-10 w-full max-w-lg bg-[#101A2B]/95 backdrop-blur-md p-6 sm:p-8 rounded-2xl border border-[#253752] shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)] space-y-6 isoko-page-enter">
           <div>
             <Link
               href="/partner"
@@ -70,42 +181,179 @@ export default function SignupPage() {
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Partner Portal</span>
             </Link>
-            <h1 className="font-isoko-display text-3xl font-bold tracking-tight text-[#F5F7FB]">
-              Join <span className="isoko-text-gradient">Pig Project Rwanda</span>
+            <h1 className="font-isoko-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F5F7FB]">
+              Partner &amp; Investor <span className="isoko-text-gradient">Access</span>
             </h1>
-            <p className="mt-2 text-sm text-[#9BAAC0]">
-              Choose how you would like to participate in our sustainable revolving fund.
+            <p className="mt-1.5 text-sm text-[#9BAAC0]">
+              {mode === "signin"
+                ? "Sign in to view your personal impact metrics, projected ROI, and live revolving-fund transparency."
+                : "Create your partner, investor, or donor account to track impact and projected returns."}
             </p>
           </div>
 
-          {successMsg ? (
-            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-5 text-sm text-emerald-200 space-y-3">
-              <div className="font-semibold flex items-center gap-2 text-emerald-300">
-                <ShieldCheck className="h-5 w-5 text-emerald-400" />
-                <span>Registration Submitted</span>
-              </div>
-              <p>{successMsg}</p>
-              {intent === "INVEST" && (
-                <Link
-                  href="/login"
-                  className="inline-block font-semibold text-[#FFB347] hover:underline"
-                >
-                  Proceed to Login &rarr;
-                </Link>
-              )}
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {error && (
-                <div className="rounded-lg bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5] border border-[#F68211]/40">
-                  {error}
+          {/* Dedicated Partner Sign-In / Sign-Up Tabs */}
+          <div
+            role="tablist"
+            aria-label="Partner account access"
+            className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#253752] bg-[#0B121E] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signin"}
+              onClick={() => switchMode("signin")}
+              className={`rounded-lg py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                mode === "signin"
+                  ? "bg-[#F68211] text-[#0B121E] shadow-sm"
+                  : "text-[#9BAAC0] hover:text-[#F5F7FB]"
+              }`}
+            >
+              Partner Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "signup"}
+              onClick={() => switchMode("signup")}
+              className={`rounded-lg py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                mode === "signup"
+                  ? "bg-[#F68211] text-[#0B121E] shadow-sm"
+                  : "text-[#9BAAC0] hover:text-[#F5F7FB]"
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+
+          {mode === "signin" ? (
+            <form onSubmit={handleSignIn} className="space-y-4">
+              {signInSuccess && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 p-3 text-xs font-medium text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                  <span>{signInSuccess}</span>
                 </div>
               )}
 
-              {/* Intent Selection (Donate default) */}
+              {signInError && (
+                <div className="flex items-start gap-2.5 rounded-lg border border-[#F68211]/45 bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5]">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#F68211] mt-0.5" />
+                  <span>{signInError}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0] mb-1.5">
+                  Email Address or Telephone
+                </label>
+                <div className="relative">
+                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#6B7D96]">
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    disabled={signInLoading}
+                    value={signInContact}
+                    onChange={(e) => setSignInContact(e.target.value)}
+                    placeholder="partner@example.com or 0780000000"
+                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] pl-9 pr-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all disabled:opacity-60"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0] mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[#6B7D96]">
+                    <Lock className="h-4 w-4" />
+                  </div>
+                  <input
+                    type={showSignInPassword ? "text" : "password"}
+                    required
+                    disabled={signInLoading}
+                    value={signInPassword}
+                    onChange={(e) => setSignInPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] pl-9 pr-10 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all disabled:opacity-60"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignInPassword((v) => !v)}
+                    aria-label={showSignInPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#6B7D96] hover:text-[#F5F7FB]"
+                  >
+                    {showSignInPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#253752] bg-[#0B121E]/70 p-3 text-xs text-[#9BAAC0] flex items-start gap-2.5">
+                <TrendingUp className="h-4 w-4 text-[#FFB347] shrink-0 mt-0.5" />
+                <span>
+                  Track your <strong className="text-[#F5F7FB]">impact metrics</strong>,{" "}
+                  <strong className="text-[#F5F7FB]">ROI projections</strong>, herd growth, and live cooperative pass-on progress.
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                disabled={signInLoading}
+                className="isoko-hover-glow w-full flex items-center justify-center gap-2 rounded-lg bg-[#F68211] py-3 text-sm font-bold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 cursor-pointer disabled:opacity-60"
+              >
+                {signInLoading && <Loader2 className="h-4 w-4 animate-spin text-[#0B121E]" />}
+                <span>{signInLoading ? "Signing in..." : "Sign In to Investor & Impact Portal"}</span>
+              </button>
+
+              <p className="text-center text-xs text-[#9BAAC0] pt-1">
+                Don&apos;t have a partner account yet?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("signup")}
+                  className="font-semibold text-[#FFB347] hover:underline cursor-pointer"
+                >
+                  Create one
+                </button>
+              </p>
+            </form>
+          ) : signUpSuccess ? (
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-5 text-sm text-emerald-200 space-y-4">
+              <div className="font-semibold flex items-center gap-2 text-emerald-300">
+                <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
+                <span>
+                  {signUpSuccess.pendingApproval
+                    ? "Application Submitted"
+                    : "Partner Account Ready"}
+                </span>
+              </div>
+              <p className="leading-relaxed text-xs sm:text-sm">{signUpSuccess.message}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSignUpSuccess(null);
+                  setSignInContact(signUpSuccess.loginIdentifier);
+                  switchMode("signin");
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#F68211] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-colors cursor-pointer"
+              >
+                <span>Go to Partner Sign In</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSignUp} className="space-y-4">
+              {signUpError && (
+                <div className="flex items-start gap-2.5 rounded-lg bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5] border border-[#F68211]/40">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#F68211] mt-0.5" />
+                  <span>{signUpError}</span>
+                </div>
+              )}
+
+              {/* Intent Selection */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0]">
-                  Participation Intent
+                  Participation Type
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
@@ -118,7 +366,7 @@ export default function SignupPage() {
                     }`}
                   >
                     <Heart className={`h-4 w-4 ${intent === "DONATE" ? "text-[#F68211]" : "text-[#6B7D96]"}`} />
-                    <span>Donate (Default)</span>
+                    <span>Donate / Supporter</span>
                   </button>
 
                   <button
@@ -134,25 +382,45 @@ export default function SignupPage() {
                     <span>Invest / Partner</span>
                   </button>
                 </div>
-                {intent === "INVEST" && (
-                  <p className="text-[11px] text-[#FFB347] font-medium">
-                    * Partnership &amp; Investor accounts require Super Admin approval upon registration.
-                  </p>
-                )}
+                <p className="text-[11px] text-[#9BAAC0]">
+                  {intent === "INVEST" ? (
+                    <span className="text-[#FFB347]">
+                      Investor &amp; official partner accounts are reviewed by our Super Admin before activation.
+                    </span>
+                  ) : (
+                    <span>
+                      Donors get immediate access to the Partner Impact Portal to follow supported households.
+                    </span>
+                  )}
+                </p>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0]">
-                  Full Name / Organization Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Jean Bosco or Global Fund"
-                  className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0]">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Jean Bosco"
+                    className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0]">
+                    Organization (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={organizationName}
+                    onChange={(e) => setOrganizationName(e.target.value)}
+                    placeholder="e.g. Impact Fund Ltd"
+                    className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                  />
+                </div>
               </div>
 
               <div>
@@ -164,7 +432,7 @@ export default function SignupPage() {
                   required
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
-                  placeholder="e.g. partner@example.com or 0780000000"
+                  placeholder="partner@example.com or 0780000000"
                   className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
                 />
               </div>
@@ -173,36 +441,80 @@ export default function SignupPage() {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#9BAAC0]">
                   Password (6+ characters)
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
-                />
+                <div className="relative mt-1.5">
+                  <input
+                    type={showSignUpPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 pr-10 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSignUpPassword((v) => !v)}
+                    aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#6B7D96] hover:text-[#F5F7FB]"
+                  >
+                    {showSignUpPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               <button
                 type="submit"
-                disabled={loading}
-                className="isoko-hover-glow w-full rounded-lg bg-[#F68211] py-3 text-sm font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 cursor-pointer disabled:opacity-50"
+                disabled={signUpLoading}
+                className="isoko-hover-glow w-full flex items-center justify-center gap-2 rounded-lg bg-[#F68211] py-3 text-sm font-bold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 cursor-pointer disabled:opacity-50"
               >
-                {loading ? "Creating Account..." : intent === "INVEST" ? "Submit Partner Application" : "Complete Registration"}
+                {signUpLoading && <Loader2 className="h-4 w-4 animate-spin text-[#0B121E]" />}
+                <span>
+                  {signUpLoading
+                    ? "Creating Account..."
+                    : intent === "INVEST"
+                    ? "Submit Partner Application"
+                    : "Create Supporter Account"}
+                </span>
               </button>
 
-              <div className="text-center text-xs text-[#9BAAC0]">
-                Already have an account?{" "}
-                <Link href="/login" className="font-semibold text-[#FFB347] hover:underline">
-                  Log in
-                </Link>
-              </div>
+              <p className="text-center text-xs text-[#9BAAC0] pt-1">
+                Already registered as a partner?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("signin")}
+                  className="font-semibold text-[#FFB347] hover:underline cursor-pointer"
+                >
+                  Sign in here
+                </button>
+              </p>
             </form>
           )}
+
+          <div className="border-t border-[#253752] pt-3.5 text-center text-[11px] text-[#6B7D96]">
+            Are you a field or admin staff member?{" "}
+            <Link href="/login" className="text-[#9BAAC0] hover:text-[#F68211] underline">
+              Staff Login
+            </Link>
+          </div>
         </div>
       </main>
 
       <PublicFooter />
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#0B121E] text-sm text-[#9BAAC0]">
+          <Loader2 className="h-5 w-5 animate-spin mr-2 text-[#F68211]" />
+          Loading Partner Portal...
+        </div>
+      }
+    >
+      <PartnerAccessContent />
+    </Suspense>
   );
 }

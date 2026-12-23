@@ -98,8 +98,7 @@ export function FeedSalesVerificationClient({
         <div className="p-5 text-xs text-amber-900 bg-amber-50 flex items-center gap-2.5">
           <AlertTriangle className="h-4 w-4 text-[#FF8A00] shrink-0" />
           <span>
-            Run <span className="font-mono font-semibold">update.sql</span> in Supabase SQL Editor to activate{" "}
-            <span className="font-mono">cell_feed_sales</span> reporting.
+            Feed sales reporting is currently unavailable. Please contact your administrator if this persists.
           </span>
         </div>
       ) : (

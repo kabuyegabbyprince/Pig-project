@@ -151,6 +151,12 @@ export default function PartnerImpactSimulator() {
                 <span>{intent === "INVEST" ? "Register as Partner / Investor" : "Proceed with Donation"}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              <Link
+                href="/signup?mode=signin"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#253752] bg-[#101A2B] px-4 py-3 text-xs sm:text-sm font-semibold text-[#F5F7FB] hover:border-[#F68211] transition-colors whitespace-nowrap"
+              >
+                <span>Partner Sign In</span>
+              </Link>
             </div>
           </div>
         </div>

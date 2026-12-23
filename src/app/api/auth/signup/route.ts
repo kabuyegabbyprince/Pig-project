@@ -28,17 +28,27 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       name?: string;
+      organizationName?: string;
       contact?: string;
       email?: string;
       phone?: string;
       password?: string;
       signupIntent?: "DONATE" | "INVEST";
+      commitmentAmountRwf?: number | string;
     };
 
-    const name = String(body.name || "").trim();
+    const name = String(body.name || "").trim().slice(0, 140);
+    const organizationName = String(body.organizationName || "").trim().slice(0, 140);
     const rawContact = String(body.contact || body.email || body.phone || "").trim();
     const password = String(body.password || "");
     const signupIntent = body.signupIntent === "INVEST" ? "INVEST" : "DONATE";
+    const rawAmount = Number(body.commitmentAmountRwf);
+    const commitmentAmountRwf =
+      Number.isFinite(rawAmount) && rawAmount >= 0
+        ? Math.min(Math.round(rawAmount), 10_000_000_000)
+        : signupIntent === "INVEST"
+        ? 1_500_000
+        : 300_000;
 
     if (name.length < 2) {
       return NextResponse.json(
@@ -122,11 +132,9 @@ export async function POST(request: Request) {
     }
 
     const { isFirstSuperAdminAvailable } = await getBootstrapStatus();
-    const assignedRole = isFirstSuperAdminAvailable
+    const assignedRole: Role = isFirstSuperAdminAvailable
       ? Role.SUPER_ADMIN
-      : signupIntent === "INVEST"
-      ? ("PARTNER" as Role)
-      : Role.COOPERATIVE_MEMBER;
+      : Role.PARTNER;
     const isApproved = isFirstSuperAdminAvailable || signupIntent === "DONATE";
     const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -172,6 +180,39 @@ export async function POST(request: Request) {
       throw createErr;
     }
 
+    // Store partner profile metadata (intent, org, commitment amount)
+    if (!isFirstSuperAdminAvailable) {
+      try {
+        await prisma.systemSetting.upsert({
+          where: { key: `partner_profile:${createdUser.id}` },
+          create: {
+            key: `partner_profile:${createdUser.id}`,
+            value: JSON.stringify({
+              participationIntent: signupIntent,
+              organizationName: organizationName || null,
+              commitmentAmountRwf,
+              investmentHorizonYears: 3,
+              updatedAt: new Date().toISOString(),
+            }),
+            description: "Partner/investor profile metadata for the Partner Portal.",
+            updatedById: createdUser.id,
+          },
+          update: {
+            value: JSON.stringify({
+              participationIntent: signupIntent,
+              organizationName: organizationName || null,
+              commitmentAmountRwf,
+              investmentHorizonYears: 3,
+              updatedAt: new Date().toISOString(),
+            }),
+            updatedById: createdUser.id,
+          },
+        });
+      } catch (profileErr) {
+        console.error("Failed to save partner profile metadata:", profileErr);
+      }
+    }
+
     // Mirror to Supabase auth.users asynchronously/non-blockingly (email_confirm: true, no email sent)
     try {
       const existingAuthUser = await findSupabaseAuthUserByEmail(email);
@@ -213,9 +254,15 @@ export async function POST(request: Request) {
           await prisma.notification.create({
             data: {
               userId: admin.id,
-              title: "New User Registered",
-              message: `${createdUser.name} (${phone || email}) signed up and was assigned default role COOPERATIVE_MEMBER. Review or promote from User Management.`,
-              type: NotificationType.INFO,
+              title:
+                signupIntent === "INVEST"
+                  ? "New Partner / Investor Application"
+                  : "New Donor / Supporter Joined",
+              message:
+                signupIntent === "INVEST"
+                  ? `${createdUser.name}${organizationName ? ` (${organizationName})` : ""} — ${phone || email} applied as Partner / Investor (planned ${commitmentAmountRwf.toLocaleString()} RWF). Activate their account from User Management to grant portal access.`
+                  : `${createdUser.name} (${phone || email}) joined as a Donor / Supporter with immediate access to the Partner Impact Portal.`,
+              type: signupIntent === "INVEST" ? NotificationType.APPROVAL : NotificationType.INFO,
               relatedEntity: "USER",
               relatedEntityId: createdUser.id,
             },
@@ -230,14 +277,18 @@ export async function POST(request: Request) {
       data: {
         userId: createdUser.id,
         role: createdUser.role,
-        action: isFirstSuperAdminAvailable ? "BOOTSTRAP_SIGNUP" : "SIGNUP",
+        action: isFirstSuperAdminAvailable ? "BOOTSTRAP_SIGNUP" : "PARTNER_SIGNUP",
         entity: "USER",
         entityId: createdUser.id,
         newValue: {
           name: createdUser.name,
+          organizationName: organizationName || null,
           email: isEmail ? createdUser.email : null,
           phone: createdUser.phone,
           role: createdUser.role,
+          participationIntent: signupIntent,
+          commitmentAmountRwf,
+          pendingApproval: !isApproved,
           firstSuperAdmin: isFirstSuperAdminAvailable,
         },
       },
@@ -247,6 +298,8 @@ export async function POST(request: Request) {
       {
         success: true,
         isFirstSuperAdmin: isFirstSuperAdminAvailable,
+        pendingApproval: !isApproved,
+        signupIntent,
         loginIdentifier: isEmail ? email : phone,
         user: createdUser,
       },

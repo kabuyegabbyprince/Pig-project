@@ -29,14 +29,19 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("pp_pref_theme");var theme=t==="dark"?"dark":"light";var r=document.documentElement;r.setAttribute("data-theme",theme);if(theme==="dark"){r.classList.add("dark");}else{r.classList.remove("dark");}var s=localStorage.getItem("pp_pref_text_size");if(s){r.setAttribute("data-text-size",s);}}catch(e){document.documentElement.setAttribute("data-theme","light");}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body className="min-h-screen overflow-x-clip font-sans antialiased bg-[#0B121E] text-[#F5F7FB]">
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen overflow-x-clip font-sans antialiased bg-[var(--background)] text-[var(--foreground)] transition-colors duration-200">
         <AuthProvider>
           <ClientBootstrap />
           {children}

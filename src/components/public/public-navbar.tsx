@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const PUBLIC_NAV_LINKS = [
   { href: "/", label: "Home" },
@@ -51,6 +52,7 @@ export default function PublicNavbar({ activePath }: { activePath?: string }) {
             </Link>
           ))}
           <div className="flex items-center gap-2.5 pl-2">
+            <ThemeToggle />
             <Link
               href="/partner"
               prefetch={false}
@@ -68,14 +70,17 @@ export default function PublicNavbar({ activePath }: { activePath?: string }) {
           </div>
         </nav>
 
-        <button
-          type="button"
-          aria-label="Toggle navigation menu"
-          onClick={() => setMobileOpen((v) => !v)}
-          className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-[#253752] bg-[#101A2B] text-[#F5F7FB]"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="md:hidden flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            aria-label="Toggle navigation menu"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#253752] bg-[#101A2B] text-[#F5F7FB]"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {mobileOpen && (

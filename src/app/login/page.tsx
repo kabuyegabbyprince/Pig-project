@@ -265,9 +265,9 @@ function LoginForm() {
 
           <div className="mt-6 border-t border-[#253752] pt-4 text-center space-y-2">
             <p className="text-xs text-[#9BAAC0]">
-              New partner or donor?{" "}
-              <Link href="/signup" className="font-semibold text-[#FFB347] hover:underline">
-                Create an account
+              Partner, investor, or donor?{" "}
+              <Link href="/signup?mode=signin" className="font-semibold text-[#FFB347] hover:underline">
+                Use Partner Sign In
               </Link>
             </p>
             <p className="text-[11px] text-[#6B7D96]">

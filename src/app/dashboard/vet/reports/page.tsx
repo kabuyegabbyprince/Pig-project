@@ -140,10 +140,10 @@ export default async function VetReportsPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Bad Status Cases
+            Animals Needing Care
           </span>
           <p className="mt-2 text-2xl font-bold text-rose-700">{badStatusCount}</p>
-          <p className="mt-0.5 text-xs text-slate-500">Sick / on medication</p>
+          <p className="mt-0.5 text-xs text-slate-500">Sick or under treatment</p>
         </div>
       </div>
 
@@ -170,7 +170,7 @@ export default async function VetReportsPage() {
                 <th className="px-6 py-3.5">Date Done</th>
                 <th className="px-6 py-3.5 text-right">Total Tested</th>
                 <th className="px-6 py-3.5 text-right">Healthy</th>
-                <th className="px-6 py-3.5 text-right">Bad Status</th>
+                <th className="px-6 py-3.5 text-right">Needs Care</th>
                 <th className="px-6 py-3.5">Tested Pigs &amp; Status</th>
                 <th className="px-6 py-3.5">Tests Done / Findings</th>
                 <th className="px-6 py-3.5">Medication Prescribed</th>

@@ -930,7 +930,7 @@ export function FinancePigsManagerClient({
                       p.healthStatus === "CRITICAL"
                   ).length
                 }{" "}
-                Bad Status
+                Needs Care
               </span>
             </div>
           </div>
@@ -970,7 +970,15 @@ export function FinancePigsManagerClient({
                             p.healthStatus
                           )}`}
                         >
-                          {isBadStatus ? `${p.healthStatus} (Bad Status)` : p.healthStatus}
+                          {p.healthStatus === "CRITICAL"
+                            ? "Critical"
+                            : p.healthStatus === "UNDER_TREATMENT"
+                              ? "Under Treatment"
+                              : p.healthStatus === "SICK"
+                                ? "Sick"
+                                : p.healthStatus === "RECOVERED"
+                                  ? "Recovered"
+                                  : "Healthy"}
                         </span>
                       </td>
                       <td className="px-4 py-3 max-w-xs text-slate-700">
@@ -988,7 +996,7 @@ export function FinancePigsManagerClient({
                         ) : isBadStatus ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-[11px] font-bold text-rose-800">
                             <HeartPulse className="h-3 w-3" />
-                            Blocked (Bad Status)
+                            Held — Needs Care
                           </span>
                         ) : !p.hasVetInspection && isAvailable && !p.beneficiaryId ? (
                           <span className="inline-flex rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-800">

@@ -58,15 +58,15 @@ export default async function GebyianManagerDashboard() {
     {
       title: "Animals Published",
       value: animalProducts.filter((p) => p.isAvailable && p.stock > 0).length,
-      sub: `${animalProducts.length} total animal SKUs`,
+      sub: `${animalProducts.length} animal listings`,
       icon: PiggyBank,
       tone: "bg-orange-50 text-[#FF8A00]",
       href: "/dashboard/admin/ecommerce/animals",
     },
     {
-      title: "Animal Food SKUs",
+      title: "Animal Food Items",
       value: feedProducts.filter((p) => p.isAvailable && p.stock > 0).length,
-      sub: `${feedProducts.length} total feed SKUs`,
+      sub: `${feedProducts.length} feed products`,
       icon: Package,
       tone: "bg-slate-100 text-[#101827]",
       href: "/dashboard/admin/ecommerce/animal-food",
@@ -105,7 +105,7 @@ export default async function GebyianManagerDashboard() {
     },
     {
       title: "Gebyian Revenue",
-      value: overview.tableMissing ? "Setup Required" : formatRwf(overview.totalRevenue),
+      value: overview.tableMissing ? "Unavailable" : formatRwf(overview.totalRevenue),
       sub: "Paid / dispatched / completed",
       icon: Wallet,
       tone: "bg-slate-100 text-[#101827]",
@@ -113,7 +113,7 @@ export default async function GebyianManagerDashboard() {
     },
     {
       title: "Cell Feed Sales Volume",
-      value: overview.tableMissing ? "Setup Required" : formatRwf(feedSalesTotal),
+      value: overview.tableMissing ? "Unavailable" : formatRwf(feedSalesTotal),
       sub: `${overview.feedSales.length} field sales logged`,
       icon: Package,
       tone: "bg-orange-50 text-[#FF8A00]",
@@ -168,19 +168,12 @@ export default async function GebyianManagerDashboard() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-[#FF8A00] shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold">Gebyian Network Tables Not Provisioned Yet</p>
+              <p className="font-bold">Marketplace Data Temporarily Unavailable</p>
               <p className="text-xs text-amber-900/90 mt-0.5">
-                Open Gebyian Stock to copy the SQL migration script and run it in Supabase SQL Editor.
+                This section is currently being prepared. Please contact your system administrator if this persists.
               </p>
             </div>
           </div>
-          <Link
-            href="/dashboard/admin/ecommerce/animals"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#101827] px-3.5 py-2 text-xs font-semibold text-white shrink-0"
-          >
-            <span>Open Setup SQL</span>
-            <ArrowRight className="h-3.5 w-3.5 text-[#FF8A00]" />
-          </Link>
         </div>
       )}
 

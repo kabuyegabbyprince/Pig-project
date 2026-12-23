@@ -11,9 +11,11 @@ export function ClientBootstrap() {
         }
         window.scrollTo({ top: 0, behavior: "instant" });
       }
-      const theme = localStorage.getItem("pp_pref_theme") || "light";
+      const stored = localStorage.getItem("pp_pref_theme");
+      const theme = stored === "dark" ? "dark" : "light";
       const size = localStorage.getItem("pp_pref_text_size") || "default";
       document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.classList.toggle("dark", theme === "dark");
       document.documentElement.setAttribute("data-text-size", size);
     } catch {
       // Ignore storage or history errors in restricted browser contexts

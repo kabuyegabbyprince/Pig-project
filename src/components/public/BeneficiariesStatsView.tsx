@@ -364,12 +364,12 @@ export function BeneficiariesStatsView({
               strokeDasharray="7 5"
               markerEnd="url(#pprArrow)"
             />
-            <rect x="340" y="246" width="320" height="28" rx="14" fill="#101A2B" stroke="#253752" />
+            <rect x="340" y="246" width="320" height="28" rx="14" className="ppr-svg-pill" />
             <text
               x="500"
               y="264"
               textAnchor="middle"
-              fill="#FFB347"
+              fill="#D97706"
               fontSize="12"
               fontWeight="700"
               letterSpacing="0.8"
@@ -383,9 +383,8 @@ export function BeneficiariesStatsView({
                 width="195"
                 height="190"
                 rx="18"
-                fill="#101A2B"
-                stroke="#253752"
                 strokeWidth="1.5"
+                className="ppr-svg-card"
               />
               {/* House + Family Drawing */}
               <g transform="translate(57, 22)">
@@ -397,11 +396,11 @@ export function BeneficiariesStatsView({
                   strokeWidth="2.5"
                   strokeLinejoin="round"
                 />
-                <circle cx="40" cy="40" r="6" fill="#FFB347" />
+                <circle cx="40" cy="40" r="6" fill="#F59E0B" />
                 <path
                   d="M 28 58 C 28 50, 52 50, 52 58"
                   fill="none"
-                  stroke="#FFB347"
+                  stroke="#F59E0B"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
@@ -410,10 +409,10 @@ export function BeneficiariesStatsView({
                 x="97"
                 y="112"
                 textAnchor="middle"
-                fill="#9BAAC0"
                 fontSize="11"
                 fontWeight="700"
                 letterSpacing="1.2"
+                className="ppr-svg-muted"
               >
                 1. ENROLLED
               </text>
@@ -421,13 +420,13 @@ export function BeneficiariesStatsView({
                 x="97"
                 y="146"
                 textAnchor="middle"
-                fill="#F5F7FB"
                 fontSize="30"
                 fontWeight="800"
+                className="ppr-svg-ink"
               >
                 {effectiveTotalFamilies.toLocaleString()}
               </text>
-              <text x="97" y="168" textAnchor="middle" fill="#9BAAC0" fontSize="12">
+              <text x="97" y="168" textAnchor="middle" fontSize="12" className="ppr-svg-muted">
                 Households Joined
               </text>
             </g>
@@ -438,9 +437,8 @@ export function BeneficiariesStatsView({
                 width="195"
                 height="190"
                 rx="18"
-                fill="#101A2B"
-                stroke="#253752"
                 strokeWidth="1.5"
+                className="ppr-svg-card"
               />
               {/* Pig Illustration Drawing */}
               <g transform="translate(52, 24)">
@@ -450,16 +448,16 @@ export function BeneficiariesStatsView({
                   rx="28"
                   ry="20"
                   fill="#FFB347"
-                  fillOpacity="0.2"
-                  stroke="#FFB347"
+                  fillOpacity="0.22"
+                  stroke="#F59E0B"
                   strokeWidth="2.5"
                 />
-                <circle cx="72" cy="34" r="7" fill="#101A2B" stroke="#FFB347" strokeWidth="2.5" />
+                <circle cx="72" cy="34" r="7" stroke="#F59E0B" strokeWidth="2.5" className="ppr-svg-card" />
                 <circle cx="74" cy="34" r="1.8" fill="#F68211" />
-                <path d="M 55 17 L 63 8 L 66 20" fill="#FFB347" fillOpacity="0.3" stroke="#FFB347" strokeWidth="2" />
-                <path d="M 17 30 C 10 26, 9 35, 16 36" fill="none" stroke="#FFB347" strokeWidth="2.2" strokeLinecap="round" />
-                <line x1="30" y1="53" x2="30" y2="64" stroke="#FFB347" strokeWidth="2.8" strokeLinecap="round" />
-                <line x1="58" y1="53" x2="58" y2="64" stroke="#FFB347" strokeWidth="2.8" strokeLinecap="round" />
+                <path d="M 55 17 L 63 8 L 66 20" fill="#FFB347" fillOpacity="0.3" stroke="#F59E0B" strokeWidth="2" />
+                <path d="M 17 30 C 10 26, 9 35, 16 36" fill="none" stroke="#F59E0B" strokeWidth="2.2" strokeLinecap="round" />
+                <line x1="30" y1="53" x2="30" y2="64" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" />
+                <line x1="58" y1="53" x2="58" y2="64" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" />
                 {/* Ear tag */}
                 <rect x="57" y="19" width="6" height="8" rx="1.5" fill="#F68211" />
               </g>
@@ -467,10 +465,10 @@ export function BeneficiariesStatsView({
                 x="97"
                 y="112"
                 textAnchor="middle"
-                fill="#9BAAC0"
                 fontSize="11"
                 fontWeight="700"
                 letterSpacing="1.2"
+                className="ppr-svg-muted"
               >
                 2. PIG HANDOVER
               </text>
@@ -478,13 +476,13 @@ export function BeneficiariesStatsView({
                 x="97"
                 y="146"
                 textAnchor="middle"
-                fill="#F5F7FB"
                 fontSize="30"
                 fontWeight="800"
+                className="ppr-svg-ink"
               >
                 {effectivePigsDistributed.toLocaleString()}
               </text>
-              <text x="97" y="168" textAnchor="middle" fill="#9BAAC0" fontSize="12">
+              <text x="97" y="168" textAnchor="middle" fontSize="12" className="ppr-svg-muted">
                 Starter Pigs Placed
               </text>
             </g>
@@ -495,24 +493,23 @@ export function BeneficiariesStatsView({
                 width="195"
                 height="190"
                 rx="18"
-                fill="#101A2B"
-                stroke="#253752"
                 strokeWidth="1.5"
+                className="ppr-svg-card"
               />
               {/* Growth / Care / Vet Shield Drawing */}
               <g transform="translate(57, 22)">
                 <path
                   d="M 40 6 L 68 18 L 68 38 C 68 54, 54 65, 40 70 C 26 65, 12 54, 12 38 L 12 18 Z"
-                  fill="#38BDF8"
+                  fill="#0284C7"
                   fillOpacity="0.16"
-                  stroke="#38BDF8"
+                  stroke="#0EA5E9"
                   strokeWidth="2.5"
                   strokeLinejoin="round"
                 />
                 <path
                   d="M 28 38 L 36 46 L 54 28"
                   fill="none"
-                  stroke="#FFB347"
+                  stroke="#F59E0B"
                   strokeWidth="3.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -522,10 +519,10 @@ export function BeneficiariesStatsView({
                 x="97"
                 y="112"
                 textAnchor="middle"
-                fill="#9BAAC0"
                 fontSize="11"
                 fontWeight="700"
                 letterSpacing="1.2"
+                className="ppr-svg-muted"
               >
                 3. RAISING &amp; CARE
               </text>
@@ -533,13 +530,13 @@ export function BeneficiariesStatsView({
                 x="97"
                 y="146"
                 textAnchor="middle"
-                fill="#38BDF8"
+                fill="#0284C7"
                 fontSize="30"
                 fontWeight="800"
               >
                 {activeRaisingCount.toLocaleString()}
               </text>
-              <text x="97" y="168" textAnchor="middle" fill="#9BAAC0" fontSize="12">
+              <text x="97" y="168" textAnchor="middle" fontSize="12" className="ppr-svg-muted">
                 Active Raising Households
               </text>
             </g>
@@ -550,9 +547,8 @@ export function BeneficiariesStatsView({
                 width="205"
                 height="190"
                 rx="18"
-                fill="#101A2B"
-                stroke="#F68211"
                 strokeWidth="1.8"
+                className="ppr-svg-card-accent"
               />
               {/* Twin Piglets / Cycle Arrows Drawing */}
               <g transform="translate(62, 22)">
@@ -568,18 +564,18 @@ export function BeneficiariesStatsView({
                 <path
                   d="M 27 33 A 14 14 0 0 1 52 30 M 53 39 A 14 14 0 0 1 28 42"
                   fill="none"
-                  stroke="#FFB347"
+                  stroke="#F59E0B"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                 />
-                <polygon points="52,24 56,33 46,32" fill="#FFB347" />
-                <polygon points="28,48 24,39 34,40" fill="#FFB347" />
+                <polygon points="52,24 56,33 46,32" fill="#F59E0B" />
+                <polygon points="28,48 24,39 34,40" fill="#F59E0B" />
               </g>
               <text
                 x="102"
                 y="112"
                 textAnchor="middle"
-                fill="#FFB347"
+                fill="#D97706"
                 fontSize="11"
                 fontWeight="700"
                 letterSpacing="1.2"
@@ -596,7 +592,7 @@ export function BeneficiariesStatsView({
               >
                 {effectivePigletsReturned.toLocaleString()}
               </text>
-              <text x="102" y="168" textAnchor="middle" fill="#9BAAC0" fontSize="12">
+              <text x="102" y="168" textAnchor="middle" fontSize="12" className="ppr-svg-muted">
                 Piglets Returned
               </text>
             </g>
@@ -631,8 +627,8 @@ export function BeneficiariesStatsView({
                   cy="86"
                   r={radius}
                   fill="none"
-                  stroke="#1E2D45"
                   strokeWidth="20"
+                  className="ppr-svg-track"
                 />
                 <g transform="rotate(-90 86 86)">
                   {donutSegments.map((seg) =>
@@ -656,9 +652,9 @@ export function BeneficiariesStatsView({
                   x="86"
                   y="82"
                   textAnchor="middle"
-                  fill="#F5F7FB"
                   fontSize="26"
                   fontWeight="800"
+                  className="ppr-svg-ink"
                 >
                   {effectiveTotalFamilies.toLocaleString()}
                 </text>
@@ -666,9 +662,9 @@ export function BeneficiariesStatsView({
                   x="86"
                   y="102"
                   textAnchor="middle"
-                  fill="#9BAAC0"
                   fontSize="11"
                   fontWeight="600"
+                  className="ppr-svg-muted"
                 >
                   FAMILIES
                 </text>

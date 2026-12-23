@@ -189,10 +189,9 @@ export function MemberReportsClient({
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 text-[#FF8A00] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Database Migration Required (update.sql)</p>
+            <p className="font-bold">Member Reports Temporarily Unavailable</p>
             <p className="text-xs mt-1">
-              Run <span className="font-mono font-semibold">update.sql</span> in Supabase SQL Editor to create the{" "}
-              <span className="font-mono font-semibold">cooperative_member_reports</span> table.
+              This section is currently being prepared. Please contact your administrator if this persists.
             </p>
           </div>
         </div>

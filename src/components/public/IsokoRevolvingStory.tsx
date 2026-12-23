@@ -138,16 +138,15 @@ export function IsokoRevolvingStory({
                 cy="100"
                 r="78"
                 fill="none"
-                stroke="#253752"
                 strokeDasharray="4 6"
-                className="story-drift"
+                className="story-drift ppr-svg-ring"
               />
               <circle
                 cx="210"
                 cy="100"
                 r="52"
                 fill="none"
-                stroke="rgba(246,130,17,0.22)"
+                stroke="rgba(246,130,17,0.28)"
                 strokeWidth="1.5"
               />
 
@@ -155,9 +154,9 @@ export function IsokoRevolvingStory({
               <path
                 d="M 42 132 C 110 26, 175 162, 240 64 C 292 14, 338 148, 378 86"
                 fill="none"
-                stroke="rgba(255,255,255,0.14)"
                 strokeWidth="3"
                 strokeLinecap="round"
+                className="ppr-svg-route-base"
               />
               <path
                 d="M 42 132 C 110 26, 175 162, 240 64 C 292 14, 338 148, 378 86"
@@ -192,9 +191,10 @@ export function IsokoRevolvingStory({
                       cx={node.x}
                       cy={node.y}
                       r={isActive ? 15 : 11}
-                      fill={isActive ? "#F68211" : isDone ? "#FFB347" : "#1f1f1f"}
-                      stroke={isActive ? "#FFFFFF" : isDone ? "#FFB347" : "#404040"}
+                      fill={isActive ? "#F68211" : isDone ? "#FFB347" : undefined}
+                      stroke={isActive ? "#FFFFFF" : isDone ? "#FFB347" : undefined}
                       strokeWidth={isActive ? 2.5 : 1.5}
+                      className={!isActive && !isDone ? "ppr-svg-node-idle" : ""}
                     />
                     <text
                       x={node.x}
@@ -202,7 +202,8 @@ export function IsokoRevolvingStory({
                       textAnchor="middle"
                       fontSize="10"
                       fontWeight="700"
-                      fill={isActive ? "#FFFFFF" : isDone ? "#101A2B" : "#9BAAC0"}
+                      fill={isActive ? "#FFFFFF" : isDone ? "#101A2B" : undefined}
+                      className={!isActive && !isDone ? "ppr-svg-muted" : ""}
                     >
                       {node.idx + 1}
                     </text>
@@ -212,7 +213,7 @@ export function IsokoRevolvingStory({
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight={isActive ? "700" : "500"}
-                      fill={isActive ? "#FFFFFF" : "#9BAAC0"}
+                      className={isActive ? "ppr-svg-ink" : "ppr-svg-muted"}
                     >
                       {node.label}
                     </text>
@@ -276,7 +277,7 @@ export function IsokoRevolvingStory({
                   type="button"
                   onClick={() => goTo(idx)}
                   aria-label={`Jump to stage ${s.num}: ${s.title}`}
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-white/15 cursor-pointer"
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-slate-300/70 dark:bg-white/15 cursor-pointer"
                 >
                   {idx < activeIndex && <span className="block h-full w-full bg-[#FFB347]" />}
                   {idx === activeIndex && (

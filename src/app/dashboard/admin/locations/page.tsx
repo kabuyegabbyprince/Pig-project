@@ -7,7 +7,7 @@ import { createDistrict } from "@/app/actions/location";
 import { LocationAddForm } from "@/components/LocationAddForm";
 import { LocationBreadcrumb } from "@/components/LocationBreadcrumb";
 import { getWorkbookDashboardAnalytics } from "@/lib/workbook-queries";
-import { Calendar, MapPin, Phone, Users, AlertTriangle } from "lucide-react";
+import { Calendar, MapPin, Phone, Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +51,10 @@ export default async function LocationsPage() {
             </p>
           </div>
           <Link
-            href="/dashboard/admin/reports#reconciliation"
-            className="text-xs font-semibold text-[#FF8A00] hover:underline"
+            href="/dashboard/admin/reports"
+            className="text-xs font-semibold text-[#B85400] hover:underline"
           >
-            View Reconciliation Report ({analytics.mismatches.length} flags) →
+            View Reports →
           </Link>
         </div>
 
@@ -111,7 +111,7 @@ export default async function LocationsPage() {
             Cooperatives Directory ({analytics.cooperatives.length})
           </h2>
           <p className="text-xs text-[#5d6e64]">
-            Shows workbook formula targets alongside raw All Beneficiaries cooperative assignments and direct DB linkages.
+            Active cooperatives, executive committees, meeting schedules, and enrolled members.
           </p>
         </div>
 
@@ -133,33 +133,15 @@ export default async function LocationsPage() {
                   </div>
                   <div className="text-xs text-[#5d6e64] mt-0.5">
                     Project Area / Cell: <span className="font-semibold text-[#1c2b23]">{coop.cellName}</span>
-                    {coop.excelRow != null && ` · Source: Cooperatives!R${coop.excelRow}`}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  {coop.cachedMemberCount != null && (
-                    <span className="rounded-md bg-orange-50 px-2 py-1 font-semibold text-[#B85400]">
-                      Formula/Cached: {coop.cachedMemberCount}
-                    </span>
-                  )}
-                  <span className="rounded-md bg-[#e4ede6] px-2 py-1 font-semibold text-[#2c5a43]">
-                    Raw Stated: {coop.rawStatedCoopCount}
-                  </span>
-                  <span className="rounded-md bg-slate-100 px-2 py-1 font-semibold text-slate-700">
-                    DB Direct: {coop.dbLinkedMemberCount}
+                  <span className="rounded-md bg-orange-50 px-2.5 py-1 font-semibold text-[#B85400]">
+                    {coop.dbLinkedMemberCount || coop.cachedMemberCount || coop.rawStatedCoopCount} Members
                   </span>
                 </div>
               </div>
-
-              {coop.rawStatedCoopCount !== (coop.cachedMemberCount ?? coop.rawStatedCoopCount) && (
-                <div className="flex items-start gap-2 rounded-lg bg-amber-50/70 border border-amber-200 px-3 py-2 text-[11px] text-amber-900">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
-                  <span>
-                    Workbook formula evaluates {coop.formulaEvaluatedCount} rows, while raw All Beneficiaries COOPERATIVE NAME fills {coop.rawStatedCoopCount} rows verbatim.
-                  </span>
-                </div>
-              )}
 
               {/* Executive Committee */}
               {coop.executives.length > 0 && (
@@ -212,7 +194,7 @@ export default async function LocationsPage() {
                 <summary className="cursor-pointer font-semibold text-[#2c5a43] flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5" />
                   <span>
-                    View Linked &amp; Formula Member Roster ({coop.members.length} records)
+                    View Member Roster ({coop.members.length} members)
                   </span>
                 </summary>
                 <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-[#d9e1d8] divide-y divide-[#d9e1d8]">
@@ -221,7 +203,7 @@ export default async function LocationsPage() {
                       <div>
                         <Link
                           href={`/dashboard/admin/beneficiaries/${m.id}`}
-                          className="font-medium text-[#1c2b23] hover:text-[#FF8A00]"
+                          className="font-medium text-[#1c2b23] hover:text-[#B85400]"
                         >
                           {m.fullName}
                         </Link>
@@ -230,8 +212,7 @@ export default async function LocationsPage() {
                         </span>
                       </div>
                       <span className="text-[10px] font-mono text-[#5d6e64]">
-                        {m.sourceRow != null ? `R${m.sourceRow}` : m.beneficiaryNumber} ·{" "}
-                        {m.matchSource === "WORKBOOK_FORMULA" ? "Formula" : "DB"}
+                        {m.beneficiaryNumber}
                       </span>
                     </div>
                   ))}

@@ -120,7 +120,7 @@ export const authOptions: NextAuthOptions = {
             });
 
         if (localUser) {
-          if (!localUser.isActive || localUser.deletedAt) {
+          if (localUser.deletedAt) {
             return null;
           }
 
@@ -157,6 +157,13 @@ export const authOptions: NextAuthOptions = {
           }
 
           const userRole = normalizeRole(localUser.role);
+
+          if (!localUser.isActive) {
+            if (userRole === Role.PARTNER) {
+              throw new Error("PENDING_APPROVAL");
+            }
+            return null;
+          }
 
           if (userRole === Role.SUPER_ADMIN) {
             return {

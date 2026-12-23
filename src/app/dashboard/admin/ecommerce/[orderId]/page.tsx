@@ -227,15 +227,15 @@ export default async function AdminEcommerceOrderDetailPage({
           </table>
         </div>
 
-        {/* Finance Reconciliation */}
+        {/* Payment Summary */}
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-2">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
             <Receipt className="h-4 w-4 text-[#FF8A00]" />
-            <span>Finance Ledger Reconciliation</span>
+            <span>Payment Summary</span>
           </div>
           {financeRows.length === 0 ? (
             <p className="text-xs text-slate-500">
-              No FinanceTransaction entry posted yet (auto-posted when status becomes PAID or COMPLETED).
+              No payment record posted yet. Payments appear automatically once an order is marked Paid or Completed.
             </p>
           ) : (
             <div className="space-y-1.5">

@@ -26,7 +26,7 @@ export default async function VetDashboard() {
   const [allPigs, vetRecords, vetExams] = await Promise.all([
     prisma.pig.findMany({
       where: { deletedAt: null },
-      select: { id: true, status: true, healthStatus: true },
+      select: { id: true, tagNumber: true, status: true, healthStatus: true },
     }),
     prisma.veterinaryRecord.findMany({ select: { pigId: true } }),
     prisma.veterinaryExamination.findMany({ select: { pigId: true } }).catch(() => []),
@@ -69,9 +69,17 @@ export default async function VetDashboard() {
     }
   }
 
+  const needsCarePigs = allPigs.filter(
+    (p) =>
+      p.status !== PigStatus.DECEASED &&
+      (p.healthStatus === PigHealthStatus.SICK ||
+        p.healthStatus === PigHealthStatus.UNDER_TREATMENT ||
+        p.healthStatus === PigHealthStatus.CRITICAL)
+  );
+
   const quickActions = [
     { label: "Log Health Exam", href: "/dashboard/vet/veterinary/new", icon: PlusCircle },
-    { label: "Bad Status List", href: "/dashboard/vet/returned", icon: HeartPulse, count: badStatusCount },
+    { label: "Animals Needing Care", href: "/dashboard/vet/returned", icon: HeartPulse, count: badStatusCount },
     { label: "All Vet Records", href: "/dashboard/vet/veterinary", icon: Stethoscope },
     { label: "Veterinary Reports", href: "/dashboard/vet/reports", icon: FileText },
   ];
@@ -86,7 +94,7 @@ export default async function VetDashboard() {
           Welcome back, Dr. {session.user.name}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Examine registered pigs, prescribe medication for Bad Status animals, and publish cleared stock to Finance and Cell Managers.
+          Examine registered pigs, record treatment for animals needing care, and clear healthy stock for distribution.
         </p>
       </div>
 
@@ -111,14 +119,14 @@ export default async function VetDashboard() {
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Bad Status
+              Needs Care
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
               <HeartPulse className="h-4 w-4" />
             </div>
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-rose-700">{badStatusCount}</p>
-          <p className="mt-0.5 text-xs text-slate-500">Sick / on medication</p>
+          <p className="mt-0.5 text-xs text-slate-500">Sick or under treatment</p>
         </Link>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4.5 shadow-xs hover:border-slate-300 transition-colors">
@@ -174,6 +182,36 @@ export default async function VetDashboard() {
             </Link>
           ))}
         </div>
+      </div>
+
+      {/* Animals Needing Care Preview */}
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <h2 className="text-sm font-bold text-[#101827]">Animals Needing Attention</h2>
+          <Link href="/dashboard/vet/returned" className="text-xs font-semibold text-[#B85400] hover:underline">
+            View all →
+          </Link>
+        </div>
+        {needsCarePigs.length === 0 ? (
+          <p className="py-5 text-center text-xs text-slate-500">
+            All active animals are currently in good health.
+          </p>
+        ) : (
+          <div className="mt-3 divide-y divide-slate-100">
+            {needsCarePigs.slice(0, 6).map((p) => (
+              <div key={p.id} className="flex items-center justify-between py-2.5 text-xs">
+                <span className="font-mono font-semibold text-[#101827]">{p.tagNumber}</span>
+                <span className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                  {p.healthStatus === PigHealthStatus.CRITICAL
+                    ? "Critical"
+                    : p.healthStatus === PigHealthStatus.UNDER_TREATMENT
+                      ? "Under Treatment"
+                      : "Sick"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

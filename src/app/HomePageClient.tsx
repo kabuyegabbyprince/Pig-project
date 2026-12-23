@@ -32,6 +32,7 @@ import { IsokoReveal } from "@/components/public/IsokoScrollReveal";
 import { IsokoRevolvingStory } from "@/components/public/IsokoRevolvingStory";
 import HeroBackgroundSlideshow from "@/components/public/HeroBackgroundSlideshow";
 import { BeneficiariesStatsView } from "@/components/public/BeneficiariesStatsView";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type PageView =
   | "home"
@@ -529,6 +530,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
               Impact
             </button>
             <div className="flex items-center gap-2.5 pl-2">
+              <ThemeToggle />
               <Link
                 href="/partner"
                 prefetch={false}
@@ -546,14 +548,17 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             </div>
           </nav>
 
-          <button
-            type="button"
-            aria-label="Toggle menu"
-            onClick={() => setMobileOpen((v) => !v)}
-            className="md:hidden flex h-10 w-10 items-center justify-center rounded-lg border border-[#253752] bg-[#101A2B] text-[#F5F7FB]"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="md:hidden flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              aria-label="Toggle menu"
+              onClick={() => setMobileOpen((v) => !v)}
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#253752] bg-[#101A2B] text-[#F5F7FB]"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileOpen && (
@@ -704,7 +709,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
         {activeView === "home" && (
           <>
             {/* HERO SECTION */}
-            <section className="relative overflow-hidden border-b border-[#253752] bg-[#0B121E]">
+            <section className="keep-dark relative overflow-hidden border-b border-[#253752] bg-[#0B121E]">
               {/* Animated Rotating Ken Burns Background Photos (User Field Photography) */}
               <HeroBackgroundSlideshow variant="hero" showControls />
 

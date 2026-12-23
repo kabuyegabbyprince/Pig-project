@@ -334,28 +334,11 @@ export function EcommerceManager({
             </div>
             <div className="flex-1 min-w-0">
               <h2 className="text-lg font-bold text-amber-950">
-                Setup Required: Create Shared E-Commerce Tables in Supabase
+                Marketplace Temporarily Unavailable
               </h2>
               <p className="mt-1 text-sm text-amber-900/90">
-                Run the SQL script below (also saved in <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">update.sql</code>) inside your Supabase SQL Editor to enable{" "}
-                <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">store_products</code> (Animals &amp; Animal Food + Discounts),{" "}
-                <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">store_orders</code>,{" "}
-                <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">cooperative_stock_reports</code>, and{" "}
-                <code className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold">cell_feed_sales</code>, then refresh this page.
+                The e-commerce inventory system is currently being prepared. Please contact your system administrator or check back shortly.
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopySql}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#101827] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1f2937] transition"
-                >
-                  {copied ? <Check className="h-3.5 w-3.5 text-[#FF8A00]" /> : <Copy className="h-3.5 w-3.5 text-[#FF8A00]" />}
-                  <span>{copied ? "SQL Copied" : "Copy Supabase SQL Migration"}</span>
-                </button>
-              </div>
-              <pre className="mt-4 max-h-80 overflow-x-auto rounded-xl border border-amber-200/80 bg-slate-950 p-4 text-xs leading-relaxed text-orange-100">
-                {sqlMigration}
-              </pre>
             </div>
           </div>
         </div>
@@ -382,10 +365,10 @@ export function EcommerceManager({
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">
             {fixedDivision === "ANIMALS"
-              ? "Animals SKUs"
+              ? "Animal Listings"
               : fixedDivision === "ANIMAL_FOOD"
-                ? "Animal Food SKUs"
-                : "Animals & Feed SKUs"}
+                ? "Animal Food Products"
+                : "Animals & Feed Products"}
           </p>
           <p className="mt-1 text-2xl font-bold text-[#101827]">{divisionProducts.length}</p>
         </div>
@@ -930,7 +913,7 @@ export function EcommerceManager({
 
               <div className="sm:col-span-2">
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                  Product Image (Upload from PC → Supabase product-image bucket)
+                  Product Image (Upload from your device)
                 </label>
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#101827] hover:border-[#FF8A00]">
