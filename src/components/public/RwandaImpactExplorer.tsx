@@ -15,15 +15,18 @@ export const RWANDA_PROVINCES: Record<string, string[]> = {
   West: ["Karongi", "Ngororero", "Nyabihu", "Nyamasheke", "Rubavu", "Rusizi", "Rutsiro"],
 };
 
+export type ImpactExplorerTab = "all" | "map" | "distribution" | "returns";
+
 interface RwandaImpactExplorerProps {
-  activeTab: "map" | "distribution" | "returns";
-  onChangeTab: (tab: "map" | "distribution" | "returns") => void;
+  activeTab: ImpactExplorerTab;
+  onChangeTab: (tab: ImpactExplorerTab) => void;
   cooperatives: PublicCooperativeSummary[];
   projectAreaSummaries?: PublicProjectAreaSummary[];
   totalPigsDistributed: number;
   returnedPiglets: number;
   litterbornCount: number;
   onSelectCooperative: (coopId: string) => void;
+  compactHeader?: boolean;
 }
 
 function joinParts(...parts: Array<string | null | undefined>): string {
@@ -42,6 +45,7 @@ export function RwandaImpactExplorer({
   returnedPiglets,
   litterbornCount,
   onSelectCooperative,
+  compactHeader = false,
 }: RwandaImpactExplorerProps) {
   const [selectedDistrict, setSelectedDistrict] = useState<string>("");
 
@@ -66,18 +70,29 @@ export function RwandaImpactExplorer({
 
   const displayedDistributed = totalPigsDistributed;
   const displayedReturned = returnedPiglets;
+  const showAll = activeTab === "all";
 
   return (
-    <section className="py-12 sm:py-16">
-      <div className="mx-auto max-w-[1120px] px-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#B85600]">
+    <section id="impact-explorer" className={compactHeader ? "py-6 sm:py-8" : "py-12 sm:py-16"}>
+      <div className={compactHeader ? "mx-auto max-w-5xl" : "mx-auto max-w-[1120px] px-5"}>
+        <button
+          type="button"
+          onClick={() => onChangeTab("all")}
+          className="cursor-pointer text-left text-xs font-semibold uppercase tracking-[0.1em] text-[#166534] dark:text-[#86EFAC] hover:underline"
+        >
           Impact explorer
-        </p>
+        </button>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="ppr-display text-3xl sm:text-4xl text-[#101827] text-balance">
-            See where and how we work
-          </h1>
-          <p className="text-sm text-[#556172]">
+          {compactHeader ? (
+            <h2 className="ppr-display text-2xl sm:text-3xl font-bold text-black dark:text-white text-balance">
+              See where and how we work
+            </h2>
+          ) : (
+            <h1 className="ppr-display text-3xl sm:text-4xl font-bold text-black dark:text-white text-balance">
+              See where and how we work
+            </h1>
+          )}
+          <p className="text-sm text-black/75 dark:text-[#C4CEC8]">
             Explore district presence, livestock distributions, and revolving returns.
           </p>
         </div>
@@ -86,9 +101,10 @@ export function RwandaImpactExplorer({
         <div
           role="tablist"
           aria-label="Impact explorer views"
-          className="mt-7 flex gap-2 border-b border-[#E2E8F0] overflow-x-auto"
+          className="mt-7 flex gap-2 border-b border-[#DDE3DF] dark:border-[#2E3833] overflow-x-auto"
         >
           {[
+            { id: "all" as const, label: "All" },
             { id: "map" as const, label: "Map" },
             { id: "distribution" as const, label: "Distribution" },
             { id: "returns" as const, label: "Returns" },
@@ -103,8 +119,8 @@ export function RwandaImpactExplorer({
                 onClick={() => onChangeTab(tab.id)}
                 className={`whitespace-nowrap px-4 py-3 text-sm transition-colors border-b-2 cursor-pointer ${
                   isActive
-                    ? "border-[#F68211] text-[#101827] font-semibold"
-                    : "border-transparent text-[#556172] hover:text-[#101827]"
+                    ? "border-[#1F7A4D] dark:border-[#86EFAC] text-black dark:text-white font-semibold"
+                    : "border-transparent text-black/65 dark:text-[#9BAAC0] hover:text-black dark:hover:text-white"
                 }`}
               >
                 {tab.label}
@@ -113,20 +129,25 @@ export function RwandaImpactExplorer({
           })}
         </div>
 
-        <div className="mt-7">
-          {activeTab === "map" && (
+        <div className="mt-7 space-y-10">
+          {(showAll || activeTab === "map") && (
             <div>
+              {showAll && (
+                <h3 className="font-isoko-display mb-4 text-xl font-bold text-black dark:text-white">
+                  District Map &amp; Project Areas
+                </h3>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-                <p className="text-sm text-[#556172]">
+                <p className="text-sm text-black/75 dark:text-[#C4CEC8]">
                   Select any district across Rwanda&apos;s five provinces to inspect local cooperatives.
                 </p>
-                <div className="flex items-center gap-4 text-xs text-[#556172]">
+                <div className="flex items-center gap-4 text-xs text-black/70 dark:text-[#C4CEC8]">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-3 w-3 rounded border border-[#F68211] bg-[#FFF4E6]" />
+                    <span className="h-3 w-3 rounded border border-[#1F7A4D] bg-[#D6EFE0] dark:bg-[#228B4E]/25" />
                     Active cooperative records
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="h-3 w-3 rounded border border-[#E2E8F0] bg-white" />
+                    <span className="h-3 w-3 rounded border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421]" />
                     Other districts
                   </span>
                 </div>
@@ -136,9 +157,9 @@ export function RwandaImpactExplorer({
                 {Object.entries(RWANDA_PROVINCES).map(([province, districts]) => (
                   <div
                     key={province}
-                    className="rounded-xl border border-[#E2E8F0] bg-white p-3.5"
+                    className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-3.5"
                   >
-                    <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B85600] mb-2.5">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#166534] dark:text-[#86EFAC] mb-2.5">
                       {province}
                     </p>
                     <div className="space-y-1.5">
@@ -156,17 +177,17 @@ export function RwandaImpactExplorer({
                             }
                             className={`w-full text-left text-sm px-3 py-2 rounded-lg border transition-all cursor-pointer flex items-center justify-between ${
                               isSelected
-                                ? "bg-[#101827] text-white border-[#101827] font-semibold ring-2 ring-[#F68211]"
+                                ? "bg-[#2B3330] text-white border-[#2B3330] font-semibold ring-2 ring-[#1F7A4D]"
                                 : isActive
-                                ? "bg-[#FFF4E6] text-[#101827] border-[#F68211]/50 font-semibold hover:border-[#F68211]"
-                                : "bg-white text-[#556172] border-[#E2E8F0] hover:border-[#101827]/30 hover:text-[#101827]"
+                                ? "bg-[#D6EFE0] dark:bg-[#228B4E]/20 text-black dark:text-white border-[#1F7A4D]/60 font-semibold hover:border-[#1F7A4D]"
+                                : "bg-white dark:bg-[#141917] text-black/75 dark:text-[#C4CEC8] border-[#DDE3DF] dark:border-[#2E3833] hover:border-[#1F7A4D]/40 hover:text-black dark:hover:text-white"
                             }`}
                           >
                             <span>{district}</span>
                             {isActive && (
                               <span
                                 className={`h-2 w-2 rounded-full ${
-                                  isSelected ? "bg-[#FE940D]" : "bg-[#F68211]"
+                                  isSelected ? "bg-[#86EFAC]" : "bg-[#1F7A4D] dark:bg-[#86EFAC]"
                                 }`}
                               />
                             )}
@@ -181,22 +202,22 @@ export function RwandaImpactExplorer({
               {selectedDistrict ? (
                 <div className="mt-8">
                   <div className="flex items-center justify-between gap-4 mb-4">
-                    <h2 className="ppr-display text-2xl text-[#101827] flex items-center gap-2">
-                      <MapPin className="h-5 w-5 text-[#F68211]" />
+                    <h2 className="ppr-display text-2xl font-bold text-black dark:text-white flex items-center gap-2">
+                      <MapPin className="h-5 w-5 text-[#1F7A4D] dark:text-[#86EFAC]" />
                       <span>{selectedDistrict} District</span>
                     </h2>
                     <button
                       type="button"
                       onClick={() => setSelectedDistrict("")}
-                      className="text-xs font-semibold text-[#556172] hover:text-[#101827] cursor-pointer"
+                      className="text-xs font-semibold text-black/70 dark:text-[#C4CEC8] hover:text-black dark:hover:text-white cursor-pointer"
                     >
                       Clear selection
                     </button>
                   </div>
 
                   {matchingCooperatives.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center">
-                      <p className="text-sm text-[#556172]">
+                    <div className="rounded-xl border border-dashed border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-8 text-center">
+                      <p className="text-sm text-black/70 dark:text-[#C4CEC8]">
                         No cooperative records are registered in {selectedDistrict} yet.
                       </p>
                     </div>
@@ -210,35 +231,35 @@ export function RwandaImpactExplorer({
                             key={coop.id}
                             type="button"
                             onClick={() => onSelectCooperative(coop.id)}
-                            className="group text-left rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden hover:-translate-y-0.5 hover:border-[#F68211]/50 transition-all cursor-pointer"
+                            className="group text-left rounded-2xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] overflow-hidden hover:-translate-y-0.5 hover:border-[#1F7A4D]/60 transition-all cursor-pointer"
                           >
                             <div className="p-5">
                               {topLoc && (
-                                <p className="text-xs font-semibold uppercase tracking-wider text-[#B85600]">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#166534] dark:text-[#86EFAC]">
                                   {topLoc}
                                 </p>
                               )}
-                              <h3 className="ppr-display text-xl text-[#101827] mt-1 group-hover:text-[#B85600] transition-colors">
+                              <h3 className="ppr-display text-xl font-bold text-black dark:text-white mt-1 group-hover:text-[#166534] dark:group-hover:text-[#86EFAC] transition-colors">
                                 {coop.name}
                               </h3>
                               {subLoc && (
-                                <p className="text-xs text-[#556172] mt-1">{subLoc}</p>
+                                <p className="text-xs text-black/65 dark:text-[#C4CEC8] mt-1">{subLoc}</p>
                               )}
-                              <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex justify-between text-xs text-[#556172] tabular-nums">
+                              <div className="mt-4 pt-3 border-t border-[#E5EAE7] dark:border-[#2E3833] flex justify-between text-xs text-black/70 dark:text-[#C4CEC8] tabular-nums">
                                 <span>
-                                  <strong className="block text-base text-[#101827]">
+                                  <strong className="block text-base text-black dark:text-white">
                                     {coop.memberCount}
                                   </strong>
                                   Members
                                 </span>
                                 <span>
-                                  <strong className="block text-base text-[#101827]">
+                                  <strong className="block text-base text-black dark:text-white">
                                     {coop.pigsReceived}
                                   </strong>
                                   Received
                                 </span>
                                 <span>
-                                  <strong className="block text-base text-[#101827]">
+                                  <strong className="block text-base text-black dark:text-white">
                                     {coop.pigsReturned}
                                   </strong>
                                   Returned
@@ -253,13 +274,13 @@ export function RwandaImpactExplorer({
                 </div>
               ) : (
                 cooperatives.length > 0 && (
-                  <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white p-6">
+                  <div className="mt-8 rounded-2xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-6">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
-                        <p className="text-sm font-semibold text-[#101827]">
+                        <p className="text-sm font-semibold text-black dark:text-white">
                           Active cooperatives ({cooperatives.length})
                         </p>
-                        <p className="text-xs text-[#556172] mt-0.5">
+                        <p className="text-xs text-black/65 dark:text-[#C4CEC8] mt-0.5">
                           Select a district above or jump straight to a cooperative profile.
                         </p>
                       </div>
@@ -269,10 +290,10 @@ export function RwandaImpactExplorer({
                             key={c.id}
                             type="button"
                             onClick={() => onSelectCooperative(c.id)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#FAFAF8] px-3.5 py-1.5 text-xs font-medium text-[#101827] hover:border-[#F68211] hover:bg-[#FFF4E6] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#DDE3DF] dark:border-[#2E3833] bg-[#F7F9F8] dark:bg-[#141917] px-3.5 py-1.5 text-xs font-medium text-black dark:text-white hover:border-[#1F7A4D] hover:bg-[#D6EFE0] dark:hover:bg-[#228B4E]/20 transition-colors cursor-pointer"
                           >
                             <span>{c.name}</span>
-                            <ArrowRight className="h-3 w-3 text-[#B85600]" />
+                            <ArrowRight className="h-3 w-3 text-[#166534] dark:text-[#86EFAC]" />
                           </button>
                         ))}
                       </div>
@@ -282,23 +303,23 @@ export function RwandaImpactExplorer({
               )}
 
               {projectAreaSummaries.length > 0 && (
-                <div className="mt-8 rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden">
-                  <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+                <div className="mt-8 rounded-2xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] overflow-hidden">
+                  <div className="px-5 py-4 border-b border-[#E5EAE7] dark:border-[#2E3833] flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-sm font-semibold text-[#101827]">
+                      <p className="text-sm font-semibold text-black dark:text-white">
                         Beneficiary coverage by project area
                       </p>
-                      <p className="text-xs text-[#556172]">
+                      <p className="text-xs text-black/65 dark:text-[#C4CEC8]">
                         Gasabo District · Rusororo Sector
                       </p>
                     </div>
-                    <span className="text-xs font-semibold text-[#B85600] tabular-nums">
+                    <span className="text-xs font-semibold text-[#166534] dark:text-[#86EFAC] tabular-nums">
                       {projectAreaSummaries.reduce((sum, a) => sum + a.totalBeneficiaries, 0)} total families
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
-                      <thead className="bg-[#F2F4F7] text-xs font-semibold uppercase tracking-wider text-[#556172]">
+                      <thead className="bg-[#F4F6F5] dark:bg-[#252E2A] text-xs font-semibold uppercase tracking-wider text-black/75 dark:text-[#C4CEC8]">
                         <tr>
                           <th className="px-5 py-3">Project Area (Cell)</th>
                           <th className="px-5 py-3 text-right">Families</th>
@@ -307,22 +328,22 @@ export function RwandaImpactExplorer({
                           <th className="px-5 py-3 text-right">Verified IDs</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E2E8F0] tabular-nums">
+                      <tbody className="divide-y divide-[#E5EAE7] dark:divide-[#2E3833] tabular-nums">
                         {projectAreaSummaries.map((area) => (
-                          <tr key={area.projectArea} className="hover:bg-[#FAFAF8]">
-                            <td className="px-5 py-3 font-semibold text-[#101827]">
+                          <tr key={area.projectArea} className="hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A]">
+                            <td className="px-5 py-3 font-semibold text-black dark:text-white">
                               {area.projectArea}
                             </td>
-                            <td className="px-5 py-3 text-right font-semibold text-[#101827]">
+                            <td className="px-5 py-3 text-right font-semibold text-black dark:text-white">
                               {area.totalBeneficiaries}
                             </td>
-                            <td className="px-5 py-3 text-right text-[#556172]">
+                            <td className="px-5 py-3 text-right text-black/70 dark:text-[#C4CEC8]">
                               {area.male}
                             </td>
-                            <td className="px-5 py-3 text-right text-[#556172]">
+                            <td className="px-5 py-3 text-right text-black/70 dark:text-[#C4CEC8]">
                               {area.female}
                             </td>
-                            <td className="px-5 py-3 text-right text-[#B85600] font-medium">
+                            <td className="px-5 py-3 text-right text-[#166534] dark:text-[#86EFAC] font-medium">
                               {area.validNationalIds} / {area.totalBeneficiaries}
                             </td>
                           </tr>
@@ -335,39 +356,44 @@ export function RwandaImpactExplorer({
             </div>
           )}
 
-          {activeTab === "distribution" && (
+          {(showAll || activeTab === "distribution") && (
             <div className="space-y-6">
+              {showAll && (
+                <h3 className="font-isoko-display text-xl font-bold text-black dark:text-white pt-2 border-t border-[#E5EAE7] dark:border-[#2E3833]">
+                  Livestock Distribution
+                </h3>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                <div className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-5">
+                  <p className="ppr-display text-3xl font-bold text-black dark:text-white tabular-nums">
                     {displayedDistributed.toLocaleString()}
                   </p>
-                  <p className="text-xs font-medium text-[#556172] mt-1">
+                  <p className="text-xs font-medium text-black/70 dark:text-[#C4CEC8] mt-1">
                     Pigs distributed to families
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                <div className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-5">
+                  <p className="ppr-display text-3xl font-bold text-black dark:text-white tabular-nums">
                     {cooperatives.length.toLocaleString()}
                   </p>
-                  <p className="text-xs font-medium text-[#556172] mt-1">
+                  <p className="text-xs font-medium text-black/70 dark:text-[#C4CEC8] mt-1">
                     Active cooperatives
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                <div className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-5">
+                  <p className="ppr-display text-3xl font-bold text-black dark:text-white tabular-nums">
                     {litterbornCount.toLocaleString()}
                   </p>
-                  <p className="text-xs font-medium text-[#556172] mt-1">
+                  <p className="text-xs font-medium text-black/70 dark:text-[#C4CEC8] mt-1">
                     Piglets born across litters
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden">
+              <div className="rounded-2xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-[#F2F4F7] text-xs font-semibold uppercase tracking-wider text-[#556172]">
+                    <thead className="bg-[#F4F6F5] dark:bg-[#252E2A] text-xs font-semibold uppercase tracking-wider text-black/75 dark:text-[#C4CEC8]">
                       <tr>
                         <th className="px-5 py-3.5">Cooperative</th>
                         <th className="px-5 py-3.5">Location</th>
@@ -375,10 +401,10 @@ export function RwandaImpactExplorer({
                         <th className="px-5 py-3.5 text-right">Distributed</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E5EAE7] dark:divide-[#2E3833]">
                       {cooperatives.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-5 py-8 text-center text-sm text-[#556172]">
+                          <td colSpan={4} className="px-5 py-8 text-center text-sm text-black/70 dark:text-[#C4CEC8]">
                             Cooperative distribution records will appear here as distributions are logged.
                           </td>
                         </tr>
@@ -386,23 +412,23 @@ export function RwandaImpactExplorer({
                         cooperatives.map((c) => {
                           const loc = joinParts(c.district, c.sector, c.cell);
                           return (
-                            <tr key={c.id} className="hover:bg-[#FAFAF8] transition-colors">
-                              <td className="px-5 py-3.5 font-semibold text-[#101827]">
+                            <tr key={c.id} className="hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors">
+                              <td className="px-5 py-3.5 font-semibold text-black dark:text-white">
                                 <button
                                   type="button"
                                   onClick={() => onSelectCooperative(c.id)}
-                                  className="text-left text-[#B85600] hover:text-[#101827] hover:underline cursor-pointer"
+                                  className="text-left text-[#166534] dark:text-[#86EFAC] hover:text-black dark:hover:text-white hover:underline cursor-pointer"
                                 >
                                   {c.name}
                                 </button>
                               </td>
-                              <td className="px-5 py-3.5 text-[#556172]">
+                              <td className="px-5 py-3.5 text-black/70 dark:text-[#C4CEC8]">
                                 {loc || "—"}
                               </td>
-                              <td className="px-5 py-3.5 tabular-nums text-[#101827]">
+                              <td className="px-5 py-3.5 tabular-nums text-black dark:text-white">
                                 {c.memberCount}
                               </td>
-                              <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-[#101827]">
+                              <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-black dark:text-white">
                                 {c.pigsReceived}
                               </td>
                             </tr>
@@ -416,41 +442,46 @@ export function RwandaImpactExplorer({
             </div>
           )}
 
-          {activeTab === "returns" && (
+          {(showAll || activeTab === "returns") && (
             <div className="space-y-6">
+              {showAll && (
+                <h3 className="font-isoko-display text-xl font-bold text-black dark:text-white pt-2 border-t border-[#E5EAE7] dark:border-[#2E3833]">
+                  Revolving Pass-On Returns
+                </h3>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                <div className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-5">
+                  <p className="ppr-display text-3xl font-bold text-black dark:text-white tabular-nums">
                     {displayedReturned.toLocaleString()}
                   </p>
-                  <p className="text-xs font-medium text-[#556172] mt-1">
+                  <p className="text-xs font-medium text-black/70 dark:text-[#C4CEC8] mt-1">
                     Pigs / piglets returned
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <p className="ppr-display text-3xl text-[#B85600] tabular-nums">
+                <div className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-5">
+                  <p className="ppr-display text-3xl font-bold text-[#166534] dark:text-[#86EFAC] tabular-nums">
                     {displayedReturned.toLocaleString()}
                   </p>
-                  <p className="text-xs font-medium text-[#556172] mt-1">
+                  <p className="text-xs font-medium text-black/70 dark:text-[#C4CEC8] mt-1">
                     Returned into revolving cycle
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <p className="ppr-display text-3xl text-[#101827] tabular-nums">
+                <div className="rounded-xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] p-5">
+                  <p className="ppr-display text-3xl font-bold text-black dark:text-white tabular-nums">
                     {displayedDistributed > 0
                       ? `${Math.min(100, Math.round((displayedReturned / displayedDistributed) * 100))}%`
                       : "0%"}
                   </p>
-                  <p className="text-xs font-medium text-[#556172] mt-1">
+                  <p className="text-xs font-medium text-black/70 dark:text-[#C4CEC8] mt-1">
                     Program return rate
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white overflow-hidden">
+              <div className="rounded-2xl border border-[#DDE3DF] dark:border-[#2E3833] bg-white dark:bg-[#1D2421] overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-[#F2F4F7] text-xs font-semibold uppercase tracking-wider text-[#556172]">
+                    <thead className="bg-[#F4F6F5] dark:bg-[#252E2A] text-xs font-semibold uppercase tracking-wider text-black/75 dark:text-[#C4CEC8]">
                       <tr>
                         <th className="px-5 py-3.5">Cooperative</th>
                         <th className="px-5 py-3.5">District</th>
@@ -458,10 +489,10 @@ export function RwandaImpactExplorer({
                         <th className="px-5 py-3.5 text-right">Returned</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-[#E5EAE7] dark:divide-[#2E3833]">
                       {cooperatives.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="px-5 py-8 text-center text-sm text-[#556172]">
+                          <td colSpan={4} className="px-5 py-8 text-center text-sm text-black/70 dark:text-[#C4CEC8]">
                             Cooperative return records will appear here as repayments are verified.
                           </td>
                         </tr>
@@ -472,33 +503,33 @@ export function RwandaImpactExplorer({
                               ? Math.min(100, Math.round((c.pigsReturned / c.pigsReceived) * 100))
                               : 0;
                           return (
-                            <tr key={c.id} className="hover:bg-[#FAFAF8] transition-colors">
-                              <td className="px-5 py-3.5 font-semibold text-[#101827]">
+                            <tr key={c.id} className="hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors">
+                              <td className="px-5 py-3.5 font-semibold text-black dark:text-white">
                                 <button
                                   type="button"
                                   onClick={() => onSelectCooperative(c.id)}
-                                  className="text-left text-[#B85600] hover:text-[#101827] hover:underline cursor-pointer"
+                                  className="text-left text-[#166534] dark:text-[#86EFAC] hover:text-black dark:hover:text-white hover:underline cursor-pointer"
                                 >
                                   {c.name}
                                 </button>
                               </td>
-                              <td className="px-5 py-3.5 text-[#556172]">
+                              <td className="px-5 py-3.5 text-black/70 dark:text-[#C4CEC8]">
                                 {c.district || c.cell || "—"}
                               </td>
                               <td className="px-5 py-3.5 min-w-[160px]">
                                 <div className="flex items-center gap-2.5">
-                                  <div className="h-2 flex-1 rounded-full bg-[#E2E8F0] overflow-hidden">
+                                  <div className="h-2 flex-1 rounded-full bg-[#E5EAE7] dark:bg-[#2E3833] overflow-hidden">
                                     <div
-                                      className="h-full rounded-full bg-[#F68211]"
+                                      className="h-full rounded-full bg-[#1F7A4D] dark:bg-[#4ADE80]"
                                       style={{ width: `${pct}%` }}
                                     />
                                   </div>
-                                  <span className="text-xs font-semibold tabular-nums text-[#556172]">
+                                  <span className="text-xs font-semibold tabular-nums text-black/75 dark:text-[#C4CEC8]">
                                     {pct}%
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-[#101827]">
+                              <td className="px-5 py-3.5 text-right font-semibold tabular-nums text-black dark:text-white">
                                 {c.pigsReturned}
                               </td>
                             </tr>

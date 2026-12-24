@@ -125,14 +125,14 @@ export function TrackOrderClient({
             className="keep-light inline-flex items-center rounded-xl bg-white px-3 py-1.5 border border-[#253752] shadow-xs"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
+            <img src="/pplog-.png?v=4" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
           </Link>
           <Link
             href="/store"
             prefetch={false}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#101A2B] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#F68211] transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#101A2B] px-3.5 py-2 text-xs font-semibold text-[#F5F7FB] hover:border-[#1F7A4D] transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#FFB347]" />
+            <ArrowLeft className="h-3.5 w-3.5 text-[#166534] dark:text-[#86EFAC]" />
             <span>Back to Marketplace</span>
           </Link>
         </div>
@@ -140,12 +140,12 @@ export function TrackOrderClient({
         {/* Main Card */}
         <div className="rounded-2xl border border-[#253752] bg-[#101A2B] p-6 sm:p-8 shadow-xs space-y-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F68211]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#166534] dark:text-[#86EFAC]">
               Gebyian Network Order Tracking
             </p>
-            <h1 className="font-isoko-display mt-1 text-2xl font-bold text-white">Track Your Order</h1>
+            <h1 className="font-isoko-display mt-1 text-2xl font-bold text-[#F5F7FB]">Track Your Order</h1>
             <p className="mt-1 text-xs text-[#9BAAC0]">
-              Enter your Order Number (e.g. <span className="font-mono font-semibold text-white">ORD-2026-1234AB</span>) to view
+              Enter your Order Number (e.g. <span className="font-mono font-semibold text-[#F5F7FB]">ORD-2026-1234AB</span>) to view
               live payment verification, veterinary review, and delivery status managed by Project Manager (Gebyian).
             </p>
           </div>

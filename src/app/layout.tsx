@@ -1,7 +1,15 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { ClientBootstrap } from "@/components/ClientBootstrap";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plus-jakarta",
+  display: "swap",
+});
 
 export const dynamic = "force-dynamic";
 
@@ -18,13 +26,13 @@ export const metadata: Metadata = {
     "Supporting vulnerable families in Rwanda through sustainable livestock distribution, community cooperatives, and a revolving pig fund.",
   icons: {
     icon: [
-      { url: "/icon.png?v=3", sizes: "256x256", type: "image/png" },
-      { url: "/favicon.ico?v=3", type: "image/x-icon" },
-      { url: "/pplog-.png?v=3", type: "image/png" },
+      { url: "/icon.png?v=4", sizes: "256x256", type: "image/png" },
+      { url: "/favicon.ico?v=4", type: "image/x-icon" },
+      { url: "/pplog-.png?v=4", type: "image/png" },
     ],
-    shortcut: "/icon.png?v=3",
+    shortcut: "/icon.png?v=4",
     apple: [
-      { url: "/apple-icon.png?v=3", sizes: "180x180", type: "image/png" },
+      { url: "/apple-icon.png?v=4", sizes: "180x180", type: "image/png" },
     ],
   },
 };
@@ -37,7 +45,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="light"
+      className={plusJakarta.variable}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

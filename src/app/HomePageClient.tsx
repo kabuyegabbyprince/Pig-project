@@ -2,18 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  ArrowUpRight,
-  Mail,
-  MapPin,
-  Megaphone,
   Menu,
-  Phone,
   X,
 } from "lucide-react";
-import { GEBYIAN_WEBSITE_URL } from "@/lib/config";
+import PublicFooter from "@/components/public/public-footer";
 import type { PublicPortalPayload } from "@/lib/public-portal-data";
 import type {
   PublicBeneficiarySummary,
@@ -26,10 +20,11 @@ import type {
 } from "@/lib/public-portal-types";
 import { CooperativeDetailView } from "@/components/public/CooperativeDetailView";
 import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
-import { RwandaImpactExplorer } from "@/components/public/RwandaImpactExplorer";
+import {
+  RwandaImpactExplorer,
+  type ImpactExplorerTab,
+} from "@/components/public/RwandaImpactExplorer";
 import { SupportSectionView } from "@/components/public/SupportSectionView";
-import { IsokoReveal } from "@/components/public/IsokoScrollReveal";
-import { IsokoRevolvingStory } from "@/components/public/IsokoRevolvingStory";
 import HeroBackgroundSlideshow from "@/components/public/HeroBackgroundSlideshow";
 import { BeneficiariesStatsView } from "@/components/public/BeneficiariesStatsView";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -59,25 +54,7 @@ interface HomePageClientProps {
   projectAreaSummaries?: PublicProjectAreaSummary[];
 }
 
-function normalizeImageKey(url: string): string {
-  const trimmed = url.trim();
-  try {
-    const parsed = new URL(trimmed);
-    return `${parsed.origin}${decodeURIComponent(parsed.pathname)}`.toLowerCase();
-  } catch {
-    return decodeURIComponent(trimmed).toLowerCase();
-  }
-}
-
-function joinLocationParts(...parts: Array<string | null | undefined>): string {
-  return parts
-    .map((p) => (p ?? "").trim())
-    .filter(Boolean)
-    .join(" · ");
-}
-
 export function HomePageClient(initialProps: HomePageClientProps) {
-  const router = useRouter();
   const [liveOverride, setLiveOverride] = useState<PublicPortalPayload | null>(null);
 
   const heroData = liveOverride?.heroData ?? initialProps.heroData;
@@ -105,6 +82,62 @@ export function HomePageClient(initialProps: HomePageClientProps) {
     [liveOverride?.projectAreaSummaries, initialProps.projectAreaSummaries]
   );
 
+  const featuredGalleryPhotos = useMemo<PublicGalleryCard[]>(() => {
+    const picked: PublicGalleryCard[] = [];
+    const seen = new Set<string>();
+    const add = (card: PublicGalleryCard) => {
+      if (picked.length >= 4) return;
+      const url = card.imageUrl?.trim();
+      if (!url) return;
+      if (/LYNARTSTUDIO\._8_a86930a1/i.test(url)) return;
+      const key = url.split("?")[0].toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      picked.push({ ...card, imageUrl: url });
+    };
+
+    for (const item of galleryItems) add(item);
+    for (const item of storagePhotos) add(item);
+
+    const defaults: PublicGalleryCard[] = [
+      {
+        id: "gallery-spotlight-1",
+        title: "Starter Pigs Ready for Placement",
+        description: null,
+        imageUrl: "/assets/aistudio/DONE._2_a7a4ec79.jpg",
+        category: "Livestock",
+        location: "Gasabo District",
+      },
+      {
+        id: "gallery-spotlight-2",
+        title: "Cooperative Families Gathering",
+        description: null,
+        imageUrl: "/assets/aistudio/LYNARTSTUDIO_28_52219388.jpg",
+        category: "Community",
+        location: "Rusororo Sector",
+      },
+      {
+        id: "gallery-spotlight-3",
+        title: "Cooperative Leadership Workshop",
+        description: null,
+        imageUrl: "/assets/aistudio/LYNARTSTUDIO_24_0b71f65e.jpg",
+        category: "Training",
+        location: "Gasabo District",
+      },
+      {
+        id: "gallery-spotlight-4",
+        title: "Field Livestock Inspection",
+        description: null,
+        imageUrl: "/assets/aistudio/DONE._3_a1628cc8.jpg",
+        category: "Livestock",
+        location: "Rusororo Sector",
+      },
+    ];
+    for (const d of defaults) add(d);
+
+    return picked.slice(0, 4);
+  }, [galleryItems, storagePhotos]);
+
   const refreshLiveOverview = useCallback(async () => {
     try {
       const res = await fetch("/api/public/overview", { cache: "no-store" });
@@ -131,14 +164,10 @@ export function HomePageClient(initialProps: HomePageClientProps) {
 
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Interactive Landing Page States
-  const [activeCellTab, setActiveCellTab] = useState<string>("ALL");
-  const [focusedCoopId, setFocusedCoopId] = useState<string | null>(null);
-
   // Interactive client router state (hash-synced)
   const [activeView, setActiveView] = useState<PageView>("home");
   const [selectedCoopId, setSelectedCoopId] = useState<string | null>(null);
-  const [impactTab, setImpactTab] = useState<"map" | "distribution" | "returns">("map");
+  const [impactTab, setImpactTab] = useState<ImpactExplorerTab>("all");
 
   // Directory filters
   const [coopSearch, setCoopSearch] = useState("");
@@ -182,7 +211,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
           ? "distribution"
           : clean === "returned"
           ? "returns"
-          : "map"
+          : "all"
       );
       setActiveView("impact");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -212,22 +241,6 @@ export function HomePageClient(initialProps: HomePageClientProps) {
     }
   }, []);
 
-  const handleActionHref = useCallback(
-    (href: string) => {
-      const trimmed = href.trim();
-      if (!trimmed || trimmed.startsWith("#")) {
-        navigateToHash(trimmed || "how-it-works");
-        return;
-      }
-      if (trimmed.startsWith("/")) {
-        router.push(trimmed);
-        return;
-      }
-      window.location.assign(trimmed);
-    },
-    [navigateToHash, router]
-  );
-
   useEffect(() => {
     const syncFromLocation = () => {
       const h = window.location.hash.replace(/^#/, "");
@@ -241,7 +254,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
         setActiveView("cooperatives");
       } else if (h === "impact" || h === "distributed" || h === "returned") {
         setImpactTab(
-          h === "distributed" ? "distribution" : h === "returned" ? "returns" : "map"
+          h === "distributed" ? "distribution" : h === "returned" ? "returns" : "all"
         );
         setActiveView("impact");
       } else if (h === "donate" || h === "partner" || h === "support") {
@@ -255,61 +268,6 @@ export function HomePageClient(initialProps: HomePageClientProps) {
     window.addEventListener("hashchange", syncFromLocation);
     return () => window.removeEventListener("hashchange", syncFromLocation);
   }, []);
-
-  const ecosystemGalleryPhotos = useMemo<PublicGalleryCard[]>(() => {
-    const unique: PublicGalleryCard[] = [];
-    const seen = new Set<string>();
-    const add = (card: PublicGalleryCard) => {
-      const url = card.imageUrl?.trim();
-      if (!url) return;
-      const key = normalizeImageKey(url);
-      if (seen.has(key)) return;
-      seen.add(key);
-      unique.push({ ...card, imageUrl: url });
-    };
-
-    add({
-      id: "featured-pigs",
-      title: "Tagged Starter Pigs Ready for Distribution",
-      description: null,
-      imageUrl: "/assets/aistudio/DONE._2_a7a4ec79.jpg",
-      category: "Distribution",
-      location: "Gasabo District",
-    });
-    add({
-      id: "featured-community",
-      title: "Cooperative Families Gathering",
-      description: null,
-      imageUrl: "/assets/aistudio/LYNARTSTUDIO_28_52219388.jpg",
-      category: "Community",
-      location: "Rusororo Sector",
-    });
-    add({
-      id: "featured-fellowship",
-      title: "Community Fellowship & Sharing",
-      description: null,
-      imageUrl: "/assets/aistudio/LYNARTSTUDIO._8_a86930a1.jpg",
-      category: "Impact",
-      location: "Rusororo Sector",
-    });
-    add({
-      id: "featured-training",
-      title: "Cooperative Leadership Workshop",
-      description: null,
-      imageUrl: "/assets/aistudio/LYNARTSTUDIO_24_0b71f65e.jpg",
-      category: "Training",
-      location: "Gasabo District",
-    });
-
-    for (const p of storagePhotos) {
-      add(p);
-    }
-    for (const g of galleryItems) {
-      add(g);
-    }
-
-    return unique;
-  }, [galleryItems, storagePhotos]);
 
   const districtOptions = useMemo(() => {
     return Array.from(new Set(cooperatives.map((c) => c.district).filter(Boolean))).sort();
@@ -343,116 +301,40 @@ export function HomePageClient(initialProps: HomePageClientProps) {
     [cooperatives, selectedCoopId]
   );
 
-  const cooperativeCells = useMemo(() => {
-    const cells = new Set<string>();
-    for (const c of cooperatives) {
-      if (c.cell?.trim()) cells.add(c.cell.trim());
-    }
-    return Array.from(cells);
-  }, [cooperatives]);
-
-  const homeExplorerCooperatives = useMemo(() => {
-    if (activeCellTab === "ALL") return cooperatives.slice(0, 6);
-    return cooperatives.filter((c) => c.cell?.trim() === activeCellTab).slice(0, 6);
-  }, [cooperatives, activeCellTab]);
-
-  const activeExplorerCoop = useMemo(() => {
-    if (homeExplorerCooperatives.length === 0) return cooperatives[0] ?? null;
-    return (
-      homeExplorerCooperatives.find((c) => c.id === focusedCoopId) ??
-      homeExplorerCooperatives[0]
-    );
-  }, [homeExplorerCooperatives, focusedCoopId, cooperatives]);
-
-  const tickerItems = useMemo(() => {
-    const base = [
-      {
-        label: `${totalBeneficiaries.toLocaleString()} families registered across Gasabo District`,
-        action: () => navigateToHash("beneficiaries"),
-      },
-      {
-        label: `${cooperatives.length} active community cooperatives collaborating`,
-        action: () => navigateToHash("cooperatives"),
-      },
-      {
-        label: `${totalPigsDistributed.toLocaleString()} starter pigs placed & ${returnedPiglets.toLocaleString()} piglets returned`,
-        action: () => navigateToHash("impact"),
-      },
-      {
-        label: "Partner Portal open — simulate revolving impact in RWF (150,000 RWF / pig)",
-        action: () => router.push("/partner"),
-      },
-      ...cooperatives.slice(0, 6).map((c) => ({
-        label: `${c.name}${c.cell ? ` · ${c.cell} Cell` : ""}`,
-        action: () => navigateToHash(`coop-${c.id}`),
-      })),
-    ];
-    return base;
-  }, [totalBeneficiaries, cooperatives, totalPigsDistributed, returnedPiglets, navigateToHash, router]);
-
 
 
   const renderCooperativeCard = (coop: PublicCooperativeSummary) => {
-    const loc = joinLocationParts(coop.district, coop.sector, coop.cell);
     return (
       <button
         key={coop.id}
         type="button"
         onClick={() => navigateToHash(`coop-${coop.id}`)}
-        className="group rounded-2xl border border-[#253752] bg-[#101A2B] overflow-hidden text-left flex flex-col justify-between isoko-hover-lift cursor-pointer"
+        className="group relative block w-full overflow-hidden border border-[#DDE3DF] dark:border-[#34403A] border-t-2 border-t-[#111814] dark:border-t-[#86EFAC] bg-white dark:bg-[#1D2421] text-left shadow-xs hover:shadow-md transition-all cursor-pointer"
       >
-        <div className="w-full">
-          <div className="h-[168px] w-full relative overflow-hidden bg-[#162338]">
-            <SafePublicImage
-              src={coop.photoUrl}
-              alt={coop.name}
-              fallbackLabel={coop.name}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              fallbackClassName="h-full w-full border-0 rounded-none"
-            />
-          </div>
-          <div className="p-5">
-            <h3 className="font-isoko-display text-xl font-bold text-[#F5F7FB] group-hover:text-[#F68211] transition-colors">
+        <div className="relative aspect-[5/4] w-full overflow-hidden bg-[#ECEFEF] dark:bg-[#252E2A]">
+          <SafePublicImage
+            src={coop.photoUrl}
+            alt={coop.name}
+            fallbackLabel={coop.name}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            fallbackClassName="h-full w-full border-0 rounded-none"
+          />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-black/10 dark:border-white/10 bg-white/92 dark:bg-[#141917]/90 backdrop-blur-xs px-5 py-3.5">
+            <h3 className="font-isoko-display truncate text-[18px] sm:text-[20px] font-bold tracking-tight text-black dark:text-white leading-snug">
               {coop.name}
             </h3>
-            <p className="mt-1 mb-4 text-sm text-[#9BAAC0]">
-              {loc || "Location recorded in operations"}
-            </p>
-            <div className="flex justify-between border-t border-[#253752] pt-3 text-xs text-[#9BAAC0] tabular-nums">
-              <span>
-                <b className="block text-base font-bold text-[#F5F7FB]">{coop.memberCount}</b>
-                Members
-              </span>
-              <span>
-                <b className="block text-base font-bold text-[#F5F7FB]">{coop.pigsReceived}</b>
-                Received
-              </span>
-              <span>
-                <b className="block text-base font-bold text-[#FFB347]">{coop.pigsReturned}</b>
-                Returned
-              </span>
-            </div>
           </div>
         </div>
       </button>
     );
   };
 
-  // Split Hero headline so final 2 words get Isoko red gradient treatment cleanly
-  const heroTitleWords = heroData.title.trim().split(/\s+/);
-  const heroLead =
-    heroTitleWords.length > 2
-      ? heroTitleWords.slice(0, heroTitleWords.length - 2).join(" ")
-      : heroData.title;
-  const heroEm =
-    heroTitleWords.length > 2 ? heroTitleWords.slice(-2).join(" ") : "";
-
   return (
     <div className="isoko-site min-h-screen flex flex-col bg-[#0B121E] text-[#F5F7FB]">
       {/* ══════════════════════════════════════════════
-          1. STICKY DARK GLASS HEADER (isokogroups.com style)
+          1. STICKY EDITORIAL HEADER WITH TRI-COLOR ACCENT RULE
           ══════════════════════════════════════════════ */}
-      <header className="sticky top-0 z-50 border-b border-[#253752] bg-[#0B121E]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-50 bg-white/95 dark:bg-[#141917]/95 backdrop-blur-md">
         <div className="mx-auto flex h-[64px] max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-7">
           <button
             type="button"
@@ -461,12 +343,12 @@ export function HomePageClient(initialProps: HomePageClientProps) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/pplog-.png"
+              src="/pplog-.png?v=4"
               alt="Pig Project Rwanda"
-              className="h-8 w-8 rounded-full bg-white p-0.5 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6"
+              className="h-8 w-8 rounded-full bg-white p-0.5 object-contain transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="font-isoko-display text-[17px] sm:text-[19px] font-bold tracking-tight text-[#F5F7FB] whitespace-nowrap shrink-0">
-              PIG PROJECT <span className="text-[#F68211]">RWANDA</span>
+            <span className="font-isoko-display text-[16px] sm:text-[18px] font-bold tracking-tight text-black dark:text-white whitespace-nowrap shrink-0">
+              PIG PROJECT RWANDA
             </span>
           </button>
 
@@ -474,10 +356,10 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             <button
               type="button"
               onClick={() => navigateToHash("home")}
-              className={`text-[14px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1 ${
+              className={`text-[13.5px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1.5 ${
                 activeView === "home"
-                  ? "text-[#F68211]"
-                  : "text-[#9BAAC0] hover:text-[#F5F7FB]"
+                  ? "text-black dark:text-white font-semibold border-b-2 border-[#166534] dark:border-[#86EFAC]"
+                  : "text-black dark:text-[#C4CEC8] hover:text-black dark:hover:text-white"
               }`}
             >
               Home
@@ -485,17 +367,17 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             <Link
               href="/about"
               prefetch={false}
-              className="text-[14px] font-medium text-[#9BAAC0] hover:text-[#F5F7FB] whitespace-nowrap shrink-0 py-1 transition-colors"
+              className="text-[13.5px] font-medium text-black dark:text-[#C4CEC8] hover:text-black dark:hover:text-white whitespace-nowrap shrink-0 py-1.5 transition-colors"
             >
               About Us
             </Link>
             <button
               type="button"
               onClick={() => navigateToHash("cooperatives")}
-              className={`text-[14px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1 ${
+              className={`text-[13.5px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1.5 ${
                 activeView === "cooperatives"
-                  ? "text-[#F68211]"
-                  : "text-[#9BAAC0] hover:text-[#F5F7FB]"
+                  ? "text-black dark:text-white font-semibold border-b-2 border-[#166534] dark:border-[#86EFAC]"
+                  : "text-black dark:text-[#C4CEC8] hover:text-black dark:hover:text-white"
               }`}
             >
               Cooperatives
@@ -503,10 +385,10 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             <button
               type="button"
               onClick={() => navigateToHash("beneficiaries")}
-              className={`text-[14px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1 ${
+              className={`text-[13.5px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1.5 ${
                 activeView === "beneficiaries"
-                  ? "text-[#F68211]"
-                  : "text-[#9BAAC0] hover:text-[#F5F7FB]"
+                  ? "text-black dark:text-white font-semibold border-b-2 border-[#166534] dark:border-[#86EFAC]"
+                  : "text-black dark:text-[#C4CEC8] hover:text-black dark:hover:text-white"
               }`}
             >
               Beneficiaries
@@ -514,17 +396,17 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             <Link
               href="/gallery"
               prefetch={false}
-              className="text-[14px] font-medium text-[#9BAAC0] hover:text-[#F5F7FB] whitespace-nowrap shrink-0 py-1 transition-colors"
+              className="text-[13.5px] font-medium text-black dark:text-[#C4CEC8] hover:text-black dark:hover:text-white whitespace-nowrap shrink-0 py-1.5 transition-colors"
             >
               Gallery
             </Link>
             <button
               type="button"
               onClick={() => navigateToHash("impact")}
-              className={`text-[14px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1 ${
+              className={`text-[13.5px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors py-1.5 ${
                 activeView === "impact"
-                  ? "text-[#F68211]"
-                  : "text-[#9BAAC0] hover:text-[#F5F7FB]"
+                  ? "text-black dark:text-white font-semibold border-b-2 border-[#166534] dark:border-[#86EFAC]"
+                  : "text-black dark:text-[#C4CEC8] hover:text-black dark:hover:text-white"
               }`}
             >
               Impact
@@ -534,14 +416,14 @@ export function HomePageClient(initialProps: HomePageClientProps) {
               <Link
                 href="/partner"
                 prefetch={false}
-                className="isoko-hover-glow text-[13px] font-bold text-[#0B121E] bg-[#F68211] hover:bg-[#DC6E06] px-4 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="text-[13px] font-semibold text-white bg-[#166534] hover:bg-[#14532D] px-4 py-2 rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 Partner Portal
               </Link>
               <Link
                 href="/login"
                 prefetch={false}
-                className="text-[13px] font-semibold text-[#F5F7FB] border border-[#253752] bg-[#101A2B] hover:border-[#F68211] px-4 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="text-[13px] font-semibold text-black dark:text-white border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] hover:border-[#166534] px-4 py-2 rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 Staff Login
               </Link>
@@ -554,15 +436,22 @@ export function HomePageClient(initialProps: HomePageClientProps) {
               type="button"
               aria-label="Toggle menu"
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#253752] bg-[#101A2B] text-[#F5F7FB]"
+              className="flex h-10 w-10 items-center justify-center rounded-md border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] text-[#111814] dark:text-white"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
 
+        {/* Signature Tri-Color Accent Divider */}
+        <div className="flex h-[3px] w-full" aria-hidden="true">
+          <span className="w-1/3 bg-[#00A1DE]" />
+          <span className="w-1/3 bg-[#FAD201]" />
+          <span className="w-1/3 bg-[#166534]" />
+        </div>
+
         {mobileOpen && (
-          <div className="md:hidden border-t border-[#253752] bg-[#0B121E] px-5 py-4 shadow-2xl">
+          <div className="md:hidden border-t border-[#E2E8F0] dark:border-[#2E3833] bg-white dark:bg-[#141917] px-5 py-4 shadow-2xl">
             <div className="flex flex-col gap-1.5">
               <button
                 type="button"
@@ -570,7 +459,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   navigateToHash("home");
                   setMobileOpen(false);
                 }}
-                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Home
               </button>
@@ -578,7 +467,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                 href="/about"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 About Us
               </Link>
@@ -588,7 +477,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   navigateToHash("cooperatives");
                   setMobileOpen(false);
                 }}
-                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Cooperatives
               </button>
@@ -598,7 +487,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   navigateToHash("beneficiaries");
                   setMobileOpen(false);
                 }}
-                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Beneficiaries
               </button>
@@ -606,7 +495,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                 href="/gallery"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Gallery
               </Link>
@@ -616,7 +505,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   navigateToHash("impact");
                   setMobileOpen(false);
                 }}
-                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="text-left rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Impact
               </button>
@@ -624,7 +513,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                 href="/team"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Partners
               </Link>
@@ -632,7 +521,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                 href="/store"
                 prefetch={false}
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#F5F7FB] hover:bg-[#1f1f1f]"
+                className="rounded-lg px-3.5 py-2.5 text-sm font-medium text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
               >
                 Livestock Store
               </Link>
@@ -641,7 +530,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   href="/partner"
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-sm font-bold text-[#0B121E] bg-[#F68211] text-center"
+                  className="rounded-lg px-3 py-2.5 text-sm font-bold text-white bg-[#1F7A4D] hover:bg-[#17603B] text-center"
                 >
                   Partner Portal
                 </Link>
@@ -649,7 +538,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   href="/login"
                   prefetch={false}
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg border border-[#253752] bg-[#101A2B] px-3 py-2.5 text-sm font-semibold text-[#F5F7FB] text-center"
+                  className="rounded-lg border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] px-3 py-2.5 text-sm font-semibold text-black dark:text-white text-center"
                 >
                   Staff Login
                 </Link>
@@ -659,470 +548,384 @@ export function HomePageClient(initialProps: HomePageClientProps) {
         )}
       </header>
 
-      {/* ══════════════════════════════════════════════
-          2. LIVE UPDATES TICKER BAR (isokogroups.com .intake-ticker)
-          ══════════════════════════════════════════════ */}
-      {activeView === "home" && (
-        <section
-          aria-label="Live program updates"
-          className="intake-ticker relative border-b border-white/10 bg-[#081426] text-white"
-        >
-          <div className="flex items-stretch">
-            <div className="flex shrink-0 items-center gap-2 bg-[#FFB347] px-3 py-2 text-xs font-extrabold uppercase tracking-wider text-[#1f160a] sm:px-5">
-              <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Live Updates</span>
-              <span className="sm:hidden">Live</span>
-            </div>
-            <div className="flex-1 overflow-hidden flex items-center">
-              <div className="intake-ticker-track">
-                {[0, 1].map((dup) => (
-                  <div
-                    key={dup}
-                    aria-hidden={dup === 1 ? true : undefined}
-                    className="flex items-center gap-8 pr-8 py-2 text-xs sm:text-sm font-medium text-white/90"
-                  >
-                    {tickerItems.map((item, idx) => (
-                      <button
-                        key={`${dup}-${idx}`}
-                        type="button"
-                        onClick={item.action}
-                        className="inline-flex items-center gap-2 whitespace-nowrap hover:text-[#FFB347] transition-colors cursor-pointer"
-                      >
-                        <span className="text-[#F68211]" aria-hidden="true">
-                          &bull;
-                        </span>
-                        <span>{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       <main className="flex-1">
         {/* ══════════════════════════════════════════════
-            HOME VIEW (Exact Isoko Group Design & Animations)
+            HOME VIEW (Editorial Left-Fade Hero + Key Figures + Ecosystem)
             ══════════════════════════════════════════════ */}
         {activeView === "home" && (
           <>
-            {/* HERO SECTION */}
-            <section className="keep-dark relative overflow-hidden border-b border-[#253752] bg-[#0B121E]">
-              {/* Animated Rotating Ken Burns Background Photos (User Field Photography) */}
-              <HeroBackgroundSlideshow variant="hero" showControls />
+            {/* 1. ATMOSPHERIC LEFT-FADE HERO SECTION */}
+            <section className="relative overflow-hidden border-b border-[#E5EAE7] dark:border-[#2E3833] bg-white dark:bg-[#141917]">
+              {/* Full-bleed Animated Field Photography & Video with Left-to-Right White/Dark Wash */}
+              <HeroBackgroundSlideshow
+                variant="hero"
+                scrimMode="editorial-left"
+                showControls
+              />
 
-              <div className="mx-auto max-w-[1280px] px-5 sm:px-7 relative z-10 py-16 pb-20 sm:py-24 sm:pb-24 lg:py-28 lg:pb-28">
-                {/* Centered Full-Bleed Hero Copy over Animated Background Video & Photos */}
-                <div className="mx-auto max-w-3xl text-center space-y-6 animate-isoko-slide-up drop-shadow-[0_3px_20px_rgba(0,0,0,0.82)]">
-                  <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#FFB347]">
-                    Gasabo District &middot; Rusororo Sector, Rwanda
-                  </span>
+              <div className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-7 py-11 sm:py-16 lg:py-18">
+                <div className="max-w-xl space-y-4 animate-isoko-slide-up">
+                  {/* Editorial Eyebrow with 3-Segment Accent Rule */}
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                      <span className="h-[3px] w-3 bg-[#00A1DE]" />
+                      <span className="h-[3px] w-2.5 bg-[#FAD201]" />
+                      <span className="h-[3px] w-3 bg-[#166534]" />
+                    </span>
+                    <span className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-black dark:text-[#A7F3D0]">
+                      Pig Project Rwanda &middot; Rusororo Sector
+                    </span>
+                  </div>
 
-                  <h1 className="font-isoko-display text-balance-safe text-[2.5rem] sm:text-5xl lg:text-[4.1rem] font-bold leading-[1.08] text-white">
-                    {heroLead}{" "}
-                    {heroEm && (
-                      <span className="isoko-text-gradient">{heroEm}</span>
-                    )}
+                  {/* Crisp Solid Display Headline */}
+                  <h1 className="font-isoko-display text-balance-safe text-3xl sm:text-4xl lg:text-[2.65rem] font-bold leading-[1.1] tracking-tight text-black dark:text-white">
+                    {heroData.title}
                   </h1>
 
-                  <p className="mx-auto max-w-2xl text-base sm:text-lg leading-relaxed text-[#F0F4FA]">
+                  {/* Concise Lead Paragraph */}
+                  <p className="max-w-lg text-sm sm:text-[15.5px] leading-[1.6] text-black dark:text-[#D1D8D3]">
                     {heroData.description}
                   </p>
-                  <p className="mx-auto max-w-xl text-sm sm:text-base leading-relaxed text-[#DCE5F2]">
-                    One household receives one vaccinated starter pig. As it thrives, two piglets pass onward to neighboring families—multiplying sustainable food security across Rwanda.
-                  </p>
 
-                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                    <Link
-                      href="/partner"
-                      prefetch={false}
-                      className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] hover:bg-[#DC6E06] px-7 py-3.5 text-sm font-bold text-[#0B121E] whitespace-nowrap shrink-0"
-                    >
-                      <span>Donate or Partner</span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </Link>
+                  {/* Primary Dual Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       type="button"
                       onClick={() => navigateToHash("cooperatives")}
-                      className="inline-flex items-center gap-2 rounded-lg border border-[#253752] bg-[#101A2B]/85 hover:border-[#F68211] px-7 py-3.5 text-sm font-semibold text-[#F5F7FB] backdrop-blur-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center gap-2 rounded-md bg-[#166534] hover:bg-[#14532D] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-sm transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>Explore Cooperatives</span>
                     </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-xs sm:text-sm font-medium text-[#E4ECF7]">
-                    <button
-                      type="button"
-                      onClick={() => navigateToHash("impact")}
-                      className="hover:text-[#F68211] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    <Link
+                      href="/partner"
+                      prefetch={false}
+                      className="inline-flex items-center justify-center gap-2 rounded-md border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] hover:bg-[#F3F6F4] dark:hover:bg-[#252E2A] px-5 py-2.5 text-xs sm:text-sm font-semibold text-black dark:text-white shadow-xs transition-colors whitespace-nowrap shrink-0"
                     >
-                      Discover our impact &rarr;
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigateToHash("beneficiaries")}
-                      className="hover:text-[#F68211] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      Beneficiary registry &rarr;
-                    </button>
-                    {heroData.primaryButtonLink !== "#impact" &&
-                      heroData.primaryButtonLink !== "#cooperatives" &&
-                      heroData.primaryButtonLink !== "#donate" && (
-                        <button
-                          type="button"
-                          onClick={() => handleActionHref(heroData.primaryButtonLink)}
-                          className="hover:text-[#F68211] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          {heroData.primaryButtonText} &rarr;
-                        </button>
-                      )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Horizontal Impact Metrics Strip — Smoothly Scrolling Right */}
-              <div className="relative z-10 pb-12 sm:pb-14">
-                <div
-                  className="ppr-stats-marquee-viewport"
-                  aria-label="Live program impact metrics"
-                >
-                  <div className="ppr-stats-marquee-track pr-4">
-                    {[0, 1].map((dup) => (
-                      <div
-                        key={dup}
-                        aria-hidden={dup === 1 ? true : undefined}
-                        className="flex flex-nowrap gap-4"
-                      >
-                        {[
-                          {
-                            label: "Families Supported",
-                            value: totalBeneficiaries.toLocaleString(),
-                            cta: "Explore registry",
-                            onClick: () => navigateToHash("beneficiaries"),
-                            highlight: false,
-                          },
-                          {
-                            label: "Pigs Distributed",
-                            value: totalPigsDistributed.toLocaleString(),
-                            cta: "Track allocation",
-                            onClick: () => navigateToHash("distributed"),
-                            highlight: false,
-                          },
-                          {
-                            label: "Piglets Returned",
-                            value: returnedPiglets.toLocaleString(),
-                            cta: "Verify returns",
-                            onClick: () => navigateToHash("returned"),
-                            highlight: true,
-                          },
-                          {
-                            label: "Active Cooperatives",
-                            value: cooperatives.length.toLocaleString(),
-                            cta: "Open directory",
-                            onClick: () => navigateToHash("cooperatives"),
-                            highlight: false,
-                          },
-                        ].map((stat) => (
-                          <button
-                            key={`${dup}-${stat.label}`}
-                            type="button"
-                            tabIndex={dup === 1 ? -1 : undefined}
-                            onClick={stat.onClick}
-                            className="isoko-hover-lift group w-[275px] sm:w-[300px] shrink-0 rounded-2xl border border-[#253752] bg-[#101A2B]/90 backdrop-blur-sm p-5 sm:p-6 text-left cursor-pointer"
-                          >
-                            <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9BAAC0]">
-                              {stat.label}
-                            </span>
-                            <div className="mt-2 flex items-baseline justify-between gap-2">
-                              <span
-                                className={`font-isoko-display text-3xl sm:text-4xl font-bold tabular-nums ${
-                                  stat.highlight ? "text-[#FFB347]" : "text-[#F5F7FB]"
-                                }`}
-                              >
-                                {stat.value}
-                              </span>
-                              <span className="text-xs font-semibold text-[#F68211] group-hover:translate-x-1 transition-transform whitespace-nowrap">
-                                {stat.cta} &rarr;
-                              </span>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    ))}
+                      <span>Donate or Partner</span>
+                    </Link>
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* SECTION 2: EVERYTHING YOU NEED IN ONE ECOSYSTEM (exact isokogroups.com 4-col grid) */}
-            <section className="pt-4 pb-5 sm:pt-5 sm:pb-6 bg-[#0B121E]">
-              {/* Continuous Right-to-Left Moving Field Gallery Strip (Full-Width) */}
-              <div className="mb-4 sm:mb-5 w-full">
-                <div
-                  className="ppr-gallery-marquee-viewport"
-                  aria-label="Moving field photo gallery"
-                >
-                  <div className="ppr-gallery-marquee-track pr-5">
-                    {[0, 1].map((dup) => (
-                      <div
-                        key={dup}
-                        aria-hidden={dup === 1 ? true : undefined}
-                        className="flex flex-nowrap gap-5"
-                      >
-                        {ecosystemGalleryPhotos.map((photo) => (
-                          <Link
-                            key={`${dup}-${photo.id || photo.imageUrl}`}
-                            href="/gallery"
-                            prefetch={false}
-                            tabIndex={dup === 1 ? -1 : undefined}
-                            className="group relative h-[310px] w-[380px] sm:h-[380px] sm:w-[520px] lg:h-[440px] lg:w-[620px] shrink-0 overflow-hidden rounded-2xl border border-[#253752] bg-[#101A2B] transition-all duration-300 hover:border-[#F68211] hover:shadow-[0_18px_44px_-10px_rgba(246,130,17,0.38)]"
-                          >
-                            <SafePublicImage
-                              src={photo.imageUrl}
-                              alt={photo.title || "Pig Project Rwanda field photograph"}
-                              fallbackLabel={photo.title || "Field photo"}
-                              className="h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-105"
-                              fallbackClassName="h-full w-full border-0 rounded-none"
-                            />
-                            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B121E]/95 via-[#0B121E]/55 to-transparent p-5">
-                              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#FFB347]">
-                                {photo.location || photo.category || "Rwanda"}
-                              </div>
-                              <div className="mt-0.5 truncate text-base sm:text-lg font-semibold text-[#F5F7FB] group-hover:text-[#F68211] transition-colors">
-                                {photo.title || "Field Operations"}
-                              </div>
-                            </div>
-                          </Link>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
-                <IsokoReveal animation="fade-up" className="text-center max-w-3xl mx-auto mb-0 space-y-1.5">
-                  <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#F68211]">
-                    Our Ecosystem
+            {/* 2. CLEAN BREADCRUMB & QUICK ACCESS STRIP */}
+            <div className="border-b border-[#E5EAE7] dark:border-[#2E3833] bg-white dark:bg-[#141917]">
+              <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs sm:text-[13px] sm:px-7">
+                <div className="flex items-center gap-2">
+                  <span className="text-black dark:text-[#A9B5AE]">Home</span>
+                  <span className="text-black dark:text-[#5A6760]" aria-hidden="true">
+                    /
                   </span>
-                  <h2 className="font-isoko-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#F5F7FB]">
-                    Everything You Need in{" "}
-                    <span className="isoko-text-gradient">One Platform</span>
-                  </h2>
-                  <p className="text-sm sm:text-base text-[#9BAAC0] max-w-2xl mx-auto">
-                    From cooperative livestock distribution to RWF impact simulation and marketplace orders—every program tool works together transparently.
-                  </p>
-                </IsokoReveal>
-              </div>
-            </section>
+                  <span className="font-semibold text-black dark:text-white">
+                    Revolving Livestock Model
+                  </span>
+                </div>
 
-            {/* SECTION 3: ANIMATED REVOLVING STORY STAGE (modeled directly on isokogroups.com story-stage) */}
-            <section id="how-it-works" className="py-10 sm:py-14 bg-[#111111] border-y border-[#253752]">
-              <div className="mx-auto max-w-[1280px] px-5 sm:px-7 space-y-10">
-                <IsokoReveal animation="fade-up" className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-                  <div className="space-y-2 max-w-2xl">
-                    <span className="text-xs font-bold uppercase tracking-[0.22em] text-[#F68211]">
-                      How The Model Works
-                    </span>
-                    <h2 className="font-isoko-display text-3xl sm:text-4xl font-bold text-[#F5F7FB]">
-                      From one starter pig{" "}
-                      <span className="isoko-text-gradient">to a thriving village.</span>
-                    </h2>
-                  </div>
-                  <p className="text-sm text-[#9BAAC0] max-w-md">
-                    Every cycle multiplies automatically. Press pause or click any milestone to explore each stage of the revolving fund.
-                  </p>
-                </IsokoReveal>
-
-                <IsokoReveal animation="zoom-in" delay={80}>
-                  <IsokoRevolvingStory
-                    totalBeneficiaries={totalBeneficiaries}
-                    totalPigsDistributed={totalPigsDistributed}
-                    returnedPiglets={returnedPiglets}
-                    cooperativesCount={cooperatives.length}
-                  />
-                </IsokoReveal>
-              </div>
-            </section>
-
-            {/* SECTION 5: INTERACTIVE COOPERATIVE EXPLORER */}
-            <section
-              id="cooperatives-spotlight"
-              className="relative overflow-hidden border-y border-[#253752] bg-[#081426]/45 py-16 sm:py-24"
-            >
-              <div className="mx-auto max-w-[1280px] px-5 sm:px-7 space-y-10">
-                <IsokoReveal animation="fade-up" className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                  <div>
-                    <span className="block text-xs font-bold uppercase tracking-[0.22em] text-[#FFB347] mb-3">
-                      Cooperative Operations
-                    </span>
-                    <h2 className="font-isoko-display text-balance-safe text-3xl sm:text-5xl font-bold text-[#F5F7FB]">
-                      Find a cooperative{" "}
-                      <span className="isoko-text-gradient">in your community.</span>
-                    </h2>
-                  </div>
-
+                <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-black dark:text-[#C4CEC8]">
                   <button
                     type="button"
-                    onClick={() => navigateToHash("cooperatives")}
-                    className="inline-flex items-center gap-2 self-start lg:self-auto rounded-lg border border-[#253752] bg-[#101A2B] hover:border-[#F68211] px-5 py-2.5 text-sm font-semibold text-[#F5F7FB] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    onClick={() => navigateToHash("impact")}
+                    className="hover:underline transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <span>Explore all {cooperatives.length} cooperatives</span>
-                    <ArrowRight className="h-4 w-4 text-[#F68211]" />
+                    Impact Map
                   </button>
-                </IsokoReveal>
+                  <button
+                    type="button"
+                    onClick={() => navigateToHash("beneficiaries")}
+                    className="hover:underline transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Beneficiary Registry
+                  </button>
+                  <Link
+                    href="/gallery"
+                    prefetch={false}
+                    className="hover:underline transition-colors whitespace-nowrap"
+                  >
+                    Field Gallery
+                  </Link>
+                </div>
+              </div>
+            </div>
 
-                {cooperativeCells.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
+            {/* 3. WARM IVORY KEY FIGURES SECTION (Unified Divided White Card) */}
+            <section className="border-b border-[#E5E3D8] dark:border-[#2E3833] bg-[#F7F5EE] dark:bg-[#181E1B] py-7 sm:py-9">
+              <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
+                <div className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.18em] text-black dark:text-[#86EFAC]">
+                  Key Figures &middot; Verified Gasabo Operations
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EAE8DF] dark:divide-[#2E3833] overflow-hidden rounded-xl border border-[#E2E0D6] dark:border-[#303A35] bg-white dark:bg-[#1D2421] shadow-xs">
+                  {[
+                    {
+                      label: "Families supported across Gasabo District",
+                      value: totalBeneficiaries.toLocaleString(),
+                      source: "Beneficiary Registry",
+                      onClick: () => navigateToHash("beneficiaries"),
+                      greenRule: true,
+                    },
+                    {
+                      label: "Vaccinated starter pigs placed with households",
+                      value: totalPigsDistributed.toLocaleString(),
+                      source: "Allocation Tracker",
+                      onClick: () => navigateToHash("distributed"),
+                      greenRule: false,
+                    },
+                    {
+                      label: "Weaned piglets returned to the revolving fund",
+                      value: returnedPiglets.toLocaleString(),
+                      source: "Returns Verification",
+                      onClick: () => navigateToHash("returned"),
+                      greenRule: true,
+                    },
+                    {
+                      label: "Active village cooperatives collaborating",
+                      value: cooperatives.length.toLocaleString(),
+                      source: "Cooperative Directory",
+                      onClick: () => navigateToHash("cooperatives"),
+                      greenRule: false,
+                    },
+                  ].map((item) => (
                     <button
+                      key={item.source}
                       type="button"
-                      onClick={() => {
-                        setActiveCellTab("ALL");
-                        setFocusedCoopId(null);
-                      }}
-                      className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                        activeCellTab === "ALL"
-                          ? "bg-[#F68211] text-[#0B121E]"
-                          : "border border-[#253752] bg-[#101A2B] text-[#9BAAC0] hover:border-[#F68211] hover:text-white"
-                      }`}
+                      onClick={item.onClick}
+                      className="group flex flex-col items-start justify-between p-5 text-left transition-colors hover:bg-[#FAFBF9] dark:hover:bg-[#232B27] cursor-pointer"
                     >
-                      All Cells
-                    </button>
-                    {cooperativeCells.map((cell) => (
-                      <button
-                        key={cell}
-                        type="button"
-                        onClick={() => {
-                          setActiveCellTab(cell);
-                          setFocusedCoopId(null);
-                        }}
-                        className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                          activeCellTab === cell
-                            ? "bg-[#F68211] text-[#0B121E]"
-                            : "border border-[#253752] bg-[#101A2B] text-[#9BAAC0] hover:border-[#F68211] hover:text-white"
-                        }`}
-                      >
-                        {cell} Cell
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {homeExplorerCooperatives.length === 0 ? (
-                  <div className="rounded-2xl border border-[#253752] bg-[#101A2B] p-8 text-center text-sm text-[#9BAAC0]">
-                    No active cooperatives recorded for this cell yet.
-                  </div>
-                ) : (
-                  <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-                    <IsokoReveal animation="fade-right" className="lg:col-span-6 divide-y divide-[#253752] border-t border-b border-[#253752]">
-                      {homeExplorerCooperatives.map((coop, index) => {
-                        const isSelected = activeExplorerCoop?.id === coop.id;
-                        return (
-                          <button
-                            key={coop.id}
-                            type="button"
-                            onClick={() => setFocusedCoopId(coop.id)}
-                            className={`flex w-full items-center justify-between gap-4 px-3 py-4 text-left transition-colors cursor-pointer ${
-                              isSelected ? "bg-[#F68211]/12" : "hover:bg-white/[0.04]"
-                            }`}
-                          >
-                            <div className="flex items-baseline gap-4 min-w-0">
-                              <span
-                                className={`font-isoko-display text-sm font-bold tabular-nums shrink-0 ${
-                                  isSelected ? "text-[#F68211]" : "text-[#FFB347]"
-                                }`}
-                              >
-                                {String(index + 1).padStart(2, "0")}
-                              </span>
-                              <div className="min-w-0">
-                                <div className="truncate text-base font-semibold text-[#F5F7FB]">
-                                  {coop.name}
-                                </div>
-                                <div className="truncate text-xs text-[#9BAAC0]">
-                                  {joinLocationParts(coop.cell, coop.sector, coop.district)}
-                                </div>
-                              </div>
-                            </div>
-                            <span className="shrink-0 text-xs font-semibold text-[#FFB347] tabular-nums">
-                              {coop.memberCount} Members
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </IsokoReveal>
-
-                    {activeExplorerCoop && (
-                      <IsokoReveal animation="fade-left" className="lg:col-span-6">
-                        <div className="rounded-2xl border border-[#253752] bg-[#101A2B] overflow-hidden shadow-2xl">
-                          <div className="h-52 w-full overflow-hidden bg-[#162338]">
-                            <SafePublicImage
-                              src={activeExplorerCoop.photoUrl}
-                              alt={activeExplorerCoop.name}
-                              fallbackLabel={activeExplorerCoop.name}
-                              className="h-full w-full object-cover"
-                              fallbackClassName="h-full w-full border-0 rounded-none"
-                            />
-                          </div>
-                          <div className="p-6 sm:p-8 space-y-5">
-                            <div>
-                              <div className="text-xs font-bold uppercase tracking-wider text-[#F68211]">
-                                {joinLocationParts(
-                                  activeExplorerCoop.district,
-                                  activeExplorerCoop.sector,
-                                  activeExplorerCoop.cell
-                                ) || "Gasabo District · Rusororo Sector"}
-                              </div>
-                              <h3 className="mt-1 font-isoko-display text-2xl sm:text-3xl font-bold text-[#F5F7FB]">
-                                {activeExplorerCoop.name}
-                              </h3>
-                            </div>
-
-                            <div className="grid grid-cols-3 gap-4 border-t border-b border-[#253752] py-4 tabular-nums">
-                              <div>
-                                <div className="text-xs text-[#9BAAC0]">Members</div>
-                                <div className="mt-0.5 font-isoko-display text-2xl font-bold text-[#F5F7FB]">
-                                  {activeExplorerCoop.memberCount}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="text-xs text-[#9BAAC0]">Pigs Received</div>
-                                <div className="mt-0.5 font-isoko-display text-2xl font-bold text-[#F5F7FB]">
-                                  {activeExplorerCoop.pigsReceived}
-                                </div>
-                              </div>
-                              <div>
-                                <div className="text-xs text-[#9BAAC0]">Piglets Returned</div>
-                                <div className="mt-0.5 font-isoko-display text-2xl font-bold text-[#FFB347]">
-                                  {activeExplorerCoop.pigsReturned}
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="flex flex-wrap gap-3">
-                              <button
-                                type="button"
-                                onClick={() => navigateToHash(`coop-${activeExplorerCoop.id}`)}
-                                className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] hover:bg-[#DC6E06] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0B121E] cursor-pointer whitespace-nowrap"
-                              >
-                                <span>Inspect Roster &amp; Metrics</span>
-                                <ArrowRight className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => navigateToHash("impact")}
-                                className="inline-flex items-center gap-2 rounded-lg border border-[#253752] bg-[#0B121E] hover:border-[#F68211] px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#F5F7FB] transition-colors cursor-pointer whitespace-nowrap"
-                              >
-                                <span>View Map Impact</span>
-                              </button>
-                            </div>
-                          </div>
+                      <div>
+                        <span
+                          aria-hidden="true"
+                          className={`block h-[2.5px] w-7 mb-2.5 ${
+                            item.greenRule
+                              ? "bg-[#166534] dark:bg-[#86EFAC]"
+                              : "bg-black dark:bg-[#D1D8D3]"
+                          }`}
+                        />
+                        <div className="font-isoko-display text-2xl sm:text-3xl font-bold tracking-tight text-black dark:text-white tabular-nums">
+                          {item.value}
                         </div>
-                      </IsokoReveal>
-                    )}
+                        <p className="mt-1 text-xs leading-snug text-black dark:text-[#C4CEC8]">
+                          {item.label}
+                        </p>
+                      </div>
+
+                      <span className="mt-3 inline-block text-[11.5px] font-medium text-black dark:text-[#A7F3D0] underline decoration-black/40 dark:decoration-[#4D5E55] underline-offset-4 transition-colors">
+                        {item.source}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 3: EDITORIAL BRIEF & SIDEBAR DIRECTORY */}
+            <section
+              id="how-it-works"
+              className="py-8 sm:py-12 bg-white dark:bg-[#141917] border-b border-[#E5EAE7] dark:border-[#2E3833]"
+            >
+              <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
+                <div className="grid grid-cols-1 lg:grid-cols-[1fr_290px] xl:grid-cols-[1fr_310px] gap-10 lg:gap-12 items-start">
+                  {/* LEFT MAIN EDITORIAL COLUMN */}
+                  <div className="space-y-10 min-w-0">
+                    {/* Clean Hairline Specification Rows */}
+                    <div className="space-y-3">
+                      <dl className="border-t border-b border-[#E5EAE7] dark:border-[#2E3833] divide-y divide-[#E5EAE7] dark:divide-[#2E3833] text-sm">
+                        <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-1 sm:gap-6 py-3.5">
+                          <dt className="font-semibold text-black dark:text-white">
+                            Starter livestock
+                          </dt>
+                          <dd className="text-black dark:text-[#D1D8D3] leading-relaxed">
+                            Each selected family receives one vaccinated starter pig alongside cooperative onboarding and housing guidance.
+                          </dd>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-1 sm:gap-6 py-3.5">
+                          <dt className="font-semibold text-black dark:text-white">
+                            Revolving return
+                          </dt>
+                          <dd className="text-black dark:text-[#D1D8D3] leading-relaxed">
+                            After farrowing, each family returns two healthy weaned piglets to the revolving fund while retaining full ownership of their sow.
+                          </dd>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-1 sm:gap-6 py-3.5">
+                          <dt className="font-semibold text-black dark:text-white">
+                            Veterinary oversight
+                          </dt>
+                          <dd className="text-black dark:text-[#D1D8D3] leading-relaxed">
+                            Cooperative leaders and veterinary technicians monitor herd health, follow-up visits, and household pass-on transfers.
+                          </dd>
+                        </div>
+                      </dl>
+                      <p className="text-xs text-black dark:text-[#A9B5AE]">
+                        Operations source: Pig Project Rwanda Field Registry &middot; Gasabo District &amp; Rusororo Sector Cooperatives
+                      </p>
+                    </div>
+
+                    {/* 4-Picture Field Gallery Highlights in One Full-Width Square */}
+                    <div className="space-y-4 pt-2">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="h-[2.5px] w-6 bg-[#166534] dark:bg-[#86EFAC]" aria-hidden="true" />
+                          <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-black dark:text-[#86EFAC]">
+                            From Our Gallery
+                          </span>
+                        </div>
+                        <Link
+                          href="/gallery"
+                          prefetch={false}
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-black dark:text-[#86EFAC] hover:underline whitespace-nowrap"
+                        >
+                          <span>View all gallery photos</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+
+                      <div className="w-full aspect-square overflow-hidden rounded-xl border border-[#DDE3DF] dark:border-[#303A35] bg-white dark:bg-[#1D2421] p-2.5 shadow-xs">
+                        <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-2.5">
+                          {featuredGalleryPhotos.slice(0, 4).map((photo) => (
+                            <Link
+                              key={photo.id || photo.imageUrl}
+                              href="/gallery"
+                              prefetch={false}
+                              className="group relative h-full w-full overflow-hidden rounded-lg bg-[#ECEFEF] dark:bg-[#252E2A]"
+                            >
+                              <SafePublicImage
+                                src={photo.imageUrl}
+                                alt={photo.title || "Pig Project Rwanda gallery photograph"}
+                                fallbackLabel={photo.title || "Field photo"}
+                                className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                                fallbackClassName="h-full w-full border-0 rounded-none"
+                              />
+                              <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-black/10 bg-white/92 backdrop-blur-xs px-3 py-2.5 sm:px-4 sm:py-3">
+                                <div className="truncate text-xs sm:text-sm font-semibold text-black">
+                                  {photo.title || "Field Operations"}
+                                </div>
+                                <div className="truncate text-[10.5px] sm:text-xs text-black/85">
+                                  {[photo.category, photo.location].filter(Boolean).join(" · ") || "Gasabo District"}
+                                </div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                )}
+
+                  {/* RIGHT RAIL DIRECTORY & RELATED PORTALS SIDEBAR */}
+                  <aside className="space-y-6 lg:sticky lg:top-[84px]">
+                    {/* Card 1: Program Directory */}
+                    <div className="border border-[#DDE3DF] dark:border-[#303A35] border-t-2 border-t-black dark:border-t-[#86EFAC] bg-white dark:bg-[#1D2421] p-5">
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-black dark:text-white mb-3">
+                        Program Directory
+                      </h3>
+                      <nav aria-label="Program directory links" className="flex flex-col text-[13.5px]">
+                        <button
+                          type="button"
+                          onClick={() => navigateToHash("how-it-works")}
+                          className="text-left px-3 py-2 rounded bg-[#EFF4F1] dark:bg-[#252E2A] font-semibold text-black dark:text-white cursor-pointer"
+                        >
+                          Program Overview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigateToHash("cooperatives")}
+                          className="text-left px-3 py-2 rounded text-black dark:text-[#C4CEC8] hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors cursor-pointer"
+                        >
+                          Active Cooperatives ({cooperatives.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigateToHash("beneficiaries")}
+                          className="text-left px-3 py-2 rounded text-black dark:text-[#C4CEC8] hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors cursor-pointer"
+                        >
+                          Beneficiary Registry
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigateToHash("impact")}
+                          className="text-left px-3 py-2 rounded text-black dark:text-[#C4CEC8] hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors cursor-pointer"
+                        >
+                          Impact Map &amp; Distribution
+                        </button>
+                        <Link
+                          href="/gallery"
+                          prefetch={false}
+                          className="px-3 py-2 rounded text-black dark:text-[#C4CEC8] hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors"
+                        >
+                          Field Photo Gallery
+                        </Link>
+                        <Link
+                          href="/about"
+                          prefetch={false}
+                          className="px-3 py-2 rounded text-black dark:text-[#C4CEC8] hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors"
+                        >
+                          Our Vision &amp; Story
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => navigateToHash("donate")}
+                          className="text-left px-3 py-2 rounded text-black dark:text-[#C4CEC8] hover:bg-[#F7F9F8] dark:hover:bg-[#252E2A] transition-colors cursor-pointer"
+                        >
+                          Donate &amp; Support
+                        </button>
+                      </nav>
+
+                      <div className="mt-4 pt-3 border-t border-[#EAEFEA] dark:border-[#2E3833]">
+                        <button
+                          type="button"
+                          onClick={() => navigateToHash("cooperatives")}
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-black dark:text-[#86EFAC] hover:underline cursor-pointer"
+                        >
+                          <span>All cooperatives</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Card 2: Related Portals */}
+                    <div className="border border-[#DDE3DF] dark:border-[#303A35] border-t-2 border-t-black dark:border-t-[#86EFAC] bg-white dark:bg-[#1D2421] p-5">
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.16em] text-black dark:text-white mb-4">
+                        Related Portals
+                      </h3>
+                      <div className="space-y-4">
+                        <Link
+                          href="/partner"
+                          prefetch={false}
+                          className="block group"
+                        >
+                          <div className="text-[13.5px] font-semibold text-black dark:text-white group-hover:underline transition-colors">
+                            Partner &amp; Investor Portal
+                          </div>
+                          <div className="text-xs text-black/85 dark:text-[#A9B5AE] mt-0.5">
+                            Simulate RWF impact &amp; cooperative growth
+                          </div>
+                        </Link>
+                        <Link
+                          href="/store"
+                          prefetch={false}
+                          className="block group"
+                        >
+                          <div className="text-[13.5px] font-semibold text-black dark:text-white group-hover:underline transition-colors">
+                            Livestock Marketplace
+                          </div>
+                          <div className="text-xs text-black/85 dark:text-[#A9B5AE] mt-0.5">
+                            Browse available pigs and cooperative listings
+                          </div>
+                        </Link>
+                        <Link
+                          href="/login"
+                          prefetch={false}
+                          className="block group"
+                        >
+                          <div className="text-[13.5px] font-semibold text-black dark:text-white group-hover:underline transition-colors">
+                            Staff Operations Login
+                          </div>
+                          <div className="text-xs text-black/85 dark:text-[#A9B5AE] mt-0.5">
+                            Field veterinarians and program administrators
+                          </div>
+                        </Link>
+                      </div>
+                    </div>
+                  </aside>
+                </div>
               </div>
             </section>
 
@@ -1133,16 +936,16 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             COOPERATIVES DIRECTORY VIEW (Preserved)
             ══════════════════════════════════════════════ */}
         {activeView === "cooperatives" && (
-          <section className="py-14 sm:py-20 bg-[#0B121E]">
+          <section className="isoko-page-white py-10 sm:py-14 bg-white dark:bg-[#141917]">
             <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
-              <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#F68211] mb-2">
+              <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-black dark:text-[#86EFAC] mb-2">
                 Discover
               </div>
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-                <h1 className="font-isoko-display text-3xl sm:text-5xl font-bold text-[#F5F7FB]">
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+                <h1 className="font-isoko-display text-2xl sm:text-4xl font-bold text-black dark:text-white">
                   Cooperatives
                 </h1>
-                <p className="text-sm text-[#9BAAC0] tabular-nums">
+                <p className="text-xs sm:text-sm text-black dark:text-[#D1D8D3] tabular-nums">
                   Showing {filteredCooperatives.length} of {cooperatives.length} cooperatives
                 </p>
               </div>
@@ -1153,7 +956,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   value={coopSearch}
                   onChange={(e) => setCoopSearch(e.target.value)}
                   placeholder="Search cooperative, village, district…"
-                  className="flex-1 min-w-[220px] rounded-xl border border-[#253752] bg-[#101A2B] px-4 py-3 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] outline-none focus:border-[#F68211]"
+                  className="flex-1 min-w-[220px] rounded-md border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] px-4 py-2.5 text-sm text-black dark:text-white placeholder:text-black/50 outline-none focus:border-[#166534]"
                 />
                 <select
                   value={coopDistrictFilter}
@@ -1162,7 +965,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                     setCoopSectorFilter("");
                   }}
                   aria-label="Filter by district"
-                  className="rounded-xl border border-[#253752] bg-[#101A2B] px-4 py-3 text-sm text-[#F5F7FB] outline-none focus:border-[#F68211]"
+                  className="rounded-md border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] px-4 py-2.5 text-sm text-black dark:text-white outline-none focus:border-[#166534]"
                 >
                   <option value="">All districts</option>
                   {districtOptions.map((d) => (
@@ -1175,7 +978,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
                   value={coopSectorFilter}
                   onChange={(e) => setCoopSectorFilter(e.target.value)}
                   aria-label="Filter by sector"
-                  className="rounded-xl border border-[#253752] bg-[#101A2B] px-4 py-3 text-sm text-[#F5F7FB] outline-none focus:border-[#F68211]"
+                  className="rounded-md border border-[#D4DCD7] dark:border-[#34403A] bg-white dark:bg-[#1D2421] px-4 py-2.5 text-sm text-black dark:text-white outline-none focus:border-[#166534]"
                 >
                   <option value="">All sectors</option>
                   {sectorOptions.map((s) => (
@@ -1187,9 +990,11 @@ export function HomePageClient(initialProps: HomePageClientProps) {
               </div>
 
               {filteredCooperatives.length === 0 ? (
-                <p className="text-sm text-[#9BAAC0]">No cooperatives match your search.</p>
+                <p className="text-sm text-black dark:text-[#D1D8D3]">
+                  No cooperatives match your search.
+                </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredCooperatives.map(renderCooperativeCard)}
                 </div>
               )}
@@ -1201,7 +1006,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             COOPERATIVE PROFILE VIEW (Preserved)
             ══════════════════════════════════════════════ */}
         {activeView === "coop" && selectedCooperative && (
-          <div className="isoko-site isoko-dashboard-content isoko-page-enter bg-[#0B121E] text-[#F5F7FB]">
+          <div className="isoko-site isoko-page-white isoko-dashboard-content isoko-page-enter bg-white dark:bg-[#141917] text-black dark:text-white">
             <CooperativeDetailView
               cooperative={selectedCooperative}
               beneficiaries={beneficiaries}
@@ -1215,7 +1020,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             BENEFICIARIES STATISTICS & VISUAL DRAWINGS VIEW
             ══════════════════════════════════════════════ */}
         {activeView === "beneficiaries" && (
-          <section className="py-14 sm:py-20 bg-[#0B121E]">
+          <section className="isoko-page-white py-14 sm:py-20 bg-white dark:bg-[#141917] text-black dark:text-white">
             <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
               <BeneficiariesStatsView
                 totalBeneficiaries={totalBeneficiaries}
@@ -1235,17 +1040,20 @@ export function HomePageClient(initialProps: HomePageClientProps) {
             IMPACT EXPLORER VIEW (Preserved)
             ══════════════════════════════════════════════ */}
         {activeView === "impact" && (
-          <div className="isoko-site isoko-dashboard-content isoko-page-enter bg-[#0B121E] text-[#F5F7FB]">
+          <div className="isoko-site isoko-page-white isoko-dashboard-content isoko-page-enter bg-white dark:bg-[#141917] text-black dark:text-white">
             <RwandaImpactExplorer
               activeTab={impactTab}
               onChangeTab={(tab) => {
+                setImpactTab(tab);
                 const target =
                   tab === "distribution"
                     ? "distributed"
                     : tab === "returns"
                     ? "returned"
                     : "impact";
-                navigateToHash(target);
+                if (typeof window !== "undefined") {
+                  window.history.pushState(null, "", `#${target}`);
+                }
               }}
               cooperatives={cooperatives}
               projectAreaSummaries={projectAreaSummaries}
@@ -1270,145 +1078,7 @@ export function HomePageClient(initialProps: HomePageClientProps) {
         )}
       </main>
 
-      {/* ══════════════════════════════════════════════
-          DARK ISOKO GROUP FOOTER
-          ══════════════════════════════════════════════ */}
-      <footer className="relative overflow-hidden border-t border-[#253752] bg-[#0B121E] text-[#F5F7FB]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-28 right-0 h-72 w-72 rounded-full bg-[#F68211]/12 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-12 h-64 w-64 rounded-full bg-[#081426]/60 blur-3xl"
-        />
-
-        <div className="relative border-b border-[#253752]">
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-7 grid gap-4 py-6 sm:py-7 lg:grid-cols-[1.2fr_1fr] lg:items-center">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F68211] mb-1">
-                One Pig &middot; One Family &middot; One Cycle
-              </p>
-              <h2 className="font-isoko-display text-balance-safe text-2xl sm:text-3xl font-bold text-[#F5F7FB] leading-tight">
-                Help the revolving fund{" "}
-                <span className="isoko-text-gradient">reach every village.</span>
-              </h2>
-            </div>
-            <div className="flex flex-col gap-2.5 lg:items-end">
-              <div className="flex flex-wrap gap-2.5 lg:justify-end">
-                <Link
-                  href="/partner"
-                  prefetch={false}
-                  className="isoko-hover-glow inline-flex items-center gap-1.5 rounded-lg bg-[#F68211] hover:bg-[#DC6E06] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B121E] whitespace-nowrap shrink-0"
-                >
-                  <span>Open Partner Portal</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => navigateToHash("donate")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#253752] bg-[#101A2B] hover:border-[#F68211] px-4 py-2 text-xs sm:text-sm font-semibold text-[#F5F7FB] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <span>Donate Now</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative border-b border-[#253752] bg-[#081426]/45">
-          <ul className="mx-auto max-w-[1280px] px-5 sm:px-7 grid divide-y divide-[#253752] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <li className="sm:px-6 sm:first:pl-0 sm:last:pr-0">
-              <a
-                href="tel:+250781219911"
-                className="group flex items-center gap-4 py-5 transition-colors"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F68211]/15 text-[#F68211] transition-colors group-hover:bg-[#F68211] group-hover:text-[#0B121E]">
-                  <Phone className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9BAAC0]">
-                    Executive &amp; Field Desk
-                  </span>
-                  <span className="mt-0.5 block truncate text-sm font-medium text-[#F5F7FB]">
-                    +250 781 219 911
-                  </span>
-                </span>
-              </a>
-            </li>
-            <li className="sm:px-6 sm:first:pl-0 sm:last:pr-0">
-              <a
-                href="mailto:pigprojectfund@gmail.com"
-                className="group flex items-center gap-4 py-5 transition-colors"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#F68211]/15 text-[#F68211] transition-colors group-hover:bg-[#F68211] group-hover:text-[#0B121E]">
-                  <Mail className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9BAAC0]">
-                    Write to Leadership
-                  </span>
-                  <span className="mt-0.5 block truncate text-sm font-medium text-[#F5F7FB]">
-                    pigprojectfund@gmail.com
-                  </span>
-                </span>
-              </a>
-            </li>
-            <li className="sm:px-6 sm:first:pl-0 sm:last:pr-0">
-              <Link
-                href="/contact"
-                className="group flex items-center gap-4 py-5 transition-colors"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#FFB347]/15 text-[#FFB347] transition-colors group-hover:bg-[#FFB347] group-hover:text-[#1f160a]">
-                  <MapPin className="h-4 w-4" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9BAAC0]">
-                    Operational Zone
-                  </span>
-                  <span className="mt-0.5 block truncate text-sm font-medium text-[#F5F7FB]">
-                    Rusororo Sector &middot; Gasabo District, Kigali
-                  </span>
-                </span>
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-7 relative flex flex-wrap items-center justify-between gap-4 py-8 text-xs text-[#9BAAC0]">
-          <span>
-            &copy; {new Date().getFullYear()} Pig Project Rwanda &middot; Staff sign-in is a separate admin dashboard.
-          </span>
-          <div className="flex flex-wrap items-center gap-5 font-medium text-[#CFD9E8]">
-            <Link href="/partner" prefetch={false} className="hover:text-[#F68211] transition-colors">
-              Partner Portal
-            </Link>
-            <Link href="/gallery" prefetch={false} className="hover:text-[#F68211] transition-colors">
-              Gallery
-            </Link>
-            <Link href="/team" prefetch={false} className="hover:text-[#F68211] transition-colors">
-              Partners
-            </Link>
-            <Link href="/store" prefetch={false} className="hover:text-[#F68211] transition-colors">
-              Livestock Store
-            </Link>
-            <a
-              href={GEBYIAN_WEBSITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#F68211] transition-colors"
-            >
-              Gebyian Website
-            </a>
-            <Link href="/contact" className="hover:text-[#F68211] transition-colors">
-              Contact
-            </Link>
-            <Link href="/login" prefetch={false} className="hover:text-[#F68211] transition-colors">
-              Staff Login
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

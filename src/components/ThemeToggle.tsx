@@ -68,9 +68,9 @@ export function ThemeToggle({
       className={`theme-toggle-btn inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${className}`}
     >
       {theme === "dark" ? (
-        <Sun className="h-4 w-4 text-[#FFB347]" />
+        <Sun className="h-4 w-4 text-[#86EFAC]" />
       ) : (
-        <Moon className="h-4 w-4 text-slate-700 dark:text-[#FFB347]" />
+        <Moon className="h-4 w-4 text-[#166534] dark:text-[#86EFAC]" />
       )}
       {showLabel && (
         <span className="whitespace-nowrap">

@@ -225,10 +225,11 @@ function cleanEtag(raw: string | undefined | null): string | null {
 
 function isFieldPhotographFile(dirPrefix: string, fileName: string): boolean {
   if (!/\.(jpg|jpeg|png|webp)$/i.test(fileName)) return false;
-  // Exclude chat UI screenshots (image_<hash>.png) and brand logos
+  // Exclude chat UI screenshots (image_<hash>.png), brand logos, and removed unrelated photo
   if (dirPrefix === "/assets/aistudio") {
     if (/^image_[0-9a-f]+\.png$/i.test(fileName)) return false;
     if (/^pplog/i.test(fileName)) return false;
+    if (/^LYNARTSTUDIO\._8_a86930a1/i.test(fileName)) return false;
   }
   if (/^(icon|apple-icon|apple-touch-icon|pplog|pig-project-rwanda-logo)/i.test(fileName)) {
     return false;

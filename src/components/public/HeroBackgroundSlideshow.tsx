@@ -44,14 +44,6 @@ const DEFAULT_BACKGROUND_SLIDES: BackgroundSlide[] = [
   },
   {
     type: "image",
-    src: "/assets/aistudio/LYNARTSTUDIO._8_a86930a1.jpg",
-    alt: "Community fellowship and meal sharing during a Pig Project Rwanda gathering",
-    objectPosition: "50% 35%",
-    motionClass: "ppr-kb-2",
-    durationMs: IMAGE_SLIDE_INTERVAL_MS,
-  },
-  {
-    type: "image",
     src: "/assets/aistudio/LYNARTSTUDIO_24_0b71f65e.jpg",
     alt: "Cooperative member engaged during a Pig Project Rwanda training session",
     objectPosition: "50% 24%",
@@ -64,10 +56,12 @@ export default function HeroBackgroundSlideshow({
   variant = "hero",
   slides = DEFAULT_BACKGROUND_SLIDES,
   showControls = false,
+  scrimMode = "dark",
 }: {
   variant?: "hero" | "ambient";
   slides?: BackgroundSlide[];
   showControls?: boolean;
+  scrimMode?: "dark" | "editorial-left";
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [videoDurations, setVideoDurations] = useState<Record<string, number>>(
@@ -194,26 +188,55 @@ export default function HeroBackgroundSlideshow({
         );
       })}
 
-      {/* Light Translucent Scrim — Shows Video & Photos Clearly Without a Dark Navy Wall */}
-      <div
-        aria-hidden="true"
-        className={
-          isAmbient
-            ? "absolute inset-0 bg-gradient-to-b from-[#0B121E]/40 via-[#0B121E]/22 to-[#0B121E]/52"
-            : "absolute inset-0 bg-gradient-to-b from-[#0B121E]/32 via-[#0B121E]/14 to-[#0B121E]/48"
-        }
-      />
+      {/* Scrim Layer */}
+      {scrimMode === "editorial-left" ? (
+        <>
+          {/* Light Mode: Crisp bright-white left wash fading smoothly to clear scenic field photography on the right */}
+          <div
+            aria-hidden="true"
+            className="dark:hidden absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.97)_0%,rgba(255,255,255,0.92)_34%,rgba(255,255,255,0.56)_58%,rgba(255,255,255,0.06)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="dark:hidden absolute inset-0 bg-gradient-to-b from-white/50 via-transparent to-white/35"
+          />
+          {/* Dark Mode: Deep charcoal-forest left wash fading smoothly to clear field photography on the right */}
+          <div
+            aria-hidden="true"
+            className="hidden dark:block absolute inset-0 bg-[linear-gradient(90deg,rgba(20,25,23,0.96)_0%,rgba(20,25,23,0.88)_36%,rgba(20,25,23,0.48)_62%,rgba(20,25,23,0.12)_100%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="hidden dark:block absolute inset-0 bg-gradient-to-b from-[#141917]/35 via-transparent to-[#141917]/55"
+          />
+        </>
+      ) : (
+        <>
+          {/* Translucent Neutral Grey Scrim — Shows Video & Photos Clearly Without Hiding Visuals */}
+          <div
+            aria-hidden="true"
+            className={
+              isAmbient
+                ? "absolute inset-0 bg-gradient-to-b from-[#141917]/45 via-[#141917]/24 to-[#141917]/58"
+                : "absolute inset-0 bg-gradient-to-b from-[#141917]/36 via-[#141917]/16 to-[#141917]/52"
+            }
+          />
+          {/* Subtle Soft Light-Green Highlight */}
+          <div
+            aria-hidden="true"
+            className="absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#86EFAC]/12 blur-3xl animate-isoko-float-soft"
+          />
+        </>
+      )}
 
-      {/* Subtle Warm Logo-Orange Highlight */}
-      <div
-        aria-hidden="true"
-        className="absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#F68211]/12 blur-3xl animate-isoko-float-soft"
-      />
-
-      {/* Subtle Bottom Progress Switchers (Hero Only) */}
+      {/* Subtle Progress Switchers (Hero Only) */}
       {showControls && slides.length > 1 && (
         <div
-          className="pointer-events-auto absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[#253752]/80 bg-[#0B121E]/75 px-3 py-1.5 backdrop-blur-sm"
+          className={`pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full px-3 py-1.5 backdrop-blur-sm ${
+            scrimMode === "editorial-left"
+              ? "bottom-4 right-5 border border-black/10 dark:border-white/15 bg-white/80 dark:bg-[#141917]/80"
+              : "bottom-4 left-1/2 -translate-x-1/2 border border-[#34403A]/85 bg-[#141917]/80"
+          }`}
           role="group"
           aria-label="Background video and photo slides"
         >
@@ -230,14 +253,22 @@ export default function HeroBackgroundSlideshow({
                 onClick={() => setActiveIndex(idx)}
                 aria-label={label}
                 aria-pressed={isActive}
-                className="relative h-1.5 overflow-hidden rounded-full bg-white/25 transition-all cursor-pointer"
+                className={`relative h-1.5 overflow-hidden rounded-full transition-all cursor-pointer ${
+                  scrimMode === "editorial-left"
+                    ? "bg-[#0A0D0B]/20 dark:bg-white/30"
+                    : "bg-white/30"
+                }`}
                 style={{ width: isActive ? "36px" : "12px" }}
               >
                 {isActive && (
                   <span
                     key={`prog-${activeIndex}-${activeDurationMs}`}
                     style={{ animationDuration: `${activeDurationMs}ms` }}
-                    className="ppr-slide-progress absolute inset-0 rounded-full bg-[#F68211]"
+                    className={`ppr-slide-progress absolute inset-0 rounded-full ${
+                      scrimMode === "editorial-left"
+                        ? "bg-[#166534] dark:bg-[#86EFAC]"
+                        : "bg-[#86EFAC]"
+                    }`}
                   />
                 )}
               </button>

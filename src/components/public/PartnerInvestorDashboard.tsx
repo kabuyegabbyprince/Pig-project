@@ -294,7 +294,7 @@ export default function PartnerInvestorDashboard({
               onClick={() => setIntent("INVEST")}
               className={`rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
                 intent === "INVEST"
-                  ? "bg-[#F68211] text-[#0B121E]"
+                  ? "bg-[#1F7A4D] text-white"
                   : "text-[#9BAAC0] hover:text-[#F5F7FB]"
               }`}
             >
@@ -305,7 +305,7 @@ export default function PartnerInvestorDashboard({
               onClick={() => setIntent("DONATE")}
               className={`rounded-lg py-2 text-xs font-semibold transition-all cursor-pointer ${
                 intent === "DONATE"
-                  ? "bg-[#F68211] text-[#0B121E]"
+                  ? "bg-[#1F7A4D] text-white"
                   : "text-[#9BAAC0] hover:text-[#F5F7FB]"
               }`}
             >
@@ -322,7 +322,7 @@ export default function PartnerInvestorDashboard({
               value={organizationName}
               onChange={(e) => setOrganizationName(e.target.value)}
               placeholder="Optional organization name"
-              className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2 text-sm text-[#F5F7FB] focus:border-[#F68211] focus:outline-none"
+              className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2 text-sm text-[#F5F7FB] focus:border-[#1F7A4D] focus:outline-none"
             />
           </div>
 
@@ -331,7 +331,7 @@ export default function PartnerInvestorDashboard({
               <span className="uppercase tracking-wider text-[#9BAAC0]">
                 {intent === "INVEST" ? "Capital Allocation (RWF)" : "Contribution Amount (RWF)"}
               </span>
-              <span className="text-sm font-bold text-[#FFB347] tabular-nums">
+              <span className="text-sm font-bold text-[#166534] dark:text-[#86EFAC] tabular-nums">
                 {amount.toLocaleString()} RWF
               </span>
             </div>
@@ -342,7 +342,7 @@ export default function PartnerInvestorDashboard({
               step={150000}
               value={Math.min(25000000, Math.max(150000, amount))}
               onChange={(e) => setAmount(Number(e.target.value))}
-              className="w-full accent-[#F68211] cursor-pointer"
+              className="w-full accent-[#1F7A4D] cursor-pointer"
             />
             <div className="mt-2 flex flex-wrap gap-2">
               {[600_000, 1_500_000, 5_000_000, 10_000_000].map((preset) => (
@@ -352,8 +352,8 @@ export default function PartnerInvestorDashboard({
                   onClick={() => setAmount(preset)}
                   className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                     amount === preset
-                      ? "border-[#F68211] bg-[#F68211]/15 text-[#FFB347]"
-                      : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#F68211]/60"
+                      ? "border-[#1F7A4D] bg-[#1F7A4D]/15 text-[#166534] dark:text-[#86EFAC]"
+                      : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#1F7A4D]/60"
                   }`}
                 >
                   {formatCompactRwf(preset)}
@@ -379,8 +379,8 @@ export default function PartnerInvestorDashboard({
                   onClick={() => setHorizonYears(yr)}
                   className={`rounded-lg border py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     horizonYears === yr
-                      ? "border-[#F68211] bg-[#F68211] text-[#0B121E]"
-                      : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#F68211]/60"
+                      ? "border-[#1F7A4D] bg-[#1F7A4D] text-white"
+                      : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#1F7A4D]/60"
                   }`}
                 >
                   {yr}Y
@@ -394,7 +394,7 @@ export default function PartnerInvestorDashboard({
               type="button"
               onClick={handleSaveProfile}
               disabled={saving}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#F68211] py-2.5 text-xs sm:text-sm font-bold text-[#0B121E] hover:bg-[#DC6E06] transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#1F7A4D] py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#17603B] transition-colors cursor-pointer disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
               <span>{saving ? "Saving..." : "Save to My Partner Profile"}</span>
@@ -429,7 +429,7 @@ export default function PartnerInvestorDashboard({
               <div className="text-[11px] font-semibold text-[#9BAAC0]">
                 {intent === "INVEST" ? `Projected ROI (${horizonYears}Y)` : "Social Return Ratio"}
               </div>
-              <div className="font-isoko-display mt-1 text-lg sm:text-xl font-bold text-[#F68211] tabular-nums">
+              <div className="font-isoko-display mt-1 text-lg sm:text-xl font-bold text-[#166534] dark:text-[#86EFAC] tabular-nums">
                 {intent === "INVEST"
                   ? `+${projection.totalRoiPct}%`
                   : `${projection.sroiMultiple}x`}
@@ -451,7 +451,7 @@ export default function PartnerInvestorDashboard({
               <div className="text-[11px] font-semibold text-[#9BAAC0]">
                 Starter Pigs Funded
               </div>
-              <div className="font-isoko-display mt-1 text-lg sm:text-xl font-bold text-[#FFB347] tabular-nums">
+              <div className="font-isoko-display mt-1 text-lg sm:text-xl font-bold text-[#166534] dark:text-[#A7F3D0] tabular-nums">
                 {projection.starterPigs.toLocaleString()}
               </div>
             </div>
@@ -467,11 +467,11 @@ export default function PartnerInvestorDashboard({
               </span>
               <div className="flex items-center gap-3 text-[11px] text-[#9BAAC0]">
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#F68211]" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#1F7A4D]" />
                   {intent === "INVEST" ? "Projected Return" : "Herd Value"}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-sm bg-[#38BDF8]" />
+                  <span className="h-2.5 w-2.5 rounded-sm bg-[#8B9892]" />
                   Herd Asset Value
                 </span>
               </div>
@@ -513,7 +513,7 @@ export default function PartnerInvestorDashboard({
                         width={barW}
                         height={h1}
                         rx="4"
-                        fill="#F68211"
+                        fill="#1F7A4D"
                       />
                       <rect
                         x={cx + 3}
@@ -521,7 +521,7 @@ export default function PartnerInvestorDashboard({
                         width={barW}
                         height={h2}
                         rx="4"
-                        fill="#38BDF8"
+                        fill="#8B9892"
                       />
                       <text
                         x={cx}

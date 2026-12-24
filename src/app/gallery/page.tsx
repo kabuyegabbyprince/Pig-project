@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import GalleryCollection from "@/components/public/gallery-collection";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
+import sowPigletsImg from "@/assets/images/sow_piglets_rwanda_farm_1798062753465.jpg";
 
 export const dynamic = "force-dynamic";
 
@@ -43,85 +44,53 @@ export default async function GalleryPage() {
     console.error("Failed to load gallery items:", error);
   }
 
-  const categories = Array.from(
-    new Set(
-      items
-        .map((item) => item.category?.trim())
-        .filter((cat): cat is string => Boolean(cat))
-    )
-  );
+  // Ensure the signature rural farm sow & piglets photo leads the field gallery
+  items.unshift({
+    id: "featured-sow-piglets",
+    title: "Mother Sow & Piglets on Cooperative Farm",
+    description:
+      "Clean, biosecure rural pig husbandry supporting revolving village pass-on growth.",
+    imageUrl: sowPigletsImg.src,
+    category: "Livestock",
+    location: "Rusororo Sector · Gasabo District",
+    photoDate: null,
+    photographer: null,
+  });
 
   return (
-    <div className="isoko-site min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased">
+    <div className="isoko-site isoko-page-white min-h-screen flex flex-col bg-white dark:bg-[#141917] text-black dark:text-white antialiased">
       <PublicNavbar activePath="/gallery" />
 
-      <section className="relative overflow-hidden border-b border-[#253752] bg-[#081426]/45 pt-16 pb-14 sm:pt-20 sm:pb-16">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#F68211]/18 blur-3xl animate-isoko-float-soft"
-        />
-        <div className="app-container relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 isoko-page-enter">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#FFB347]">
-              Field Documentation
-            </p>
-            <h1 className="font-isoko-display mt-2 text-3xl font-bold tracking-tight text-white sm:text-5xl text-balance">
-              Project Field <span className="isoko-text-gradient">Gallery</span>
+      <main className="flex-1 pt-[64px]">
+        <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-8 pb-12 sm:pt-10 sm:pb-14">
+          {/* Centered Title Header */}
+          <div className="text-center max-w-2xl mx-auto mb-5">
+            <h1 className="font-isoko-display text-2xl sm:text-4xl font-bold tracking-tight text-black dark:text-[#86EFAC]">
+              Our Gallery
             </h1>
-            <p className="mt-4 text-sm leading-relaxed text-[#9BAAC0] sm:text-base">
-              A visual narrative of rural families, livestock assets, veterinary follow-ups,
-              and revolving community impact across Rwanda.
-            </p>
-            {items.length > 0 && (
-              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#9BAAC0]">
-                <span className="tabular-nums text-[#FFB347] font-bold">{items.length}</span>
-                <span>{items.length === 1 ? "photograph" : "photographs"}</span>
-                {categories.length > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums text-[#F5F7FB] font-bold">{categories.length}</span>
-                    <span>{categories.length === 1 ? "category" : "categories"}</span>
-                  </>
-                )}
-              </div>
-            )}
           </div>
-        </div>
-      </section>
 
-      <main className="app-container mx-auto max-w-7xl px-4 py-12 sm:py-16 sm:px-6 lg:px-8">
-        {items.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#253752] bg-[#101A2B] p-12 text-center text-[#9BAAC0]">
-            <p className="text-sm font-medium">
-              Our gallery is currently being curated. Please check back shortly.
-            </p>
+          {items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[#C7D4CC] dark:border-[#34403A] bg-white dark:bg-[#1D2421] p-12 text-center text-black dark:text-[#D1D8D3]">
+              <p className="text-sm font-medium">
+                Our gallery is currently being curated. Please check back shortly.
+              </p>
+            </div>
+          ) : (
+            <GalleryCollection items={items} />
+          )}
+
+          <div className="mt-12 text-center">
+            <Link
+              href="/"
+              prefetch={false}
+              className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#1F7A4D] hover:bg-[#17603B] px-6 py-3 text-xs sm:text-sm font-semibold text-white transition-all whitespace-nowrap"
+            >
+              <span>Back to Home</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-        ) : (
-          <GalleryCollection
-            items={items.map((item) => ({
-              id: item.id,
-              title: item.title,
-              description: item.description,
-              imageUrl: item.imageUrl,
-              category: item.category,
-              location: item.location,
-              photoDate: item.photoDate,
-              photographer: item.photographer,
-            }))}
-            categories={categories}
-          />
-        )}
-
-        <div className="mt-12 text-center">
-          <Link
-            href="/"
-            prefetch={false}
-            className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] px-6 py-3 text-xs sm:text-sm font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 whitespace-nowrap"
-          >
-            <span>Back to Home</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+        </section>
       </main>
 
       <PublicFooter />

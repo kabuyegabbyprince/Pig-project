@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Building2,
   Calendar,
-  CheckCircle2,
   Mail,
   MapPin,
   Phone,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
-import CooperativeBeneficiariesSection from "@/components/public/cooperative-beneficiaries-section";
 import { getPublicWebsiteData } from "@/components/public/public-data";
 import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
 import { prisma } from "@/lib/prisma";
@@ -260,74 +258,35 @@ export default async function CooperativeDetailPage({
       ? Math.min(100, Math.round((totalPigsReturned / expectedTotalReturns) * 100))
       : 0;
 
-  const relatedPhotos = data.galleryPhotos
-    .filter((p) => {
-      const hay = `${p.title} ${p.description || ""} ${p.location || ""}`.toLowerCase();
-      return (
-        hay.includes(coop.name.toLowerCase()) ||
-        hay.includes(coop.cellName.toLowerCase()) ||
-        (coop.districtName ? hay.includes(coop.districtName.toLowerCase()) : false)
-      );
-    })
-    .slice(0, 6);
-
   const joinedLabel = new Date(coop.joinedDate).toLocaleDateString("en-GB", {
     year: "numeric",
     month: "long",
     day: "numeric",
   });
 
-  const achievements: string[] = [];
-  if (coop.familiesCount > 0) {
-    achievements.push(
-      `Active organization uniting ${coop.familiesCount} member ${
-        coop.familiesCount === 1 ? "household" : "households"
-      } in ${coop.cellName} Cell`
-    );
-  }
-  if (totalDistributed > 0) {
-    achievements.push(
-      `Coordinated ${totalDistributed} starter pig ${
-        totalDistributed === 1 ? "allocation" : "allocations"
-      } among community members`
-    );
-  }
-  if (coop.pigletsBornCount > 0) {
-    achievements.push(
-      `Recorded ${coop.pigletsBornCount} healthy piglets born across member farms`
-    );
-  }
-  if (totalPigsReturned > 0) {
-    achievements.push(
-      `Returned ${totalPigsReturned} weaned ${
-        totalPigsReturned === 1 ? "piglet" : "piglets"
-      } into the community revolving fund`
-    );
-  }
-
   return (
-    <div className="isoko-site isoko-dashboard-content min-h-screen bg-[#0B121E] text-[#F5F7FB] antialiased">
+    <div className="isoko-site isoko-page-white isoko-dashboard-content min-h-screen flex flex-col bg-white dark:bg-[#141917] text-black dark:text-white antialiased">
       <PublicNavbar activePath="/cooperatives" />
 
-      <main className="isoko-page-enter py-10 sm:py-14">
+      <main className="isoko-page-enter flex-1 pt-24 pb-12 sm:pt-28 sm:pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
           {/* Breadcrumb */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#9BAAC0]">
-              <Link href="/" className="hover:text-white transition-colors">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-black/70 dark:text-[#9BAAC0]">
+              <Link href="/" className="hover:text-black dark:hover:text-white transition-colors">
                 Home
               </Link>
               <span>/</span>
-              <Link href="/cooperatives" className="hover:text-white transition-colors">
+              <Link href="/cooperatives" className="hover:text-black dark:hover:text-white transition-colors">
                 Cooperatives
               </Link>
               <span>/</span>
-              <span className="text-white">{coop.name}</span>
+              <span className="text-black dark:text-white">{coop.name}</span>
             </div>
 
             <Link
               href="/cooperatives"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFB347] hover:text-[#F68211] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-black dark:text-[#86EFAC] hover:underline transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to All Cooperatives</span>
@@ -638,105 +597,6 @@ export default async function CooperativeDetailPage({
               </div>
             </section>
           </div>
-
-          {/* ================================================================
-              5. BENEFICIARIES PHOTO LAYOUT WITH SEARCH
-              ================================================================ */}
-          <CooperativeBeneficiariesSection
-            beneficiaries={linkedFamilies}
-            memberUsers={memberUsers}
-            cooperativeName={coop.name}
-            cellName={coop.cellName}
-          />
-
-          {/* ================================================================
-              ACHIEVEMENTS, ACTIVITIES & RELATED FIELD PHOTOGRAPHS
-              ================================================================ */}
-          <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
-              <h2 className="border-b border-[#E2E8F0] pb-3 text-lg font-bold text-[#101827]">
-                Cooperative Milestones
-              </h2>
-              {achievements.length === 0 ? (
-                <p className="mt-4 text-sm text-[#475569]">
-                  Cooperative milestones will appear here as distributions and litter
-                  returns are recorded.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {achievements.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2.5 text-sm text-[#475569]"
-                    >
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#B85400]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
-              <h2 className="border-b border-[#E2E8F0] pb-3 text-lg font-bold text-[#101827]">
-                Core Cooperative Activities
-              </h2>
-              <ul className="mt-4 space-y-3">
-                {coop.mainActivities.map((act) => (
-                  <li
-                    key={act}
-                    className="flex items-start gap-2.5 text-sm text-[#475569]"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FF8A00]" />
-                    <span>{act}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-
-          {relatedPhotos.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-[#101827]">
-                  Related Field Photographs
-                </h2>
-                {coop.districtSlug && (
-                  <Link
-                    href={`/locations/${coop.districtSlug}`}
-                    className="text-xs font-semibold text-[#B85400] hover:underline"
-                  >
-                    Explore {coop.districtName} District &rarr;
-                  </Link>
-                )}
-              </div>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {relatedPhotos.map((photo) => (
-                  <div
-                    key={photo.id}
-                    className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white"
-                  >
-                    <div className="aspect-[4/3] bg-[#F1F5F9]">
-                      <SafePublicImage
-                        src={photo.imageUrl}
-                        alt={photo.title}
-                        fallbackLabel={photo.title}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <div className="text-xs text-[#475569]">
-                        {photo.location || coop.cellName}
-                      </div>
-                      <div className="mt-1 text-sm font-semibold text-[#101827]">
-                        {photo.title}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       </main>
 

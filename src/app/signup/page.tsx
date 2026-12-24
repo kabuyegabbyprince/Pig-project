@@ -176,7 +176,7 @@ function PartnerAccessContent() {
           <div>
             <Link
               href="/partner"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9BAAC0] hover:text-[#F68211] transition-colors mb-4"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9BAAC0] hover:text-[#166534] dark:hover:text-[#86EFAC] transition-colors mb-4"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Partner Portal</span>
@@ -204,7 +204,7 @@ function PartnerAccessContent() {
               onClick={() => switchMode("signin")}
               className={`rounded-lg py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 mode === "signin"
-                  ? "bg-[#F68211] text-[#0B121E] shadow-sm"
+                  ? "bg-[#1F7A4D] text-white shadow-sm"
                   : "text-[#9BAAC0] hover:text-[#F5F7FB]"
               }`}
             >
@@ -217,7 +217,7 @@ function PartnerAccessContent() {
               onClick={() => switchMode("signup")}
               className={`rounded-lg py-2.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                 mode === "signup"
-                  ? "bg-[#F68211] text-[#0B121E] shadow-sm"
+                  ? "bg-[#1F7A4D] text-white shadow-sm"
                   : "text-[#9BAAC0] hover:text-[#F5F7FB]"
               }`}
             >
@@ -228,15 +228,15 @@ function PartnerAccessContent() {
           {mode === "signin" ? (
             <form onSubmit={handleSignIn} className="space-y-4">
               {signInSuccess && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 p-3 text-xs font-medium text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
                   <span>{signInSuccess}</span>
                 </div>
               )}
 
               {signInError && (
-                <div className="flex items-start gap-2.5 rounded-lg border border-[#F68211]/45 bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5]">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#F68211] mt-0.5" />
+                <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/45 bg-rose-500/12 p-3 text-xs font-medium text-rose-700 dark:text-[#fca5a5]">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
                   <span>{signInError}</span>
                 </div>
               )}
@@ -256,7 +256,7 @@ function PartnerAccessContent() {
                     value={signInContact}
                     onChange={(e) => setSignInContact(e.target.value)}
                     placeholder="partner@example.com or 0780000000"
-                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] pl-9 pr-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all disabled:opacity-60"
+                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] pl-9 pr-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#1F7A4D] focus:outline-none focus:ring-2 focus:ring-[#1F7A4D]/25 transition-all disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -276,7 +276,7 @@ function PartnerAccessContent() {
                     value={signInPassword}
                     onChange={(e) => setSignInPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] pl-9 pr-10 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all disabled:opacity-60"
+                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] pl-9 pr-10 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#1F7A4D] focus:outline-none focus:ring-2 focus:ring-[#1F7A4D]/25 transition-all disabled:opacity-60"
                   />
                   <button
                     type="button"
@@ -290,7 +290,7 @@ function PartnerAccessContent() {
               </div>
 
               <div className="rounded-xl border border-[#253752] bg-[#0B121E]/70 p-3 text-xs text-[#9BAAC0] flex items-start gap-2.5">
-                <TrendingUp className="h-4 w-4 text-[#FFB347] shrink-0 mt-0.5" />
+                <TrendingUp className="h-4 w-4 text-[#166534] dark:text-[#86EFAC] shrink-0 mt-0.5" />
                 <span>
                   Track your <strong className="text-[#F5F7FB]">impact metrics</strong>,{" "}
                   <strong className="text-[#F5F7FB]">ROI projections</strong>, herd growth, and live cooperative pass-on progress.
@@ -300,9 +300,9 @@ function PartnerAccessContent() {
               <button
                 type="submit"
                 disabled={signInLoading}
-                className="isoko-hover-glow w-full flex items-center justify-center gap-2 rounded-lg bg-[#F68211] py-3 text-sm font-bold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 cursor-pointer disabled:opacity-60"
+                className="isoko-hover-glow w-full flex items-center justify-center gap-2 rounded-lg bg-[#1F7A4D] py-3 text-sm font-bold text-white hover:bg-[#17603B] transition-all shadow-lg shadow-[#1F7A4D]/25 cursor-pointer disabled:opacity-60"
               >
-                {signInLoading && <Loader2 className="h-4 w-4 animate-spin text-[#0B121E]" />}
+                {signInLoading && <Loader2 className="h-4 w-4 animate-spin text-white" />}
                 <span>{signInLoading ? "Signing in..." : "Sign In to Investor & Impact Portal"}</span>
               </button>
 
@@ -311,16 +311,16 @@ function PartnerAccessContent() {
                 <button
                   type="button"
                   onClick={() => switchMode("signup")}
-                  className="font-semibold text-[#FFB347] hover:underline cursor-pointer"
+                  className="font-semibold text-[#166534] dark:text-[#86EFAC] hover:underline cursor-pointer"
                 >
                   Create one
                 </button>
               </p>
             </form>
           ) : signUpSuccess ? (
-            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-5 text-sm text-emerald-200 space-y-4">
-              <div className="font-semibold flex items-center gap-2 text-emerald-300">
-                <ShieldCheck className="h-5 w-5 text-emerald-400 shrink-0" />
+            <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/12 p-5 text-sm text-emerald-800 dark:text-emerald-200 space-y-4">
+              <div className="font-semibold flex items-center gap-2 text-emerald-700 dark:text-emerald-300">
+                <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <span>
                   {signUpSuccess.pendingApproval
                     ? "Application Submitted"
@@ -335,7 +335,7 @@ function PartnerAccessContent() {
                   setSignInContact(signUpSuccess.loginIdentifier);
                   switchMode("signin");
                 }}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#F68211] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1F7A4D] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#17603B] transition-colors cursor-pointer"
               >
                 <span>Go to Partner Sign In</span>
                 <ArrowRight className="h-4 w-4" />
@@ -344,8 +344,8 @@ function PartnerAccessContent() {
           ) : (
             <form onSubmit={handleSignUp} className="space-y-4">
               {signUpError && (
-                <div className="flex items-start gap-2.5 rounded-lg bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5] border border-[#F68211]/40">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#F68211] mt-0.5" />
+                <div className="flex items-start gap-2.5 rounded-lg bg-rose-500/12 p-3 text-xs font-medium text-rose-700 dark:text-[#fca5a5] border border-rose-500/40">
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
                   <span>{signUpError}</span>
                 </div>
               )}
@@ -361,11 +361,11 @@ function PartnerAccessContent() {
                     onClick={() => setIntent("DONATE")}
                     className={`flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                       intent === "DONATE"
-                        ? "border-[#F68211] bg-[#F68211]/15 text-[#F5F7FB] shadow-[0_0_24px_-8px_rgba(246,130,17,0.5)]"
-                        : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#F68211]/50 hover:text-[#F5F7FB]"
+                        ? "border-[#1F7A4D] bg-[#D6EFE0] dark:bg-[#228B4E]/20 text-[#0A0D0B] dark:text-[#F5F7FB] shadow-[0_0_24px_-8px_rgba(31,122,77,0.35)]"
+                        : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#1F7A4D]/50 hover:text-[#F5F7FB]"
                     }`}
                   >
-                    <Heart className={`h-4 w-4 ${intent === "DONATE" ? "text-[#F68211]" : "text-[#6B7D96]"}`} />
+                    <Heart className={`h-4 w-4 ${intent === "DONATE" ? "text-[#1F7A4D] dark:text-[#86EFAC]" : "text-[#6B7D96]"}`} />
                     <span>Donate / Supporter</span>
                   </button>
 
@@ -374,17 +374,17 @@ function PartnerAccessContent() {
                     onClick={() => setIntent("INVEST")}
                     className={`flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                       intent === "INVEST"
-                        ? "border-[#FFB347] bg-[#FFB347]/15 text-[#F5F7FB] shadow-[0_0_24px_-8px_rgba(255,179,71,0.45)]"
-                        : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#FFB347]/50 hover:text-[#F5F7FB]"
+                        ? "border-[#1F7A4D] bg-[#D6EFE0] dark:bg-[#228B4E]/20 text-[#0A0D0B] dark:text-[#F5F7FB] shadow-[0_0_24px_-8px_rgba(31,122,77,0.35)]"
+                        : "border-[#253752] bg-[#0B121E] text-[#9BAAC0] hover:border-[#1F7A4D]/50 hover:text-[#F5F7FB]"
                     }`}
                   >
-                    <TrendingUp className={`h-4 w-4 ${intent === "INVEST" ? "text-[#FFB347]" : "text-[#6B7D96]"}`} />
+                    <TrendingUp className={`h-4 w-4 ${intent === "INVEST" ? "text-[#1F7A4D] dark:text-[#86EFAC]" : "text-[#6B7D96]"}`} />
                     <span>Invest / Partner</span>
                   </button>
                 </div>
                 <p className="text-[11px] text-[#9BAAC0]">
                   {intent === "INVEST" ? (
-                    <span className="text-[#FFB347]">
+                    <span className="text-[#166534] dark:text-[#86EFAC]">
                       Investor &amp; official partner accounts are reviewed by our Super Admin before activation.
                     </span>
                   ) : (
@@ -406,7 +406,7 @@ function PartnerAccessContent() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Jean Bosco"
-                    className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                    className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#1F7A4D] focus:outline-none focus:ring-2 focus:ring-[#1F7A4D]/25 transition-all"
                   />
                 </div>
                 <div>
@@ -418,7 +418,7 @@ function PartnerAccessContent() {
                     value={organizationName}
                     onChange={(e) => setOrganizationName(e.target.value)}
                     placeholder="e.g. Impact Fund Ltd"
-                    className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                    className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#1F7A4D] focus:outline-none focus:ring-2 focus:ring-[#1F7A4D]/25 transition-all"
                   />
                 </div>
               </div>
@@ -433,7 +433,7 @@ function PartnerAccessContent() {
                   value={contact}
                   onChange={(e) => setContact(e.target.value)}
                   placeholder="partner@example.com or 0780000000"
-                  className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                  className="mt-1.5 w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#1F7A4D] focus:outline-none focus:ring-2 focus:ring-[#1F7A4D]/25 transition-all"
                 />
               </div>
 
@@ -449,7 +449,7 @@ function PartnerAccessContent() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 pr-10 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#F68211] focus:outline-none focus:ring-2 focus:ring-[#F68211]/25 transition-all"
+                    className="w-full rounded-lg border border-[#253752] bg-[#0B121E] px-3.5 pr-10 py-2.5 text-sm text-[#F5F7FB] placeholder:text-[#6B7D96] focus:border-[#1F7A4D] focus:outline-none focus:ring-2 focus:ring-[#1F7A4D]/25 transition-all"
                   />
                   <button
                     type="button"
@@ -465,9 +465,9 @@ function PartnerAccessContent() {
               <button
                 type="submit"
                 disabled={signUpLoading}
-                className="isoko-hover-glow w-full flex items-center justify-center gap-2 rounded-lg bg-[#F68211] py-3 text-sm font-bold text-[#0B121E] hover:bg-[#DC6E06] transition-all shadow-lg shadow-[#F68211]/25 cursor-pointer disabled:opacity-50"
+                className="isoko-hover-glow w-full flex items-center justify-center gap-2 rounded-lg bg-[#1F7A4D] py-3 text-sm font-bold text-white hover:bg-[#17603B] transition-all shadow-lg shadow-[#1F7A4D]/25 cursor-pointer disabled:opacity-50"
               >
-                {signUpLoading && <Loader2 className="h-4 w-4 animate-spin text-[#0B121E]" />}
+                {signUpLoading && <Loader2 className="h-4 w-4 animate-spin text-white" />}
                 <span>
                   {signUpLoading
                     ? "Creating Account..."
@@ -482,7 +482,7 @@ function PartnerAccessContent() {
                 <button
                   type="button"
                   onClick={() => switchMode("signin")}
-                  className="font-semibold text-[#FFB347] hover:underline cursor-pointer"
+                  className="font-semibold text-[#166534] dark:text-[#86EFAC] hover:underline cursor-pointer"
                 >
                   Sign in here
                 </button>
@@ -492,7 +492,7 @@ function PartnerAccessContent() {
 
           <div className="border-t border-[#253752] pt-3.5 text-center text-[11px] text-[#6B7D96]">
             Are you a field or admin staff member?{" "}
-            <Link href="/login" className="text-[#9BAAC0] hover:text-[#F68211] underline">
+            <Link href="/login" className="text-[#9BAAC0] hover:text-[#166534] dark:hover:text-[#86EFAC] underline">
               Staff Login
             </Link>
           </div>
@@ -509,7 +509,7 @@ export default function SignupPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center bg-[#0B121E] text-sm text-[#9BAAC0]">
-          <Loader2 className="h-5 w-5 animate-spin mr-2 text-[#F68211]" />
+          <Loader2 className="h-5 w-5 animate-spin mr-2 text-[#1F7A4D]" />
           Loading Partner Portal...
         </div>
       }

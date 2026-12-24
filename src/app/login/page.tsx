@@ -135,14 +135,14 @@ function LoginForm() {
           <Link
             href="/"
             prefetch={false}
-            className="inline-flex items-center gap-2 text-xs font-medium text-[#9BAAC0] hover:text-[#F68211] transition-colors mb-6"
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#9BAAC0] hover:text-[#166534] dark:hover:text-[#86EFAC] transition-colors mb-6"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to public website</span>
           </Link>
           <div className="flex justify-center">
-            <div className="inline-flex items-center justify-center rounded-2xl bg-white px-4 py-2.5 shadow-lg border border-[#253752] transition-transform duration-300 hover:scale-105">
-              <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-14 w-auto object-contain" />
+            <div className="keep-light inline-flex items-center justify-center rounded-2xl bg-white px-4 py-2.5 shadow-lg border border-[#C7D4CC] transition-transform duration-300 hover:scale-105">
+              <img src="/pplog-.png?v=4" alt="Pig Project Rwanda" className="h-14 w-auto object-contain" />
             </div>
           </div>
           <h1 className="font-isoko-display mt-5 text-3xl font-bold tracking-tight text-[#F5F7FB]">
@@ -156,21 +156,21 @@ function LoginForm() {
         <div className="rounded-2xl border border-[#253752] bg-[#101A2B]/95 backdrop-blur-md p-6 sm:p-8 shadow-[0_24px_70px_-20px_rgba(0,0,0,0.85)]">
           {loading && (
             <div className="mb-5 flex items-center gap-2.5 rounded-lg border border-[#253752] bg-[#162338] p-3 text-xs font-medium text-[#F5F7FB]">
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#F68211]" />
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#1F7A4D]" />
               <span>Verifying credentials and loading workspace...</span>
             </div>
           )}
 
           {successMessage && !loading && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#FFB347]/40 bg-[#FFB347]/12 p-3 text-xs font-medium text-[#f3c474]">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FFB347] mt-0.5" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/12 p-3 text-xs font-medium text-emerald-700 dark:text-[#86EFAC]">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-[#86EFAC] mt-0.5" />
               <span>{successMessage}</span>
             </div>
           )}
 
           {error && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-[#F68211]/45 bg-[#F68211]/12 p-3 text-xs font-medium text-[#fca5a5]">
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#F68211] mt-0.5" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-rose-500/45 bg-rose-500/12 p-3 text-xs font-medium text-rose-700 dark:text-[#fca5a5]">
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-500 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
@@ -190,7 +190,7 @@ function LoginForm() {
                   disabled={loading}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-9 pr-3 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] placeholder:text-[#6B7D96] focus:bg-[#0B121E] focus:border-[#F68211] focus:ring-2 focus:ring-[#F68211]/25 outline-none transition-all disabled:opacity-60"
+                  className="block w-full pl-9 pr-3 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] placeholder:text-[#6B7D96] focus:bg-[#0B121E] focus:border-[#1F7A4D] focus:ring-2 focus:ring-[#1F7A4D]/25 outline-none transition-all disabled:opacity-60"
                   placeholder="name@example.com or +250 788 000 000"
                 />
               </div>
@@ -213,7 +213,7 @@ function LoginForm() {
                   value={selectedRole}
                   onChange={(e) => setSelectedRole(e.target.value)}
                   disabled={loading}
-                  className="block w-full pl-9 pr-8 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] focus:bg-[#0B121E] focus:border-[#F68211] focus:ring-2 focus:ring-[#F68211]/25 outline-none transition-all disabled:opacity-60 cursor-pointer"
+                  className="block w-full pl-9 pr-8 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] focus:bg-[#0B121E] focus:border-[#1F7A4D] focus:ring-2 focus:ring-[#1F7A4D]/25 outline-none transition-all disabled:opacity-60 cursor-pointer"
                 >
                   <option value="">-- Select Staff Role --</option>
                   {SIGN_IN_ROLE_OPTIONS.map((r) => (
@@ -239,7 +239,7 @@ function LoginForm() {
                   disabled={loading}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-9 pr-10 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] placeholder:text-[#6B7D96] focus:bg-[#0B121E] focus:border-[#F68211] focus:ring-2 focus:ring-[#F68211]/25 outline-none transition-all disabled:opacity-60"
+                  className="block w-full pl-9 pr-10 py-2.5 border border-[#253752] rounded-lg text-sm bg-[#0B121E] text-[#F5F7FB] placeholder:text-[#6B7D96] focus:bg-[#0B121E] focus:border-[#1F7A4D] focus:ring-2 focus:ring-[#1F7A4D]/25 outline-none transition-all disabled:opacity-60"
                   placeholder="••••••••"
                 />
                 <button
@@ -256,9 +256,9 @@ function LoginForm() {
             <button
               type="submit"
               disabled={loading}
-              className="isoko-hover-glow w-full flex justify-center items-center py-2.5 px-4 rounded-lg text-sm font-bold text-[#0B121E] bg-[#F68211] hover:bg-[#DC6E06] shadow-lg shadow-[#F68211]/25 disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer mt-2"
+              className="isoko-hover-glow w-full flex justify-center items-center py-2.5 px-4 rounded-lg text-sm font-bold text-white bg-[#1F7A4D] hover:bg-[#17603B] shadow-lg shadow-[#1F7A4D]/25 disabled:opacity-60 disabled:cursor-not-allowed transition-all cursor-pointer mt-2"
             >
-              {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2 text-[#0B121E]" /> : null}
+              {loading ? <Loader2 className="animate-spin h-4 w-4 mr-2 text-white" /> : null}
               {loading ? "Signing in..." : "Sign In to Workspace"}
             </button>
           </form>
@@ -266,7 +266,7 @@ function LoginForm() {
           <div className="mt-6 border-t border-[#253752] pt-4 text-center space-y-2">
             <p className="text-xs text-[#9BAAC0]">
               Partner, investor, or donor?{" "}
-              <Link href="/signup?mode=signin" className="font-semibold text-[#FFB347] hover:underline">
+              <Link href="/signup?mode=signin" className="font-semibold text-[#166534] dark:text-[#86EFAC] hover:underline">
                 Use Partner Sign In
               </Link>
             </p>

@@ -329,23 +329,23 @@ export function StorefrontClient({
       <header className="border-b border-[#253752] bg-[#101A2B]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="keep-light flex items-center shrink-0 rounded-lg bg-white px-2 py-1">
+            <Link href="/" prefetch={false} aria-label="Pig Project Rwanda home" className="keep-light flex items-center shrink-0 rounded-lg bg-white px-2 py-1 border border-[#C7D4CC]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
+              <img src="/pplog-.png?v=4" alt="Pig Project Rwanda" className="h-8 w-auto object-contain" />
             </Link>
             <Link
               href="/"
               prefetch={false}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#162338] px-3 py-2 text-xs font-semibold text-white hover:border-[#F68211] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#162338] px-3 py-2 text-xs font-semibold text-[#F5F7FB] hover:border-[#1F7A4D] transition-colors"
             >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#FFB347]" />
+              <ArrowLeft className="h-3.5 w-3.5 text-[#166534] dark:text-[#86EFAC]" />
               <span>Back to Home</span>
             </Link>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#F68211]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#166534] dark:text-[#86EFAC]">
                 Pig Project Rwanda &bull; Gebyian Website
               </p>
-              <h1 className="font-isoko-display text-lg sm:text-xl font-bold text-white">
+              <h1 className="font-isoko-display text-lg sm:text-xl font-bold text-[#F5F7FB]">
                 Gebyian Network Marketplace
               </h1>
             </div>
@@ -354,15 +354,15 @@ export function StorefrontClient({
           <div className="flex items-center gap-2.5">
             <Link
               href="/store/track"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#162338] px-3.5 py-2 text-xs font-semibold text-white hover:border-[#FFB347] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#253752] bg-[#162338] px-3.5 py-2 text-xs font-semibold text-[#F5F7FB] hover:border-[#1F7A4D] transition-colors"
             >
-              <Search className="h-3.5 w-3.5 text-[#FFB347]" />
+              <Search className="h-3.5 w-3.5 text-[#166534] dark:text-[#86EFAC]" />
               <span>Track My Order</span>
             </Link>
             <Link
               href="/login"
               prefetch={false}
-              className="isoko-hover-glow inline-flex items-center gap-1.5 rounded-xl bg-[#F68211] px-3.5 py-2 text-xs font-semibold text-[#0B121E] hover:bg-[#DC6E06] transition-colors"
+              className="isoko-hover-glow inline-flex items-center gap-1.5 rounded-xl bg-[#1F7A4D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#17603B] transition-colors"
             >
               <span>Staff Login</span>
             </Link>
@@ -388,11 +388,11 @@ export function StorefrontClient({
                       onClick={() => handleSectionChange("ALL")}
                       className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                         activeSection === "ALL"
-                          ? "bg-[#101827] text-white"
-                          : "border border-slate-200 bg-slate-50 text-[#101827] hover:border-[#FF8A00]"
+                          ? "bg-[#1F7A4D] text-white"
+                          : "border border-slate-200 bg-slate-50 text-[#0A0D0B] hover:border-[#1F7A4D]"
                       }`}
                     >
-                      <ShoppingBag className="h-3.5 w-3.5 text-[#FF8A00]" />
+                      <ShoppingBag className={`h-3.5 w-3.5 ${activeSection === "ALL" ? "text-white" : "text-[#1F7A4D]"}`} />
                       <span>All ({sectionCounts.ALL})</span>
                     </button>
                     <button
@@ -400,11 +400,11 @@ export function StorefrontClient({
                       onClick={() => handleSectionChange("ANIMALS")}
                       className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                         activeSection === "ANIMALS"
-                          ? "bg-[#101827] text-white"
-                          : "border border-slate-200 bg-slate-50 text-[#101827] hover:border-[#FF8A00]"
+                          ? "bg-[#1F7A4D] text-white"
+                          : "border border-slate-200 bg-slate-50 text-[#0A0D0B] hover:border-[#1F7A4D]"
                       }`}
                     >
-                      <Tag className="h-3.5 w-3.5 text-[#FF8A00]" />
+                      <Tag className={`h-3.5 w-3.5 ${activeSection === "ANIMALS" ? "text-white" : "text-[#1F7A4D]"}`} />
                       <span>Animals &amp; Livestock ({sectionCounts.ANIMALS})</span>
                     </button>
                     <button
@@ -412,11 +412,11 @@ export function StorefrontClient({
                       onClick={() => handleSectionChange("ANIMAL_FOOD")}
                       className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                         activeSection === "ANIMAL_FOOD"
-                          ? "bg-[#101827] text-white"
-                          : "border border-slate-200 bg-slate-50 text-[#101827] hover:border-[#FF8A00]"
+                          ? "bg-[#1F7A4D] text-white"
+                          : "border border-slate-200 bg-slate-50 text-[#0A0D0B] hover:border-[#1F7A4D]"
                       }`}
                     >
-                      <Wheat className="h-3.5 w-3.5 text-[#FF8A00]" />
+                      <Wheat className={`h-3.5 w-3.5 ${activeSection === "ANIMAL_FOOD" ? "text-white" : "text-[#1F7A4D]"}`} />
                       <span>Animal Food &amp; Feed ({sectionCounts.ANIMAL_FOOD})</span>
                     </button>
                     {sectionCounts.DISCOUNTS > 0 && (
@@ -425,8 +425,8 @@ export function StorefrontClient({
                         onClick={() => handleSectionChange("DISCOUNTS")}
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
                           activeSection === "DISCOUNTS"
-                            ? "bg-[#FF8A00] text-[#101827]"
-                            : "border border-orange-200 bg-orange-50 text-[#FF8A00] hover:bg-orange-100"
+                            ? "bg-[#1F7A4D] text-white"
+                            : "border border-[#C7D4CC] bg-[#EAF6EE] text-[#166534] hover:bg-[#D6EFE0]"
                         }`}
                       >
                         <Percent className="h-3.5 w-3.5" />
@@ -442,7 +442,7 @@ export function StorefrontClient({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search pigs, tags, feed..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs text-[#101827] focus:border-[#FF8A00] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs text-[#0A0D0B] focus:border-[#1F7A4D] focus:bg-white focus:outline-none"
                     />
                   </div>
                 </div>
@@ -457,8 +457,8 @@ export function StorefrontClient({
                         onClick={() => setSelectedCategory(cat)}
                         className={`rounded-lg px-3 py-1 text-xs font-semibold transition cursor-pointer ${
                           selectedCategory === cat
-                            ? "bg-[#FF8A00] text-[#101827]"
-                            : "border border-slate-200 bg-white text-slate-600 hover:border-[#FF8A00] hover:text-[#FF8A00]"
+                            ? "bg-[#1F7A4D] text-white"
+                            : "border border-slate-200 bg-white text-slate-600 hover:border-[#1F7A4D] hover:text-[#166534]"
                         }`}
                       >
                         {cat}
@@ -487,7 +487,7 @@ export function StorefrontClient({
                         className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition ${
                           isStockedOut
                             ? "border-rose-200/80 opacity-85"
-                            : "border-slate-200 hover:border-[#FF8A00]/60"
+                            : "border-slate-200 hover:border-[#1F7A4D]/60"
                         }`}
                       >
                         <div>
@@ -506,8 +506,8 @@ export function StorefrontClient({
                               <span
                                 className={`inline-flex rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
                                   product.storeSection === "ANIMAL_FOOD"
-                                    ? "bg-slate-100 text-[#101827]"
-                                    : "bg-orange-50 text-[#FF8A00]"
+                                    ? "bg-[#ECEFEF] text-[#0A0D0B]"
+                                    : "bg-[#D6EFE0] text-[#166534]"
                                 }`}
                               >
                                 {product.storeSection === "ANIMAL_FOOD" ? "Animal Food" : "Animals"}
@@ -524,7 +524,7 @@ export function StorefrontClient({
                             ) : (
                               <span
                                 className={`text-[11px] font-bold ${
-                                  isLowStock ? "text-[#FF8A00]" : "text-slate-500"
+                                  isLowStock ? "text-[#166534]" : "text-slate-500"
                                 }`}
                               >
                                 {isLowStock ? `Only ${product.stock} left!` : `${product.stock} in stock`}
@@ -533,16 +533,16 @@ export function StorefrontClient({
                           </div>
 
                           <div className="mt-2.5 flex items-start justify-between gap-2">
-                            <h2 className="text-base font-bold text-[#101827]">{product.name}</h2>
+                            <h2 className="text-base font-bold text-[#0A0D0B]">{product.name}</h2>
                             {product.hasActiveDiscount && (
-                              <span className="shrink-0 rounded-md bg-[#FF8A00] px-2 py-0.5 text-[11px] font-extrabold text-[#101827]">
+                              <span className="shrink-0 rounded-md bg-[#1F7A4D] px-2 py-0.5 text-[11px] font-extrabold text-white">
                                 -{product.discountPercent}%{product.discountLabel ? ` · ${product.discountLabel}` : ""}
                               </span>
                             )}
                           </div>
 
                           {product.sourcePigTag && (
-                            <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#FF8A00]">
+                            <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534]">
                               <Tag className="h-3 w-3" />
                               Vet-Cleared Tag: {product.sourcePigTag}
                             </p>
@@ -560,17 +560,17 @@ export function StorefrontClient({
                                 <span className="text-[11px] text-slate-400 line-through">
                                   {formatRwf(product.price)}
                                 </span>
-                                <span className="text-base font-extrabold text-[#FF8A00]">
+                                <span className="text-base font-extrabold text-[#166534]">
                                   {formatRwf(product.effectivePrice)}
                                 </span>
                               </div>
                             ) : (
-                              <p className="text-base font-bold text-[#101827]">
+                              <p className="text-base font-bold text-[#0A0D0B]">
                                 {formatRwf(product.price)}
                               </p>
                             )}
                             {product.isNegotiable && (
-                              <span className="mt-0.5 inline-flex rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                              <span className="mt-0.5 inline-flex rounded border border-[#C7D4CC] bg-[#EAF6EE] px-1.5 py-0.5 text-[10px] font-semibold text-[#166534]">
                                 Bargainable
                               </span>
                             )}
@@ -579,9 +579,9 @@ export function StorefrontClient({
                             type="button"
                             disabled={maxReached}
                             onClick={() => addToCart(product)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#101827] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1f2937] disabled:opacity-45 cursor-pointer transition"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F7A4D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#17603B] disabled:opacity-45 cursor-pointer transition"
                           >
-                            {!isStockedOut && <Plus className="h-3.5 w-3.5 text-[#FF8A00]" />}
+                            {!isStockedOut && <Plus className="h-3.5 w-3.5 text-white" />}
                             <span>
                               {isStockedOut ? "Stocked Out" : maxReached ? "Max Stock" : "Add to Cart"}
                             </span>
@@ -598,18 +598,18 @@ export function StorefrontClient({
             <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-5 lg:sticky lg:top-6">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div className="flex items-center gap-2">
-                  <ShoppingCart className="h-4.5 w-4.5 text-[#FF8A00]" />
-                  <h2 className="text-base font-bold text-[#101827]">Your Order Cart</h2>
+                  <ShoppingCart className="h-4.5 w-4.5 text-[#1F7A4D]" />
+                  <h2 className="text-base font-bold text-[#0A0D0B]">Your Order Cart</h2>
                 </div>
-                <span className="rounded-lg bg-orange-50 px-2.5 py-0.5 text-xs font-bold text-[#FF8A00]">
+                <span className="rounded-lg bg-[#EAF6EE] px-2.5 py-0.5 text-xs font-bold text-[#166534]">
                   {cart.reduce((s, c) => s + c.quantity, 0)} items
                 </span>
               </div>
 
               {confirmedOrder && (
-                <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 space-y-2">
-                  <div className="flex items-center gap-2 text-[#101827] font-bold text-sm">
-                    <CheckCircle2 className="h-4 w-4 text-[#FF8A00]" />
+                <div className="rounded-xl border border-[#C7D4CC] bg-[#EAF6EE] p-4 space-y-2">
+                  <div className="flex items-center gap-2 text-[#0A0D0B] font-bold text-sm">
+                    <CheckCircle2 className="h-4 w-4 text-[#1F7A4D]" />
                     <span>Order Placed: {confirmedOrder.orderNumber}</span>
                   </div>
                   <p className="text-xs text-slate-700">
@@ -618,7 +618,7 @@ export function StorefrontClient({
                   </p>
                   <Link
                     href={`/store/track?orderNumber=${encodeURIComponent(confirmedOrder.orderNumber)}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#FF8A00] underline"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#166534] underline"
                   >
                     Track Order Status →
                   </Link>
@@ -647,7 +647,7 @@ export function StorefrontClient({
                         <div className="min-w-0">
                           <p className="font-semibold text-[#101827] truncate">{item.product.name}</p>
                           <div className="flex items-center gap-1.5 text-[11px]">
-                            <span className="font-semibold text-[#FF8A00]">
+                            <span className="font-semibold text-[#166534]">
                               {formatRwf(item.product.effectivePrice)}
                             </span>
                             {item.product.hasActiveDiscount && (
@@ -692,7 +692,7 @@ export function StorefrontClient({
                           <span>Subtotal</span>
                           <span>{formatRwf(cartSummary.subtotal)}</span>
                         </div>
-                        <div className="flex items-center justify-between font-semibold text-[#FF8A00]">
+                        <div className="flex items-center justify-between font-semibold text-[#166534]">
                           <span>Discount Savings</span>
                           <span>-{formatRwf(cartSummary.discountSavings)}</span>
                         </div>
@@ -700,7 +700,7 @@ export function StorefrontClient({
                     )}
                     <div className="flex items-center justify-between pt-1">
                       <span className="font-bold uppercase text-slate-600">Order Total</span>
-                      <span className="text-lg font-extrabold text-[#101827]">
+                      <span className="text-lg font-extrabold text-[#0A0D0B]">
                         {formatRwf(cartSummary.total)}
                       </span>
                     </div>
@@ -712,32 +712,32 @@ export function StorefrontClient({
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Full Name *"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                     />
                     <input
                       required
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                       placeholder="Telephone (e.g. 0788...) *"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                     />
                     <input
                       type="email"
                       value={customerEmail}
                       onChange={(e) => setCustomerEmail(e.target.value)}
                       placeholder="Email (optional)"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                     />
                     <input
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value)}
                       placeholder="Delivery District / Sector / Cell"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                     />
                     <select
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                     >
                       <option value="MTN MoMo">MTN Mobile Money</option>
                       <option value="Airtel Money">Airtel Money</option>
@@ -747,9 +747,9 @@ export function StorefrontClient({
 
                     {/* Manager-Configured Pay-To Code */}
                     {!isCashOnDelivery && (
-                      <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 space-y-2">
+                      <div className="rounded-xl border border-[#C7D4CC] bg-[#EAF6EE] p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FF8A00]">
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#166534]">
                             <Wallet className="h-3.5 w-3.5" />
                             <span>Pay To Code</span>
                           </span>
@@ -757,7 +757,7 @@ export function StorefrontClient({
                             <button
                               type="button"
                               onClick={handleCopyPaymentCode}
-                              className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-white px-2 py-0.5 text-[10px] font-bold text-[#101827] hover:border-[#FF8A00] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#C7D4CC] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0A0D0B] hover:border-[#1F7A4D] cursor-pointer"
                             >
                               {copiedCode ? (
                                 <>
@@ -766,7 +766,7 @@ export function StorefrontClient({
                                 </>
                               ) : (
                                 <>
-                                  <Copy className="h-3 w-3 text-[#FF8A00]" />
+                                  <Copy className="h-3 w-3 text-[#1F7A4D]" />
                                   <span>Copy Code</span>
                                 </>
                               )}
@@ -775,19 +775,19 @@ export function StorefrontClient({
                         </div>
                         {activePaymentCode ? (
                           <div>
-                            <p className="font-mono text-sm font-extrabold text-[#101827] break-all">
+                            <p className="font-mono text-sm font-extrabold text-[#0A0D0B] break-all">
                               {activePaymentCode}
                             </p>
                             <p className="text-[11px] text-slate-600 mt-0.5">
                               {activePaymentLabel} &bull; Pay{" "}
-                              <span className="font-bold text-[#101827]">
+                              <span className="font-bold text-[#0A0D0B]">
                                 {formatRwf(cartSummary.total)}
                               </span>{" "}
                               using this code, then attach proof below.
                             </p>
                           </div>
                         ) : (
-                          <p className="text-[11px] text-amber-900">
+                          <p className="text-[11px] text-slate-700">
                             Manager payment code has not been published yet. Pay using official
                             Gebyian merchant details and attach your payment proof below.
                           </p>
@@ -798,7 +798,7 @@ export function StorefrontClient({
                     {/* Payment Proof Section (Paid Message OR Screenshot Image) */}
                     <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-bold text-[#101827]">
+                        <span className="text-[11px] font-bold text-[#0A0D0B]">
                           Payment Proof {isCashOnDelivery ? "(Optional for Cash)" : "*"}
                         </span>
                         <span className="text-[10px] text-slate-500">
@@ -812,14 +812,14 @@ export function StorefrontClient({
                           onClick={() => setProofMode("MESSAGE")}
                           className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                             proofMode === "MESSAGE"
-                              ? "bg-[#101827] text-white"
-                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#FF8A00]"
+                              ? "bg-[#1F7A4D] text-white"
+                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#1F7A4D]"
                           }`}
                         >
-                          <MessageSquareText className="h-3.5 w-3.5 text-[#FF8A00]" />
+                          <MessageSquareText className={`h-3.5 w-3.5 ${proofMode === "MESSAGE" ? "text-white" : "text-[#1F7A4D]"}`} />
                           <span>Paid Message</span>
                           {paymentProofMessage.trim() && (
-                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                            <CheckCircle2 className="h-3 w-3 text-[#A7F3D0]" />
                           )}
                         </button>
                         <button
@@ -827,14 +827,14 @@ export function StorefrontClient({
                           onClick={() => setProofMode("IMAGE")}
                           className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                             proofMode === "IMAGE"
-                              ? "bg-[#101827] text-white"
-                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#FF8A00]"
+                              ? "bg-[#1F7A4D] text-white"
+                              : "border border-slate-200 bg-white text-slate-600 hover:border-[#1F7A4D]"
                           }`}
                         >
-                          <ImagePlus className="h-3.5 w-3.5 text-[#FF8A00]" />
+                          <ImagePlus className={`h-3.5 w-3.5 ${proofMode === "IMAGE" ? "text-white" : "text-[#1F7A4D]"}`} />
                           <span>Screenshot</span>
                           {paymentProofImage && (
-                            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                            <CheckCircle2 className="h-3 w-3 text-[#A7F3D0]" />
                           )}
                         </button>
                       </div>
@@ -845,17 +845,17 @@ export function StorefrontClient({
                           value={paymentProofMessage}
                           onChange={(e) => setPaymentProofMessage(e.target.value)}
                           placeholder="Paste the MTN MoMo / Airtel Money / Bank paid confirmation SMS here..."
-                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                         />
                       ) : (
                         <div className="space-y-2">
-                          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-4 text-center hover:border-[#FF8A00] transition">
+                          <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-4 text-center hover:border-[#1F7A4D] transition">
                             {processingImage ? (
-                              <Loader2 className="h-5 w-5 animate-spin text-[#FF8A00]" />
+                              <Loader2 className="h-5 w-5 animate-spin text-[#1F7A4D]" />
                             ) : (
-                              <ImagePlus className="h-5 w-5 text-[#FF8A00]" />
+                              <ImagePlus className="h-5 w-5 text-[#1F7A4D]" />
                             )}
-                            <span className="text-[11px] font-semibold text-[#101827]">
+                            <span className="text-[11px] font-semibold text-[#0A0D0B]">
                               {processingImage
                                 ? "Preparing screenshot..."
                                 : proofImageName
@@ -888,7 +888,7 @@ export function StorefrontClient({
                                   setProofImageName("");
                                 }}
                                 aria-label="Remove payment screenshot"
-                                className="absolute right-2.5 top-2.5 rounded-full bg-[#101827]/85 p-1 text-white hover:bg-rose-600 cursor-pointer"
+                                className="absolute right-2.5 top-2.5 rounded-full bg-[#2B3330]/85 p-1 text-white hover:bg-rose-600 cursor-pointer"
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
@@ -901,7 +901,7 @@ export function StorefrontClient({
                         value={paymentReference}
                         onChange={(e) => setPaymentReference(e.target.value)}
                         placeholder="Transaction ID / Reference (optional)"
-                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono focus:border-[#FF8A00] focus:outline-none"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono focus:border-[#1F7A4D] focus:outline-none"
                       />
                     </div>
 
@@ -910,14 +910,14 @@ export function StorefrontClient({
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Order notes (optional)"
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#FF8A00] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-[#1F7A4D] focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={submitting || processingImage}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#101827] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#1f2937] disabled:opacity-50 cursor-pointer transition"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1F7A4D] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#17603B] disabled:opacity-50 cursor-pointer transition"
                     >
-                      {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF8A00]" />}
+                      {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />}
                       <span>{submitting ? "Submitting Order..." : "Place Order"}</span>
                     </button>
                   </form>

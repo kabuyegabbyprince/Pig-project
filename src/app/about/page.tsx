@@ -1,242 +1,115 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
 import PublicNavbar from "@/components/public/public-navbar";
 import PublicFooter from "@/components/public/public-footer";
+import { SafePublicImage } from "@/components/public/ImageUnavailableCard";
+import sowPigletsImg from "@/assets/images/sow_piglets_rwanda_farm_1798062753465.jpg";
 
 export const metadata: Metadata = {
   title: "About Us | Pig Project Rwanda",
   description:
-    "Learn who we are and how Pig Project Rwanda's community-led revolving livestock model strengthens families across Gasabo District and Rusororo Sector.",
+    "Discover Pig Project Rwanda's vision, mission, and community-led revolving livestock model transforming families across Gasabo District and Rusororo Sector.",
 };
+
+const ABOUT_PHOTOS = [
+  {
+    src: "/assets/aistudio/LYNARTSTUDIO_28_52219388.jpg",
+    alt: "Pig Project Rwanda cooperative families gathered together in Rusororo Sector",
+    imgClass: "h-full w-full object-cover object-[50%_35%]",
+  },
+  {
+    src: sowPigletsImg.src,
+    alt: "Healthy mother pig (sow) with young piglets on a clean rural Rwandan farm",
+    imgClass: "h-full w-full object-cover object-center",
+  },
+  {
+    src: "/assets/aistudio/DONE._2_a7a4ec79.jpg",
+    alt: "Tagged starter pigs prepared for cooperative distribution in Gasabo District",
+    imgClass: "h-full w-full object-cover object-[50%_45%]",
+  },
+  {
+    src: "/assets/aistudio/LYNARTSTUDIO_24_0b71f65e.jpg",
+    alt: "Cooperative member engaged during a Pig Project Rwanda leadership and husbandry session",
+    imgClass: "h-full w-full object-cover object-[50%_24%]",
+  },
+];
 
 export default function AboutPage() {
   return (
-    <div className="isoko-site min-h-screen flex flex-col bg-[#0B121E] text-[#F5F7FB]">
+    <div className="isoko-site isoko-page-white min-h-screen flex flex-col bg-white dark:bg-[#141917] text-black dark:text-white">
       <PublicNavbar activePath="/about" />
 
       <main className="flex-1 pt-[64px]">
-        {/* About Us — Picture on Left, Left-Aligned Paragraphs */}
-        <section className="py-12 sm:py-16 border-b border-[#253752] bg-[#0B121E]">
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
-                <div className="ppr-float-animation overflow-hidden rounded-2xl border border-[#253752] bg-[#101A2B] shadow-2xl">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/assets/aistudio/LYNARTSTUDIO_28_52219388.jpg"
-                    alt="Pig Project Rwanda cooperative families gathered together in Rusororo Sector"
-                    style={{ objectPosition: "50% 35%" }}
-                    className="h-[380px] sm:h-[480px] lg:h-[580px] w-full object-cover transition-transform duration-700 hover:scale-105"
-                  />
-                </div>
-                <p className="text-left text-xs text-[#9BAAC0]">
-                  Cooperative families and local leaders gathered in Rusororo Sector, Gasabo District, Rwanda.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 text-left space-y-5">
-                <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#F68211]">
-                  About Us
-                </span>
-                <h1 className="font-isoko-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.12] text-[#F5F7FB]">
-                  Building Lasting{" "}
-                  <span className="isoko-text-gradient">Family Dignity</span>{" "}
-                  Through Community Pig Farming
-                </h1>
-
-                <div className="space-y-4 text-base leading-relaxed text-[#CFD9E8]">
-                  <p>
-                    Pig Project Rwanda is a community-driven livestock empowerment
-                    initiative rooted in Gasabo District, Rusororo Sector, Rwanda.
-                    We work side by side with rural households, village cooperatives,
-                    cell leaders, and veterinary officers to turn a single healthy
-                    starter pig into a permanent source of nutrition, organic
-                    fertilizer, and steady household income.
+        <section className="py-10 sm:py-14">
+          <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+              {/* LEFT SIDE: Clean Editorial Narrative (Our Vision, Our Mission, How We Started) */}
+              <article className="lg:col-span-7 space-y-8 text-left">
+                <section className="space-y-2.5">
+                  <h1 className="font-isoko-display text-xl sm:text-2xl font-bold tracking-tight text-black dark:text-[#86EFAC]">
+                    Our Vision
+                  </h1>
+                  <p className="text-[14.5px] sm:text-[15px] leading-[1.7] text-black dark:text-[#E5EAE7]">
+                    We see a Rwanda where every rural household achieves lasting food security, financial dignity, and thriving community prosperity.
                   </p>
-                  <p>
-                    Rather than offering one-time aid that fades away, we built our
-                    mission around shared responsibility and neighbor-to-neighbor
-                    solidarity. Every cooperative brings families together to learn
-                    modern pig husbandry, protect animal health, manage savings
-                    openly, and celebrate each milestone as one community.
-                  </p>
-                  <p>
-                    Our digital registry records each cooperative cluster, starter
-                    pig placement, veterinary inspection, and offspring return so
-                    that community members, local leaders, and partners can all see
-                    real progress clearly and transparently over time.
-                  </p>
-                </div>
+                </section>
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Link
-                    href="/partner"
-                    prefetch={false}
-                    className="isoko-hover-glow inline-flex items-center gap-2 rounded-lg bg-[#F68211] hover:bg-[#DC6E06] px-6 py-3 text-sm font-bold text-[#0B121E] transition-colors"
+                <section className="space-y-2.5">
+                  <h2 className="font-isoko-display text-xl sm:text-2xl font-bold tracking-tight text-black dark:text-[#86EFAC]">
+                    Our Mission
+                  </h2>
+                  <p className="text-[14.5px] sm:text-[15px] leading-[1.7] text-black dark:text-[#E5EAE7]">
+                    Pig Project Rwanda builds self-sustaining village economies by equipping families and cooperatives with healthy starter pigs, qualified veterinary care, practical husbandry training, and a transparent revolving fund that turns one initial gift into generational growth across rural communities.
+                  </p>
+                </section>
+
+                <section id="how-we-started" className="space-y-3.5">
+                  <h2 className="font-isoko-display text-xl sm:text-2xl font-bold tracking-tight text-black dark:text-[#86EFAC]">
+                    How We Started
+                  </h2>
+
+                  <div className="space-y-3.5 text-[14.5px] sm:text-[15px] leading-[1.72] text-black dark:text-[#E5EAE7]">
+                    <p>
+                      Pig Project Rwanda took root in Gasabo District, Rusororo Sector, from a clear observation shared by community leaders and local agricultural coordinators: rural families possessed strong determination to work, yet lacked reliable access to productive livestock capital that could generate steady household income year after year.
+                    </p>
+                    <p>
+                      Rather than offering temporary relief that disappears after a single season, the founders designed a neighbor-to-neighbor revolving livestock model. Community committees in each cell partnered with veterinary officers and cooperative leaders to select committed households and guide them in preparing clean, well-ventilated, biosecure pigsties before any animal arrived.
+                    </p>
+                    <p>
+                      Through practical workshops on animal nutrition, daily hygiene, disease prevention, and cooperative savings, each family became part of a trusted local network. Once shelters passed veterinary inspection, participating households received an ear-tagged, vaccinated starter pig along with ongoing clinical checkups and field mentorship.
+                    </p>
+                    <p>
+                      At the heart of the model is the pass-on promise. After the starter sow gives birth and raises her first litter, the family returns two healthy, weaned piglets to the revolving fund while retaining full ownership of their original mother pig and the rest of her offspring. Those two piglets are immediately placed with two neighboring households who have completed the same preparation.
+                    </p>
+                    <p>
+                      Beyond building household herds, cooperative families use rich organic manure from their pens to restore soil fertility and multiply harvests of beans, maize, and vegetables. Incomes earned from livestock and crops help cover school fees, health insurance, and long-term family savings without external dependency.
+                    </p>
+                    <p>
+                      Today, Pig Project Rwanda coordinates multiple community cooperatives across Gasabo District using open digital records—connecting cooperative distributions, veterinary tracking, RWF impact simulation, and marketplace orders in one transparent system built to serve rural families and development partners for decades to come.
+                    </p>
+                  </div>
+                </section>
+              </article>
+
+              {/* RIGHT SIDE: Vertical Stacked Rounded Field Photography Column Matched to Narrative Height */}
+              <aside
+                aria-label="Pig Project Rwanda community and farm photography"
+                className="lg:col-span-5 flex flex-col gap-4"
+              >
+                {ABOUT_PHOTOS.map((photo) => (
+                  <div
+                    key={photo.src}
+                    className="relative h-[220px] sm:h-[260px] lg:h-0 lg:min-h-[160px] lg:flex-1 overflow-hidden rounded-2xl border border-[#C7D4CC] dark:border-[#34403A] bg-[#ECEFEF] dark:bg-[#1D2421] shadow-sm"
                   >
-                    <span>Partner With Us</span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    href="/#cooperatives"
-                    prefetch={false}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#253752] bg-[#101A2B] hover:border-[#F68211] px-6 py-3 text-sm font-semibold text-[#F5F7FB] transition-colors"
-                  >
-                    <span>Explore Cooperatives</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* How It Works — Picture on Left, Everything Written in Paragraph System */}
-        <section
-          id="how-it-works"
-          className="py-12 sm:py-16 border-b border-[#253752] bg-[#081426]/45"
-        >
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
-                <div className="ppr-float-animation overflow-hidden rounded-2xl border border-[#253752] bg-[#101A2B] shadow-2xl" style={{ animationDelay: "1.5s" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/assets/aistudio/DONE._2_a7a4ec79.jpg"
-                    alt="Tagged starter pigs prepared for cooperative distribution in Rwanda"
-                    style={{ objectPosition: "50% 45%" }}
-                    className="h-[380px] sm:h-[480px] lg:h-[620px] w-full object-cover transition-transform duration-700 hover:scale-105"
-                  />
-                </div>
-                <p className="text-left text-xs text-[#9BAAC0]">
-                  Healthy, ear-tagged starter pigs prepared for cooperative handover.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 text-left space-y-5">
-                <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#F68211]">
-                  How It Works
-                </span>
-                <h2 className="font-isoko-display text-3xl sm:text-4xl font-bold leading-[1.15] text-[#F5F7FB]">
-                  From One Starter Pig to a{" "}
-                  <span className="isoko-text-gradient">Thriving Community</span>
-                </h2>
-
-                <div className="space-y-4 text-base leading-relaxed text-[#CFD9E8]">
-                  <p>
-                    The journey begins inside local cells across Rusororo Sector,
-                    where community committees and cooperative leaders identify
-                    committed households ready to raise livestock responsibly. Each
-                    selected family joins a neighborhood cooperative so that every
-                    member benefits from group encouragement, shared knowledge, and
-                    trusted local accountability.
-                  </p>
-                  <p>
-                    Before any animal is handed over, participating households
-                    prepare a clean, well-ventilated, and biosecure pigsty. A
-                    qualified field veterinarian inspects the shelter to confirm
-                    proper drainage, feeding space, and disease prevention measures,
-                    while cooperative training sessions equip every family with
-                    practical skills in balanced nutrition, daily hygiene, and
-                    responsive animal care.
-                  </p>
-                  <p>
-                    Once the shelter is approved and training is complete, each
-                    household receives one vaccinated, ear-tagged starter pig.
-                    Throughout the months that follow, sector animal health officers
-                    and cell coordinators conduct scheduled checkups, update the
-                    cooperative records, and guide families through breeding and
-                    farrowing so that both mothers and piglets stay strong and
-                    healthy.
-                  </p>
-                  <p>
-                    When the starter pig gives birth and its first litter matures,
-                    the family honors the revolving pass-on commitment by returning
-                    two healthy piglets to the cooperative. Those returned piglets
-                    are immediately placed with two neighboring families who have
-                    completed the very same preparation, turning every single gift
-                    into a self-multiplying cycle that grows generation after
-                    generation.
-                  </p>
-                  <p>
-                    Beyond growing the herd, every household keeps the remaining
-                    offspring to strengthen family food security, pay school fees,
-                    and build savings, while collecting rich organic manure that
-                    improves soil fertility and boosts harvests of beans, maize, and
-                    vegetables. In this way, one starter pig uplifts an entire
-                    neighborhood permanently.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Community Fellowship & Transparency — Picture on Left, Paragraph System */}
-        <section className="py-12 sm:py-16 bg-[#0B121E]">
-          <div className="mx-auto max-w-[1280px] px-5 sm:px-7">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-24">
-                <div className="ppr-float-animation overflow-hidden rounded-2xl border border-[#253752] bg-[#101A2B] shadow-2xl" style={{ animationDelay: "3s" }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/assets/aistudio/LYNARTSTUDIO._8_a86930a1.jpg"
-                    alt="Community members sharing fellowship during a Pig Project Rwanda meeting"
-                    style={{ objectPosition: "50% 35%" }}
-                    className="h-[360px] sm:h-[440px] lg:h-[520px] w-full object-cover transition-transform duration-700 hover:scale-105"
-                  />
-                </div>
-                <p className="text-left text-xs text-[#9BAAC0]">
-                  Regular cooperative gatherings strengthen trust and shared progress across every cell.
-                </p>
-              </div>
-
-              <div className="lg:col-span-7 text-left space-y-5">
-                <span className="inline-block text-xs font-bold uppercase tracking-[0.22em] text-[#F68211]">
-                  Stewardship &amp; Accountability
-                </span>
-                <h2 className="font-isoko-display text-3xl sm:text-4xl font-bold leading-[1.15] text-[#F5F7FB]">
-                  Guided by Local Leadership and{" "}
-                  <span className="isoko-text-gradient">Open Records</span>
-                </h2>
-
-                <div className="space-y-4 text-base leading-relaxed text-[#CFD9E8]">
-                  <p>
-                    Every cooperative governs itself through elected leaders
-                    representing each cell, working closely with our program
-                    coordinators and veterinary team. Regular community meetings
-                    create space to review animal growth, resolve challenges early,
-                    coordinate feed supplies, and plan upcoming piglet handovers
-                    fairly so that every deserving family gets its turn.
-                  </p>
-                  <p>
-                    We believe transparency builds lasting confidence between
-                    families, community leaders, and supporters. Every pig placement,
-                    health update, and offspring return is logged carefully in our
-                    operations platform so that the impact of each partnership is
-                    easy to verify and built to serve Rwanda for decades to come.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Link
-                    href="/gallery"
-                    prefetch={false}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#253752] bg-[#101A2B] hover:border-[#F68211] px-6 py-3 text-sm font-semibold text-[#F5F7FB] transition-colors"
-                  >
-                    <span>View Field Gallery</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    href="/#home"
-                    prefetch={false}
-                    className="inline-flex items-center gap-2 px-3 py-3 text-sm font-semibold text-[#FFB347] hover:text-[#F68211] transition-colors"
-                  >
-                    <span>Back to Home</span>
-                  </Link>
-                </div>
-              </div>
+                    <SafePublicImage
+                      src={photo.src}
+                      alt={photo.alt}
+                      fallbackLabel={photo.alt}
+                      className={`${photo.imgClass} lg:absolute lg:inset-0 transition-transform duration-700 hover:scale-[1.03]`}
+                      fallbackClassName="h-full w-full border-0 rounded-none"
+                    />
+                  </div>
+                ))}
+              </aside>
             </div>
           </div>
         </section>

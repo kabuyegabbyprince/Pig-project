@@ -37,7 +37,7 @@ export function IsokoRevolvingStory({
         "Cell committees and local cooperative leaders identify ready households across Gasabo District and verify clean, biosecure pig housing before allocation.",
       metricLabel: "Families Registered",
       metricValue: totalBeneficiaries.toLocaleString(),
-      accent: "#F68211",
+      accent: "#1F7A4D",
     },
     {
       id: "deliver",
@@ -48,7 +48,7 @@ export function IsokoRevolvingStory({
         "Every selected household receives a healthy starter pig with IHERENA tracking, baseline clinical clearance, and documented cooperative handover.",
       metricLabel: "Pigs Distributed",
       metricValue: totalPigsDistributed.toLocaleString(),
-      accent: "#FFB347",
+      accent: "#2E8B57",
     },
     {
       id: "care",
@@ -59,7 +59,7 @@ export function IsokoRevolvingStory({
         "Field veterinarians provide routine vaccinations, feed guidance, and breeding checks across active cooperatives while manure boosts household crop yields.",
       metricLabel: "Active Cooperatives",
       metricValue: cooperativesCount.toLocaleString(),
-      accent: "#F68211",
+      accent: "#1F7A4D",
     },
     {
       id: "return",
@@ -70,7 +70,7 @@ export function IsokoRevolvingStory({
         "After farrowing, each family returns two healthy weaned piglets into the revolving fund to launch neighboring households—keeping full ownership of their sow.",
       metricLabel: "Piglets Returned",
       metricValue: returnedPiglets.toLocaleString(),
-      accent: "#FFB347",
+      accent: "#2E8B57",
     },
   ];
 
@@ -99,24 +99,24 @@ export function IsokoRevolvingStory({
   return (
     <div className="overflow-hidden rounded-3xl border border-[#253752] bg-[#101A2B] shadow-2xl">
       <div className="grid lg:grid-cols-12">
-        {/* Left: Animated SVG Story Stage (modeled on isokogroups.com .story-stage) */}
+        {/* Left: Animated SVG Story Stage */}
         <div
           className={`story-stage lg:col-span-6 relative min-h-[300px] sm:min-h-[360px] flex flex-col justify-between p-6 sm:p-8 bg-gradient-to-br from-[#081426] via-[#121212] to-[#0B121E] border-b lg:border-b-0 lg:border-r border-[#253752] overflow-hidden ${
             paused ? "is-still" : ""
           }`}
         >
-          {/* Ambient radial red glow */}
+          {/* Ambient radial light-green & grey glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#F68211]/20 blur-3xl story-pulse"
+            className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#1F7A4D]/18 blur-3xl story-pulse"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-[#FFB347]/15 blur-3xl story-drift"
+            className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-[#86EFAC]/18 blur-3xl story-drift"
           />
 
           <div className="relative z-10 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#FFB347]">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#166534] dark:text-[#86EFAC]">
               Stage {activeStep.num} / 04
             </span>
             <span className="text-xs font-semibold text-[#9BAAC0]">
@@ -146,7 +146,7 @@ export function IsokoRevolvingStory({
                 cy="100"
                 r="52"
                 fill="none"
-                stroke="rgba(246,130,17,0.28)"
+                stroke="rgba(31,122,77,0.3)"
                 strokeWidth="1.5"
               />
 
@@ -161,7 +161,7 @@ export function IsokoRevolvingStory({
               <path
                 d="M 42 132 C 110 26, 175 162, 240 64 C 292 14, 338 148, 378 86"
                 fill="none"
-                stroke="#F68211"
+                stroke="#1F7A4D"
                 strokeWidth="3"
                 strokeLinecap="round"
                 className="route-draw"
@@ -183,7 +183,7 @@ export function IsokoRevolvingStory({
                         cx={node.x}
                         cy={node.y}
                         r="24"
-                        fill="rgba(246,130,17,0.22)"
+                        fill="rgba(31,122,77,0.22)"
                         className="story-pulse"
                       />
                     )}
@@ -191,8 +191,8 @@ export function IsokoRevolvingStory({
                       cx={node.x}
                       cy={node.y}
                       r={isActive ? 15 : 11}
-                      fill={isActive ? "#F68211" : isDone ? "#FFB347" : undefined}
-                      stroke={isActive ? "#FFFFFF" : isDone ? "#FFB347" : undefined}
+                      fill={isActive ? "#1F7A4D" : isDone ? "#86EFAC" : undefined}
+                      stroke={isActive ? "#FFFFFF" : isDone ? "#1F7A4D" : undefined}
                       strokeWidth={isActive ? 2.5 : 1.5}
                       className={!isActive && !isDone ? "ppr-svg-node-idle" : ""}
                     />
@@ -202,7 +202,7 @@ export function IsokoRevolvingStory({
                       textAnchor="middle"
                       fontSize="10"
                       fontWeight="700"
-                      fill={isActive ? "#FFFFFF" : isDone ? "#101A2B" : undefined}
+                      fill={isActive ? "#FFFFFF" : isDone ? "#0A0D0B" : undefined}
                       className={!isActive && !isDone ? "ppr-svg-muted" : ""}
                     >
                       {node.idx + 1}
@@ -223,10 +223,10 @@ export function IsokoRevolvingStory({
 
               {/* Animated upward bars symbolizing growing household herd */}
               <g className="story-grow" style={{ transformOrigin: "210px 186px" }}>
-                <rect x="172" y="168" width="14" height="18" rx="3" fill="rgba(246,130,17,0.45)" />
-                <rect x="194" y="156" width="14" height="30" rx="3" fill="rgba(246,130,17,0.72)" />
-                <rect x="216" y="142" width="14" height="44" rx="3" fill="#F68211" />
-                <rect x="238" y="128" width="14" height="58" rx="3" fill="#FFB347" />
+                <rect x="172" y="168" width="14" height="18" rx="3" fill="rgba(31,122,77,0.4)" />
+                <rect x="194" y="156" width="14" height="30" rx="3" fill="rgba(31,122,77,0.68)" />
+                <rect x="216" y="142" width="14" height="44" rx="3" fill="#1F7A4D" />
+                <rect x="238" y="128" width="14" height="58" rx="3" fill="#4ADE80" />
               </g>
             </svg>
           </div>
@@ -238,7 +238,7 @@ export function IsokoRevolvingStory({
                 <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9BAAC0]">
                   {activeStep.metricLabel}
                 </div>
-                <div className="font-isoko-display text-3xl font-bold text-white tabular-nums story-enter" key={`${activeStep.id}-val`}>
+                <div className="font-isoko-display text-3xl font-bold text-[#F5F7FB] tabular-nums story-enter" key={`${activeStep.id}-val`}>
                   {activeStep.metricValue}
                 </div>
               </div>
@@ -279,7 +279,7 @@ export function IsokoRevolvingStory({
                   aria-label={`Jump to stage ${s.num}: ${s.title}`}
                   className="h-1.5 w-full overflow-hidden rounded-full bg-slate-300/70 dark:bg-white/15 cursor-pointer"
                 >
-                  {idx < activeIndex && <span className="block h-full w-full bg-[#FFB347]" />}
+                  {idx < activeIndex && <span className="block h-full w-full bg-[#86EFAC]" />}
                   {idx === activeIndex && (
                     <span
                       key={`${s.id}-${paused ? "paused" : "run"}`}
@@ -287,7 +287,7 @@ export function IsokoRevolvingStory({
                         animationDuration: `${STORY_DURATION_MS}ms`,
                         animationPlayState: paused ? "paused" : "running",
                       }}
-                      className="story-progress block h-full w-full bg-[#F68211]"
+                      className="story-progress block h-full w-full bg-[#1F7A4D]"
                     />
                   )}
                 </button>
@@ -299,7 +299,7 @@ export function IsokoRevolvingStory({
         {/* Right: Step Details & Selector List */}
         <div className="lg:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
           <div key={activeStep.id} className="story-enter space-y-3">
-            <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#F68211]">
+            <div className="text-xs font-bold uppercase tracking-[0.2em] text-[#166534] dark:text-[#86EFAC]">
               {activeStep.subtitle}
             </div>
             <h3 className="font-isoko-display text-2xl sm:text-3xl font-bold text-[#F5F7FB]">
@@ -328,16 +328,16 @@ export function IsokoRevolvingStory({
                   onClick={() => goTo(idx)}
                   className={`group rounded-2xl border p-4 text-left transition-all cursor-pointer ${
                     active
-                      ? "border-[#F68211] bg-[#F68211]/10 shadow-[0_0_24px_rgba(246,130,17,0.18)]"
-                      : "border-[#253752] bg-[#162338] hover:border-[#F68211]/60"
+                      ? "border-[#1F7A4D] bg-[#1F7A4D]/12 shadow-[0_0_24px_rgba(31,122,77,0.18)]"
+                      : "border-[#253752] bg-[#162338] hover:border-[#1F7A4D]/60"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span
                       className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${
                         active
-                          ? "bg-[#F68211] text-[#0B121E]"
-                          : "bg-[#F68211]/15 text-[#F68211] group-hover:bg-[#F68211] group-hover:text-[#0B121E]"
+                          ? "bg-[#1F7A4D] text-white"
+                          : "bg-[#1F7A4D]/15 text-[#166534] dark:text-[#86EFAC] group-hover:bg-[#1F7A4D] group-hover:text-white"
                       }`}
                     >
                       <Icon className="h-4 w-4" />

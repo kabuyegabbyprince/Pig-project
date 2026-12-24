@@ -246,12 +246,12 @@ function SidebarNavList({
                   isMobile ? "py-2.5" : "py-2"
                 } text-xs font-medium transition ${
                   isChildActive
-                    ? "bg-[#F68211]/15 text-[#B85400] dark:text-white font-semibold border-l-2 border-[#F68211]"
-                    : "text-slate-600 dark:text-[#9BAAC0] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-[#D6EFE0] text-[#0A0D0B] dark:bg-[#228B4E]/20 dark:text-white font-semibold border-l-2 border-[#1F7A4D]"
+                    : "text-slate-700 dark:text-[#D1D8D3] hover:bg-[#ECEFEF] dark:hover:bg-white/5 hover:text-[#0A0D0B] dark:hover:text-white"
                 }`}
               >
                 <div className="flex items-center">
-                  <item.icon className={`mr-2.5 h-4 w-4 ${isChildActive ? "text-[#F68211]" : "text-slate-500 dark:text-[#FFB347]/85"}`} />
+                  <item.icon className={`mr-2.5 h-4 w-4 ${isChildActive ? "text-[#166534] dark:text-[#86EFAC]" : "text-slate-500 dark:text-[#A7F3D0]/85"}`} />
                   <span>{item.name}</span>
                 </div>
                 <ChevronDown
@@ -272,8 +272,8 @@ function SidebarNavList({
                         onClick={onNavigate}
                         className={`flex items-center rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
                           isSubActive
-                            ? "bg-[#F68211]/15 text-[#B85400] dark:text-[#FFB347] font-semibold"
-                            : "text-slate-600 dark:text-[#9BAAC0] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
+                            ? "bg-[#D6EFE0] text-[#166534] dark:bg-[#228B4E]/20 dark:text-[#86EFAC] font-semibold"
+                            : "text-slate-700 dark:text-[#D1D8D3] hover:bg-[#ECEFEF] dark:hover:bg-white/5 hover:text-[#0A0D0B] dark:hover:text-white"
                         }`}
                       >
                         {sub.name}
@@ -296,11 +296,11 @@ function SidebarNavList({
               isMobile ? "py-2.5" : "py-2"
             } text-xs font-medium transition ${
               isActive
-                ? "bg-[#F68211]/15 text-[#B85400] dark:text-white font-semibold shadow-xs border-l-2 border-[#F68211]"
-                : "text-slate-600 dark:text-[#9BAAC0] hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white"
+                ? "bg-[#D6EFE0] text-[#0A0D0B] dark:bg-[#228B4E]/20 dark:text-white font-semibold shadow-xs border-l-2 border-[#1F7A4D]"
+                : "text-slate-700 dark:text-[#D1D8D3] hover:bg-[#ECEFEF] dark:hover:bg-white/5 hover:text-[#0A0D0B] dark:hover:text-white"
             }`}
           >
-            <item.icon className={`mr-2.5 h-4 w-4 ${isActive ? "text-[#F68211]" : "text-slate-400 dark:text-[#6B7D96] group-hover:text-[#F68211] dark:group-hover:text-[#FFB347]"}`} />
+            <item.icon className={`mr-2.5 h-4 w-4 ${isActive ? "text-[#166534] dark:text-[#86EFAC]" : "text-slate-500 dark:text-[#9BAAC0] group-hover:text-[#166534] dark:group-hover:text-[#86EFAC]"}`} />
             {item.name}
           </Link>
         );
@@ -384,17 +384,17 @@ export function DashboardShell({
     <div className="isoko-site min-h-screen w-full overflow-x-clip bg-[var(--background)] text-[var(--foreground)] antialiased">
       <div className="flex min-h-screen w-full lg:h-screen lg:overflow-hidden">
         {/* Fixed Sidebar (laptops & large desktops >=1024px) */}
-        <aside className="dashboard-sidebar hidden w-64 shrink-0 border-r border-slate-200 dark:border-[#253752] bg-white dark:bg-[#101A2B] text-slate-900 dark:text-white lg:flex lg:flex-col shadow-sm">
-          <div className="flex h-16 items-center border-b border-slate-200 dark:border-[#253752] px-5 shrink-0 bg-slate-50/70 dark:bg-[#081426]/40">
+        <aside className="dashboard-sidebar hidden w-64 shrink-0 border-r border-slate-200 dark:border-[#253752] bg-[#F8FAF9] dark:bg-[#101A2B] text-[#0A0D0B] dark:text-white lg:flex lg:flex-col shadow-sm">
+          <div className="flex h-16 items-center border-b border-slate-200 dark:border-[#253752] px-5 shrink-0 bg-[#ECEFEF]/70 dark:bg-[#081426]/40">
             <Link href="/" prefetch={false} className="flex items-center gap-2.5 group">
               <div className="keep-light flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 border border-slate-200/80 dark:border-transparent shadow-xs shrink-0">
-                <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-full w-full object-contain" />
+                <img src="/pplog-.png?v=4" alt="Pig Project Rwanda" className="h-full w-full object-contain" />
               </div>
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B85400] dark:text-[#FFB347] leading-none">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#166534] dark:text-[#86EFAC] leading-none">
                   {role === "PROJECT_MANAGER" ? "Gebyian Network" : "Pig Project"}
                 </p>
-                <h1 className="font-isoko-display mt-0.5 text-sm font-bold tracking-tight text-slate-900 dark:text-white group-hover:text-[#F68211] transition-colors">
+                <h1 className="font-isoko-display mt-0.5 text-sm font-bold tracking-tight text-[#0A0D0B] dark:text-white group-hover:text-[#1F7A4D] transition-colors">
                   {role === "PROJECT_MANAGER" ? "Marketplace Control" : "Rwanda Operations"}
                 </h1>
               </div>
@@ -407,17 +407,17 @@ export function DashboardShell({
             </Suspense>
           </nav>
 
-          <div className="border-t border-slate-200 dark:border-[#253752] bg-slate-50 dark:bg-[#0B121E] px-4 py-3.5 shrink-0">
+          <div className="border-t border-slate-200 dark:border-[#253752] bg-[#ECEFEF]/80 dark:bg-[#0B121E] px-4 py-3.5 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <Link href="/dashboard/settings" className="flex items-center gap-2.5 min-w-0 group hover:opacity-90 transition">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F68211] text-white dark:text-[#0B121E] font-extrabold text-xs">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1F7A4D] text-white font-extrabold text-xs">
                   {userInitial}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-slate-900 dark:text-white group-hover:underline">
+                  <p className="truncate text-xs font-semibold text-[#0A0D0B] dark:text-white group-hover:underline">
                     {session?.user?.name}
                   </p>
-                  <p className="truncate text-[10px] text-[#B85400] dark:text-[#FFB347]">
+                  <p className="truncate text-[10px] text-[#166534] dark:text-[#86EFAC]">
                     {getRoleLabel(session?.user?.role)}
                   </p>
                 </div>
@@ -426,7 +426,7 @@ export function DashboardShell({
                 <ThemeToggle className="!h-7 !w-7 !p-0 !border-slate-200 dark:!border-[#253752]" />
                 <Link
                   href="/dashboard/settings"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 dark:text-[#9BAAC0] hover:bg-slate-200/70 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#D1D8D3] hover:bg-slate-200/70 dark:hover:bg-white/10 hover:text-[#0A0D0B] dark:hover:text-white transition-colors"
                   title="Personal Settings"
                   aria-label="Personal Settings"
                 >
@@ -434,7 +434,7 @@ export function DashboardShell({
                 </Link>
                 <button
                   onClick={() => void performSignOut("/login")}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-500 dark:text-[#9BAAC0] hover:bg-[#F68211]/15 hover:text-[#B85400] dark:hover:text-[#F68211] transition-colors cursor-pointer"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 dark:text-[#D1D8D3] hover:bg-[#1F7A4D]/15 hover:text-[#166534] dark:hover:text-[#86EFAC] transition-colors cursor-pointer"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -447,17 +447,17 @@ export function DashboardShell({
 
         <div className="flex min-w-0 flex-1 flex-col bg-[var(--background)] lg:h-screen lg:overflow-y-auto">
           {/* Mobile & Tablet Header (<1024px) */}
-          <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-[#253752] bg-white/95 dark:bg-[#101A2B]/95 backdrop-blur-md lg:hidden">
+          <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-[#253752] bg-[#F8FAF9]/95 dark:bg-[#101A2B]/95 backdrop-blur-md lg:hidden">
             <div className="flex items-center justify-between gap-3 px-4 py-2.5">
               <Link href="/" prefetch={false} className="flex items-center gap-2.5 min-w-0">
                 <div className="keep-light flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white border border-slate-200 dark:border-[#253752] p-1">
-                  <img src="/pplog-.png" alt="Pig Project Rwanda" className="h-full w-full object-contain" />
+                  <img src="/pplog-.png?v=4" alt="Pig Project Rwanda" className="h-full w-full object-contain" />
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#B85400] dark:text-[#FFB347]">
+                  <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#166534] dark:text-[#86EFAC]">
                     {role === "PROJECT_MANAGER" ? "Gebyian Network" : "Pig Project Rwanda"}
                   </p>
-                  <h1 className="font-isoko-display truncate text-sm font-bold text-slate-900 dark:text-white">
+                  <h1 className="font-isoko-display truncate text-sm font-bold text-[#0A0D0B] dark:text-white">
                     {role === "PROJECT_MANAGER" ? "Marketplace Control" : "Operations Workspace"}
                   </h1>
                 </div>
@@ -466,7 +466,7 @@ export function DashboardShell({
                 <ThemeToggle className="!h-9 !w-9 !p-0" />
                 <button
                   onClick={() => void performSignOut("/login")}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-[#253752] bg-slate-50 dark:bg-[#162338] text-slate-700 dark:text-white hover:border-[#F68211] transition-colors cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-[#253752] bg-white dark:bg-[#162338] text-[#0A0D0B] dark:text-white hover:border-[#1F7A4D] transition-colors cursor-pointer"
                   title="Sign out"
                   aria-label="Sign out"
                 >
@@ -474,7 +474,7 @@ export function DashboardShell({
                 </button>
                 <button
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-[#253752] bg-slate-50 dark:bg-[#162338] text-slate-700 dark:text-white hover:border-[#F68211] transition-colors cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-[#253752] bg-white dark:bg-[#162338] text-[#0A0D0B] dark:text-white hover:border-[#1F7A4D] transition-colors cursor-pointer"
                   aria-label="Toggle navigation"
                 >
                   {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -484,7 +484,7 @@ export function DashboardShell({
           </header>
 
           {mobileMenuOpen && (
-            <div className="sticky top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-[#253752] bg-[#101A2B] p-4 lg:hidden text-white">
+            <div className="sticky top-[57px] z-30 max-h-[calc(100dvh-57px)] overflow-y-auto border-b border-slate-200 dark:border-[#253752] bg-[#F8FAF9] dark:bg-[#1D2421] p-4 lg:hidden text-[#0A0D0B] dark:text-white">
               <nav className="space-y-1">
                 <Suspense fallback={<SidebarNavFallback navigation={navigation} isMobile />}>
                   <SidebarNavList
